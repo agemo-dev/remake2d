@@ -6,6 +6,8 @@
 #include <remake2d/color.hpp>
 #include <remake2d/system.hpp>
 #include <remake2d/signal.hpp>
+#include <remake2d/window.hpp>
+#include <remake2d/string.hpp>
 #include <remake2d/concept.hpp>
 #include <remake2d/utility.hpp>
 #include <remake2d/numeric.hpp>
@@ -29,6 +31,8 @@ class Window;
 class TextureBase : public Printable, public Trackable {
 
 protected:
+    bool           m_flip_x{false};
+    bool           m_flip_y{false};
     mutable bool   m_use_clip{false};
     mutable bool   m_verts_dirty{true};
 
@@ -40,15 +44,17 @@ public:
     TextureBase& operator=(const TextureBase&)   = default;
 
 protected:
-    virtual void _calculateVertices(void)                          noexcept = 0;
+    virtual void _computeUVs(void)                           const noexcept = 0;
     virtual SDL_Texture* _ownerTexture(SDL_Renderer*)        const noexcept = 0;
     virtual void _applyColor(SDL_Renderer*, const Color&)    const noexcept = 0;
+    virtual void _calculateVertices(const Tracker<Window>&)  const noexcept = 0;
 
 public:
     virtual void rotate(f32)                                    noexcept = 0;
     virtual void move(const Vec2d&)                             noexcept = 0;
     virtual void scale(const Fact2d&)                           noexcept = 0;
     virtual void resize(const Dim2d&)                           noexcept = 0;
+    virtual void translate(const Vec2d&)                        noexcept = 0;
     virtual void transform(const Vec2d&, f32, const Fact2d&)    noexcept = 0;
 
     virtual Vec2d center(void)          const noexcept = 0;
@@ -56,13 +62,20 @@ public:
     virtual Dim2d realSize(void)        const noexcept = 0;
     virtual const Geometry& shape(void) const noexcept = 0;
 
-    virtual void unclip(void)                             noexcept = 0;
-    virtual void clip(const Vec2d&, const Dim2d&)         noexcept = 0;
+    virtual void unclip(void)             noexcept = 0;
+    virtual void clip(const Area&)        noexcept = 0;
+    virtual bool clipped(void)      const noexcept = 0;
+    virtual Area clip(void)         const noexcept = 0;
+
     virtual bool hasIntersected(const Geometry&)    const noexcept = 0;
     virtual bool hasIntersected(const TextureBase&) const noexcept;
 
-    virtual const Area*  getClipRect(void)        const noexcept = 0;
-    virtual std::vector<Vertex> vertices(void)    const noexcept = 0;
+public:
+    void flipX(bool) noexcept;
+    void flipY(bool) noexcept;
+
+    bool isFlippedX(void) const noexcept;
+    bool isFlippedY(void) const noexcept;
 
 public:
     void draw(const Printable&) const noexcept override;
@@ -93,17 +106,17 @@ protected:
     Vec2d                                           m_clip_pos{0};
     Dim2d                                           m_clip_size{0};
     Dim2d                                           m_real_size{0};
-    std::vector<Vertex>                             m_vertices;
     Surface                                         m_surface;
+    mutable std::vector<Vec2d>                      m_uvs;
     mutable std::map<SDL_Renderer*, TextureData>    m_textures;
 
 protected:
     Texture(const S& shape) : m_shape(shape) {}
 
 public:
+    Texture(ssv, const S&);
     Texture(const Texture&);
     Texture& operator=(const Texture&);
-    Texture(std::string_view, const S&);
 
 public:
     Texture(Texture&&)               = default;
@@ -111,15 +124,17 @@ public:
 
 protected:
     void _copy(const Texture<S>&)                          noexcept;
-    void _calculateVertices(void)                          noexcept override;
+    void _computeUVs(void)                           const noexcept override;
     SDL_Texture* _ownerTexture(SDL_Renderer*)        const noexcept override;
     void _applyColor(SDL_Renderer*, const Color&)    const noexcept override;
+    void _calculateVertices(const Tracker<Window>&)  const noexcept override;
 
 public:
     void rotate(f32)                                 noexcept override;
     void move(const Vec2d&)                          noexcept override;
     void scale(const Fact2d&)                        noexcept override;
     void resize(const Dim2d&)                        noexcept override;
+    void translate(const Vec2d&)                     noexcept override;
     void transform(const Vec2d&, f32, const Fact2d&) noexcept override;
 
     Dim2d size(void)             const noexcept override;
@@ -127,12 +142,12 @@ public:
     Dim2d realSize(void)         const noexcept override;
     const Geometry& shape(void)  const noexcept override;
 
-    void unclip(void)                     noexcept override;
-    void clip(const Vec2d&, const Dim2d&) noexcept override;
+    void unclip(void)           noexcept override;
+    void clip(const Area&)      noexcept override;
+    Area clip(void)       const noexcept override;
+    bool clipped(void)    const noexcept override;
 
     bool hasIntersected(const Geometry&) const noexcept override;
-    const Area*  getClipRect(void)       const noexcept override;
-    std::vector<Vertex> vertices(void)   const noexcept override;
 
 public:
     virtual ~Texture(void);
@@ -146,8 +161,12 @@ using Image = Texture<S>;
 
 
 class Sprite : public Image<Rectangle> {
+
 public:
-    Sprite(std::string_view, const Rectangle&);
+    Sprite(ssv, const Rectangle&);
+
+public:
+    ~Sprite (void) override = default;
 };
 
 
@@ -159,10 +178,10 @@ public:
     };
 
 public:
-    std::map<SDL_Renderer*, AtlasData>    textures;
-    std::map<char, Area>                  glyphs;
     i32                                   glyph_height{0};
     i32                                   baseline{0};
+    std::map<char, Area>                  glyphs;
+    std::map<SDL_Renderer*, AtlasData>    textures;
 
 public:
     GlyphAtlas(void)                            = default;
@@ -194,8 +213,8 @@ private:
     FontManager& operator=(const FontManager&)    = delete;
 
 public:
-    void load(std::string_view, std::string_view, u8);
-    const GlyphAtlas* atlas(std::string_view) const noexcept;
+    void load(ssv, ssv, u8);
+    const GlyphAtlas* atlas(ssv) const noexcept;
 
 public:
     static FontManager& getInstance(void);
@@ -241,7 +260,7 @@ private:
 public:
     Text(const Text&);
     Text& operator=(const Text&);
-    Text(std::string_view, Vec2d);
+    Text(ssv, Vec2d);
 
 
 public:
@@ -257,8 +276,8 @@ public:
 
     void clear(void);
     void append(fmt);
-    void write(std::string_view);
-    void append(std::string_view);
+    void write(ssv);
+    void append(ssv);
 
 public:
     void maxLength(u16)        noexcept;
@@ -287,7 +306,7 @@ private:
     fmax      m_timer{0.0};
     fmax      m_clip_duration{0.0};
     Vec2d     m_start_pos{0};
-    Dim2d    m_clip_size{0};
+    Dim2d     m_clip_size{0};
 
 public:
     Signal<> onFinish;
@@ -296,7 +315,7 @@ public:
 public:
     Animation(const Animation&);
     Animation& operator=(const Animation&);
-    Animation(std::string_view, const Rectangle&, u8, Dim2d, Vec2d = 0, u8 = 0);
+    Animation(ssv, const Rectangle&, u8, Dim2d, Vec2d = 0, u8 = 0);
 
 public:
     Animation(Animation&&)                = default;

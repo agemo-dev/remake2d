@@ -80,7 +80,7 @@ Data Data::_fromJson(const Json& j) {
 }
 
 
-DataFile::DataFile(std::string_view name) : m_name(name) {
+DataFile::DataFile(ssv name) : m_name(name) {
     if (!data.isInitialized()) data._init();
     std::filesystem::path p = data.root() + "/json";
     p /= std::string(name) + ".json";
@@ -112,7 +112,7 @@ SaveManager& SaveManager::getInstance(void) noexcept {
     return instance;
 }
 
-void SaveManager::root(std::string_view path) noexcept {
+void SaveManager::root(ssv path) noexcept {
     m_root = std::string(path);
     if (m_initialized) std::filesystem::create_directories(m_root);
 }

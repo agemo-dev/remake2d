@@ -124,8 +124,8 @@ fallback locations:
 
 ```cpp
 namespace file {
-void createParentPath(std::string_view)             noexcept;
-std::string jump(std::span<std::string_view> paths) noexcept;
+void createParentPath(ssv)             noexcept;
+std::string jump(std::span<ssv> paths) noexcept;
 }
 ```
 
@@ -139,7 +139,7 @@ std::ofstream file(path);
 std::string path1("assets/player.png");
 std::string path2("fallback/player.png");
 
-std::string_view paths [] = { path1, path2 };
+ssv paths [] = { path1, path2 };
 
 std::string path = rmk::file::jump(paths);
 ```

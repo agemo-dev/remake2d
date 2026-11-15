@@ -2,30 +2,25 @@
 #include <remake2d/utility.hpp>
 #include <remake2d/math.hpp>
 
-#include <SDL2/SDL.h>
-
-#include <algorithm>
 #include <atomic>
+#include <algorithm>
 
 namespace rmk {
 
-
 u64 PhysicBody::_nextId(void) {
-    static std::atomic<umax> counter{1};
-    return counter.fetch_add(1);
+    static std::atomic<umax> counter {1};
+    return counter.fetch_add(1, std::memory_order_relaxed);
 }
 
 PhysicBody::PhysicBody(void) = default;
 
-PhysicBody::PhysicBody(const Geometry& shape)
-    : m_needs_sync(true), m_id(_nextId())
-{
-    u8           n      = shape.points();
-    const Vec2d* pts    = shape.pointsPos();
+PhysicBody::PhysicBody(const Geometry& shape) : m_needs_sync(true), m_id(_nextId()) {
+    u8           n      = shape.pointCount();
+    const Vec2d* pts    = shape.data();
     Vec2d        center = shape.center();
 
     m_shape_cache.center    = center;
-    m_shape_cache.is_circle = (n == 36);
+    m_shape_cache.is_circle = (n >= 36);
 
     if (m_shape_cache.is_circle) {
         m_shape_cache.radius = shape.size().w / 2.0f;
@@ -33,9 +28,7 @@ PhysicBody::PhysicBody(const Geometry& shape)
         m_shape_cache.points.assign(pts, pts + n);
     }
 
-    m_tracker = std::make_unique<UnsafeTracker<PhysicBody>>(tracker());
-
-    _calculateVertices();
+    m_tracker = std::make_unique<Tracker<PhysicBody>>(tracker());
 }
 
 PhysicBody::PhysicBody(const PhysicBody& other)
@@ -50,24 +43,22 @@ PhysicBody::PhysicBody(const PhysicBody& other)
     , m_id(_nextId())
     , m_current_angle(other.m_current_angle)
 {
-    _calculateVertices();
-    if (!m_tracker) m_tracker = std::make_unique<UnsafeTracker<PhysicBody>>(tracker());
+    if (!m_tracker) m_tracker = std::make_unique<Tracker<PhysicBody>>(tracker());
 }
 
 PhysicBody& PhysicBody::operator=(const PhysicBody& other) {
     if (this != &other) {
         _detachFromWorld();
-        m_type_id      = other.m_type_id;
-        m_shape_cache  = other.m_shape_cache;
-        m_animations   = other.m_animations;
-        m_focused_anim = other.m_focused_anim;
-        m_tag          = other.m_tag;
-        m_solid        = other.m_solid;
-        m_needs_sync   = true;
+        m_type_id        = other.m_type_id;
+        m_shape_cache    = other.m_shape_cache;
+        m_animations     = other.m_animations;
+        m_focused_anim   = other.m_focused_anim;
+        m_tag            = other.m_tag;
+        m_solid          = other.m_solid;
+        m_needs_sync     = true;
         m_vertices_dirty = true;
-        m_current_angle = other.m_current_angle;
-        if (!m_tracker) m_tracker = std::make_unique<UnsafeTracker<PhysicBody>>(tracker());
-        _calculateVertices();
+        m_current_angle  = other.m_current_angle;
+        if (!m_tracker) m_tracker = std::make_unique<Tracker<PhysicBody>>(tracker());
     }
     return *this;
 }
@@ -78,8 +69,6 @@ PhysicBody::PhysicBody(PhysicBody&& other) noexcept
     , m_shape_id(other.m_shape_id)
     , m_type_id(other.m_type_id)
     , m_shape_cache(std::move(other.m_shape_cache))
-    , m_cached_vertices(std::move(other.m_cached_vertices))
-    , m_cached_contour(std::move(other.m_cached_contour))
     , m_vertices_dirty(other.m_vertices_dirty)
     , m_animations(std::move(other.m_animations))
     , m_focused_anim(std::move(other.m_focused_anim))
@@ -111,8 +100,6 @@ PhysicBody& PhysicBody::operator=(PhysicBody&& other) noexcept {
         m_body            = other.m_body;
         m_shape_id        = other.m_shape_id;
         m_shape_cache     = std::move(other.m_shape_cache);
-        m_cached_vertices = std::move(other.m_cached_vertices);
-        m_cached_contour  = std::move(other.m_cached_contour);
         m_vertices_dirty  = other.m_vertices_dirty;
         m_animations      = std::move(other.m_animations);
         m_focused_anim    = std::move(other.m_focused_anim);
@@ -136,10 +123,10 @@ PhysicBody& PhysicBody::operator=(PhysicBody&& other) noexcept {
     return *this;
 }
 
-void PhysicBody::tag(std::string_view t)        noexcept { m_tag = std::string(t); }
-std::string PhysicBody::tag(void)         const noexcept { return m_tag; }
-u64 PhysicBody::ID(void)                  const noexcept { return m_id; }
-Vec2d PhysicBody::center(void)            const noexcept { return m_shape_cache.center; }
+void PhysicBody::tag(ssv t)               noexcept { m_tag = t.string(); }
+std::string PhysicBody::tag(void)   const noexcept { return m_tag; }
+u64 PhysicBody::ID(void)            const noexcept { return m_id; }
+Vec2d PhysicBody::center(void)      const noexcept { return m_shape_cache.center; }
 
 Dim2d PhysicBody::size(void) const noexcept {
     if (m_shape_cache.is_circle)
@@ -164,68 +151,71 @@ bool PhysicBody::isSolid(void) const noexcept {
     return m_solid;
 }
 
+void PhysicBody::translate(const Vec2d& delta) noexcept {
+    transform(delta, 0, {0});
+}
+
 void PhysicBody::move(const Vec2d& pos) noexcept {
-    Vec2d offset = {
-        pos.x - m_shape_cache.center.x,
-        pos.y - m_shape_cache.center.y
-    };
-
-    m_shape_cache.center = pos;
-
-    for (auto& p : m_shape_cache.points) p += offset;
-
-    if (b2Body_IsValid(m_body)) {
-        Vec2d pm = physic::pixelToMeter(m_shape_cache.center);
-        b2Body_SetTransform(m_body, {pm.x, pm.y}, b2Body_GetRotation(m_body));
-    }
-
-    for (auto& [tag, anim] : m_animations) anim.move(pos);
-    m_vertices_dirty = true;
-    _calculateVertices();
+    translate(pos - center());
 }
 
 void PhysicBody::rotate(f32 angle) noexcept {
-    f32 cosA = std::cos(angle);
-    f32 sinA = std::sin(angle);
-    Vec2d c  = m_shape_cache.center;
-    for (auto& p : m_shape_cache.points) {
-        f32 x = p.x - c.x;
-        f32 y = p.y - c.y;
-        p.x = c.x + x * cosA - y * sinA;
-        p.y = c.y + x * sinA + y * cosA;
-    }
-    if (b2Body_IsValid(m_body)) {
-        b2Rot rot = b2MakeRot(angle);
-        b2Body_SetTransform(m_body, b2Body_GetPosition(m_body), rot);
-    }
-
-    for (auto& [tag, anim] : m_animations) anim.rotate(angle);
-    m_vertices_dirty = true;
-    _calculateVertices();
+    transform({0}, angle, {1})
 }
 
-void PhysicBody::scale(const Fact2d& s) noexcept {
-    Vec2d c = m_shape_cache.center;
-    for (auto& p : m_shape_cache.points) {
-        p.x = c.x + (p.x - c.x) * s.x;
-        p.y = c.y + (p.y - c.y) * s.y;
-    }
-    if (m_shape_cache.is_circle)
-        m_shape_cache.radius *= std::max(s.x, s.y);
+void PhysicBody::transform(const Vec2d& delta, f32 angle, const Fact2d& scaling) noexcept {
 
-    for (auto& [tag, anim] : m_animations) anim.scale(s);
+    f32 cosA = std::cos(angle);
+    f32 sinA = std::sin(angle);
+
+    Vec2d center  = m_shape_cache.center;
+    Fact2d clrscl = scaling.absolute().epsilon();
+
+    for (auto& p : m_shape_cache.points) {
+
+        // rotation
+        auto [ x , y ] = p - center;
+
+        // scaling
+        x *= clrscl.x;
+        y *= clrscl.y;
+
+        // rotation
+        Vec2d rotation = {
+            x * cosA - y * sinA,
+            x * sinA + y * cosA
+        };
+
+        // transformation
+        p = center + rotation + delta;
+    }
+
+    m_shape_cache.center += delta;
+    m_shape_cache.radius *= std::max(clrscl.x, clrscl.y);
+
+    if (b2Body_IsValid(m_body)) {
+        b2Rot rot = b2MakeRot(angle);
+        Vec2d pm  = physic::pixelToMeter(m_shape_cache.center);
+        b2Body_SetTransform(m_body, { pm.x , pm.y }, rot);
+    }
+
+    // rebuilt shape if body must grow
+    if (clrscl != 1) _rebuildShape();
+
+    for (auto& [_, anim] : m_animations) anim.transform(delta, angle, scaling);
     m_vertices_dirty = true;
-    _calculateVertices();
-    _rebuildShape();
+}
+
+void PhysicBody::scale(const Fact2d& scaling) noexcept {
+    transform({0}, 0, scaling);
 }
 
 void PhysicBody::resize(const Dim2d& newSize) noexcept {
     Dim2d current = size();
-    if (current.w == 0.0f || current.h == 0.0f) return;
-    scale({ newSize.w / current.w, newSize.h / current.h });
+    // size cannot be zero, no need verification
+    transform({0}, 0, Fact2d{ newSize.w / current.w, newSize.h / current.h });
 }
-
-void PhysicBody::linkAnimation(std::string_view tag, const Animation& anim) {
+void PhysicBody::linkAnimation(ssv tag, const Animation& anim) {
     std::string t(tag);
     if (m_animations.empty()) m_focused_anim = t;
     m_animations.emplace(t, anim);
@@ -234,7 +224,7 @@ void PhysicBody::linkAnimation(std::string_view tag, const Animation& anim) {
     a.resize(size());
 }
 
-Animation& PhysicBody::animation(std::string_view name) {
+Animation& PhysicBody::animation(ssv name) {
     std::string n(name);
     if (n == nil && m_focused_anim != nil) {
         return m_animations.at(m_focused_anim);
@@ -248,7 +238,7 @@ Animation& PhysicBody::animation(std::string_view name) {
     return it->second;
 }
 
-const Animation& PhysicBody::animation(std::string_view name) const {
+const Animation& PhysicBody::animation(ssv name) const {
     std::string n(name);
     if (n == nil && m_focused_anim != nil) {
         return m_animations.at(m_focused_anim);
@@ -261,7 +251,7 @@ const Animation& PhysicBody::animation(std::string_view name) const {
     return it->second;
 }
 
-void PhysicBody::focusAnimation(std::string_view name) {
+void PhysicBody::focusAnimation(ssv name) {
     std::string n(name);
     auto it = m_animations.find(n);
     if (it == m_animations.end()) {
@@ -271,44 +261,51 @@ void PhysicBody::focusAnimation(std::string_view name) {
 
 }
 
-void PhysicBody::_calculateVertices(void) noexcept {
+void PhysicBody::_calculateVertices(void) const noexcept {
 
-    if(m_focused_anim != nil) return;
+    if (m_focused_anim != nil) return;
 
-    m_cached_vertices.clear();
-    m_cached_contour.clear();
+    _draw_cache_.clear();
+    _fill_cache_.clear();
+
+    std::vector<Vec2d> contour;
+    VertexBatch         batch;
+    batch.texture = nullptr;
 
     if (m_shape_cache.is_circle) {
         constexpr u32 segments = 36;
-        Vec2d c  = m_shape_cache.center;
-        f32   r  = m_shape_cache.radius;
+        Vec2d c = m_shape_cache.center;
+        f32   r = m_shape_cache.radius;
 
-        for (u32 i = 0; i <= segments; i++) {
+        Vec2d prev = { c.x + r, c.y };
+        contour.push_back(prev);
+        for (u32 i = 1; i <= segments; i++) {
             f32   angle = 2.0f * pi * i / segments;
-            Vec2d p     = { c.x + r * std::cos(angle), c.y + r * std::sin(angle) };
-            m_cached_contour.push_back(p);
-        }
-        for (u32 i = 1; i < segments - 1; i++) {
-            auto toVertex = [](Vec2d p) -> SDL_Vertex {
-                return { p, {255, 255, 255, 255}, {0, 0} };
-            };
-            m_cached_vertices.push_back(toVertex(m_cached_contour[0]));
-            m_cached_vertices.push_back(toVertex(m_cached_contour[i]));
-            m_cached_vertices.push_back(toVertex(m_cached_contour[i + 1]));
+            Vec2d cur   = { c.x + r * std::cos(angle), c.y + r * std::sin(angle) };
+            contour.push_back(cur);
+            batch.vertices.push_back(Vertex{ c.x,    c.y,    color() });
+            batch.vertices.push_back(Vertex{ prev.x, prev.y, color() });
+            batch.vertices.push_back(Vertex{ cur.x,  cur.y,  color() });
+            prev = cur;
         }
     } else {
         auto& pts = m_shape_cache.points;
-        u32   n   = pts.size();
+        u32   n   = (u32)pts.size();
         if (n == 0) { m_vertices_dirty = false; is_draw_dirty = true; is_fill_dirty = true; return; }
-        for (const auto& pt : pts) m_cached_contour.push(pt);
-        m_cached_contour.push_back(pts[0]);
+
+        for (const auto& pt : pts) contour.push_back(pt);
+        contour.push_back(pts[0]);
 
         for (u32 i = 1; i + 1 < n; i++) {
-            m_cached_vertices.push_back({{pts[0].x, pts[0].y},     {255,255,255,255}, {0,0}});
-            m_cached_vertices.push_back({{pts[i].x, pts[i].y},     {255,255,255,255}, {0,0}});
-            m_cached_vertices.push_back({{pts[i+1].x, pts[i+1].y}, {255,255,255,255}, {0,0}});
+            batch.vertices.push_back(Vertex{ pts[0].x,   pts[0].y,   color() });
+            batch.vertices.push_back(Vertex{ pts[i].x,   pts[i].y,   color() });
+            batch.vertices.push_back(Vertex{ pts[i+1].x, pts[i+1].y, color() });
         }
     }
+
+    _draw_cache_.emplace_back(DrawPack{ color(), std::move(contour) });
+    _fill_cache_.emplace_back(std::move(batch));
+
     m_vertices_dirty = false;
     is_draw_dirty    = true;
     is_fill_dirty    = true;
@@ -348,9 +345,7 @@ void PhysicBody::draw(const Printable& main) const noexcept {
     }
 
     if (is_draw_dirty) {
-        cache.clear();
-        cache.push_back(DrawPack{ color(), m_cached_contour });
-        is_draw_dirty = false;
+        _calculateVertices();
     }
 
     _current_point_count_ = (u32)cache.size();
@@ -421,18 +416,7 @@ void PhysicBody::fill(const Printable& main) const noexcept {
     }
 
     if (is_fill_dirty) {
-        cache.clear();
-
-        VertexBatch batch;
-        batch.texture = nullptr;
-        batch.vertices.reserve(m_cached_vertices.size());
-
-        for (const auto& v : m_cached_vertices) {
-            batch.vertices.push_back(Vertex{ v.position.x, v.position.y, color(), v.tex_coord.x, v.tex_coord.y });
-        }
-
-        cache.push_back(std::move(batch));
-        is_fill_dirty = false;
+        _calculateVertices();
     }
 
     _current_vertex_count_ = (u32)cache.size();
@@ -473,23 +457,16 @@ void PhysicBody::_sync(void) {
     if (!m_needs_sync) return;
     if (!b2Body_IsValid(m_body)) return;
 
-    b2Vec2 pos   = b2Body_GetPosition(m_body);
-    f32    angle = b2Rot_GetAngle(b2Body_GetRotation(m_body));
+    b2Vec2 pos      = b2Body_GetPosition(m_body);
+    f32    angle    = b2Rot_GetAngle(b2Body_GetRotation(m_body));
     f32 delta_angle = angle - m_current_angle;
 
     Vec2d new_center = physic::meterToPixel(Vec2d{pos.x, pos.y});
 
-    move(new_center);
-    if (delta_angle != 0.0f) rotate(delta_angle);
-
-    for(auto& [t, a] : m_animations) {
-        a.move(new_center);
-        a.rotate(delta_angle);
-    }
+    transform(new_center - center(), delta_angle, {1})
 
     m_current_angle  = angle;
     m_needs_sync     = false;
-    m_vertices_dirty = true;
 }
 
 void PhysicBody::_build(b2WorldId world) {
@@ -504,8 +481,7 @@ void PhysicBody::_detachFromWorld(void) noexcept {
     m_shape_id = b2_nullShapeId;
 }
 
-void PhysicBody::_initBody(b2WorldId world, b2BodyType type,
-                            f32 density, f32 friction, f32 bounce) {
+void PhysicBody::_initBody(b2WorldId world, b2BodyType type, f32 density, f32 friction, f32 bounce) {
     Vec2d pm = physic::pixelToMeter(m_shape_cache.center);
 
     b2BodyDef bodyDef    = b2DefaultBodyDef();
@@ -814,7 +790,7 @@ void DynamicBody::jump(f32 force) noexcept {
 }
 
 Vec2d DynamicBody::velocity(void) const noexcept {
-    if (!b2Body_IsValid(m_body)) return {0.0f, 0.0f};
+    if (!b2Body_IsValid(m_body)) return { 0.0f };
     b2Vec2 v = b2Body_GetLinearVelocity(m_body);
     return physic::meterToPixel(Vec2d{v.x, v.y});
 }
@@ -907,12 +883,10 @@ void DynamicBody::_syncAndUpdate(void) {
 
         Vec2d new_center = physic::meterToPixel(Vec2d{pos.x, pos.y});
 
-        PhysicBody::move(new_center);
-        if (delta_angle != 0.0f) rotate(delta_angle);
+        transform(new_center - center(), delta_angle, {1});
 
-        for(auto& [t, a] : m_animations) {
-            a.move(new_center);
-            a.rotate(delta_angle);
+        for(auto& [_, a] : m_animations) {
+            a.transform(new_center - a.center(), delta_angle, {1});
         }
 
         b2Vec2 v          = b2Body_GetLinearVelocity(m_body);
@@ -921,7 +895,7 @@ void DynamicBody::_syncAndUpdate(void) {
         m_needs_sync      = false;
         m_vertices_dirty  = true;
     } else {
-        m_cached_velocity = {0.0f, 0.0f};
+        m_cached_velocity = {0.0f};
     }
 
     _applyWarp();

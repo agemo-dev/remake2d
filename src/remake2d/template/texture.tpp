@@ -6,21 +6,23 @@
 namespace rmk {
 
 template<IsShape S>
-Texture<S>::Texture(std::string_view path, const S& shape)
-    : m_shape(shape) {
-    m_surface.data = sdl.load(path);
+Texture<S>::Texture(ssv path, const S& shape) : m_shape(shape) {
+    m_surface.data  = sdl.load(path);
+
     if (!m_surface.data) rmk_dynamicAssert(rmk::TextureError, (std::string(error::texture::surface_no_load) + " : " + sdl.getImageError()));
+
     m_shape.m_is_changed = true;
     m_real_size = { (f32)sdl.surfaceWidth(m_surface.data), (f32)sdl.surfaceHeight(m_surface.data) };
-    for(auto& e : xwindow.m_windows) {
+
+    for(auto& win : xwindow.m_windows) {
         TextureData td;
-        td.texture = sdl.createTextureFromSurface(e->m_renderer, m_surface.data);
+        td.texture = sdl.createTextureFromSurface(win->m_renderer, m_surface.data);
         if (!td.texture) rmk_dynamicAssert(rmk::TextureError, (std::string(error::texture::texture_no_load) + " : " + sdl.getError()));
-        m_textures[e->m_renderer] = td;
+        m_textures[win->m_renderer] = td;
     }
-    m_use_clip = false;
+
     _dirty(true);
-    _calculateVertices();
+    _computeUVs();
 }
 
 template<IsShape S>
@@ -38,35 +40,36 @@ template<IsShape S>
 void Texture<S>::move(const Vec2d& center) noexcept {
     m_shape.move(center);
     _dirty(true);
-    _calculateVertices();
+}
+
+template<IsShape S>
+void Texture<S>::translate(const Vec2d& delta) noexcept {
+    m_shape.translate(delta);
+    _dirty(true);
 }
 
 template<IsShape S>
 void Texture<S>::rotate(f32 angle) noexcept {
     m_shape.rotate(angle);
     _dirty(true);
-    _calculateVertices();
 }
 
 template<IsShape S>
 void Texture<S>::scale(const Fact2d& scaling) noexcept {
     m_shape.scale(scaling);
     _dirty(true);
-    _calculateVertices();
 }
 
 template<IsShape S>
 void Texture<S>::resize(const Dim2d& size) noexcept {
     m_shape.resize(size);
     _dirty(true);
-    _calculateVertices();
 }
 
 template<IsShape S>
 void Texture<S>::transform(const Vec2d& center, f32 angle, const Fact2d& scaling) noexcept {
     m_shape.transform(center, angle, scaling);
     _dirty(true);
-    _calculateVertices();
 }
 
 
@@ -76,17 +79,12 @@ const Geometry& Texture<S>::shape(void) const noexcept {
 }
 
 template<IsShape S>
-std::vector<Vertex> Texture<S>::vertices(void) const noexcept {
-    return m_vertices;
-}
-
-template<IsShape S>
 Vec2d Texture<S>::center(void) const noexcept {
     return m_shape.center();
 }
 
 template<IsShape S>
-Dim2d Texture<S>::size(void)   const noexcept {
+Dim2d Texture<S>::size(void) const noexcept {
     return m_shape.size();
 }
 
@@ -106,30 +104,37 @@ void Texture<S>::_applyColor(SDL_Renderer* renderer, const Color& color) const n
 }
 
 template<IsShape S>
-void Texture<S>::clip(const Vec2d& clip_pos, const Dim2d& clip_size) noexcept {
-    m_clip_pos = clip_pos;
-    m_clip_size = clip_size;
+void Texture<S>::clip(const Area& area) noexcept {
+    m_clip_pos  = area.pos();
+    m_clip_size = area.size();
 
-    if (clip_size.w > 0 && clip_size.h > 0) {
-        Area rect(clip_pos, clip_size);
-        m_srcrect = rect;
+    if (m_clip_size > 0) {
+        m_srcrect  = area;
         m_use_clip = true;
     } else {
-        m_use_clip = false;
+        unclip();
     }
 
     _dirty(true);
-    _calculateVertices();
+}
+
+template<IsShape S>
+Area Texture<S>::clip(void) const noexcept {
+    return m_srcrect;
+}
+
+template<IsShape S>
+bool Texture<S>::clipped(void) const noexcept {
+    return m_use_clip;
 }
 
 template<IsShape S>
 void Texture<S>::unclip(void) noexcept {
-    m_clip_pos = {0, 0};
-    m_clip_size = {0, 0};
-    m_use_clip = false;
+    m_clip_pos  = {0};
+    m_clip_size = {0};
+    m_use_clip  = false;
 
     _dirty(true);
-    _calculateVertices();
 }
 
 template<IsShape S>
@@ -147,64 +152,83 @@ void Texture<S>::_copy(const Texture<S>& other) noexcept {
     this->m_real_size  = other.m_real_size;
     this->m_use_clip   = other.m_use_clip;
     this->m_srcrect    = other.m_srcrect;
-    for (auto& [renderer, data] : other.m_textures) {
+    this->m_uvs        = other.m_uvs;
+    this->m_flip_x     = other.m_flip_x;
+    this->m_flip_y     = other.m_flip_y;
+
+    for (auto& [renderer, _] : other.m_textures) {
         TextureData td;
         td.texture = sdl.createTextureFromSurface(renderer, this->m_surface.data);
         td.current_color = rmk::color::white;
         this->m_textures[renderer] = td;
     }
     this->_dirty(true);
-    this->_calculateVertices();
 }
 
 template<IsShape S>
-void Texture<S>::_calculateVertices(void) noexcept {
+void Texture<S>::_calculateVertices(const Tracker<Window>& win) const noexcept {
     if (!m_verts_dirty) return;
-    m_shape._triangulate();
 
-    auto verts = m_shape._verticesImpl();
+    if (m_uvs.size() != m_shape.pointCount()) _computeUVs();
+    if (m_uvs.empty()) return;
 
-    const auto* pts = m_shape.pointsPos();
-    f32 minX = pts[0].x, maxX = pts[0].x;
-    f32 minY = pts[0].y, maxY = pts[0].y;
+    const Vec2d* pts = m_shape.data();
+    u8 n = m_shape.pointCount();
 
-    for (size_t i = 1; i <= m_shape.m_n; i++) {
-        minX = std::min(minX, pts[i].x);
-        maxX = std::max(maxX, pts[i].x);
-        minY = std::min(minY, pts[i].y);
-        maxY = std::max(maxY, pts[i].y);
-    }
-
-    f32 w = maxX - minX;
-    f32 h = maxY - minY;
-
-    if (w == 0.0f || h == 0.0f) {
-        m_vertices.clear();
-        return;
-    }
-
-    f32 uMin = 0.0f, uRange = m_real_size.w;
-    f32 vMin = 0.0f, vRange = m_real_size.h;
+    auto [ uMin , vMin ]     = Vec2d(0);
+    auto [ uRange , vRange ] = m_real_size;
 
     if (m_use_clip) {
-        uMin   = m_clip_pos.x;
-        vMin   = m_clip_pos.y;
-        uRange = m_clip_size.w;
-        vRange = m_clip_size.h;
+        uMin   = m_clip_pos.x;   vMin   = m_clip_pos.y;
+        uRange = m_clip_size.w;  vRange = m_clip_size.h;
     }
 
-    for (auto& v : verts) {
-        f32 uu = (v.x - minX) / w;
-        f32 t  = (v.y - minY) / h;
-        v.u = (uMin + uu * uRange) / m_real_size.w;
-        v.v = (vMin + t  * vRange) / m_real_size.h;
-        v.color = rmk::color::white;
+    if (_fill_cache_.empty()) _fill_cache_.emplace_back();
+    auto& batch    = _fill_cache_.front();
+    batch.texture  = _ownerTexture(win->renderer());
+    batch.vertices.clear();
+    batch.vertices.reserve((n - 2) * 3);
+
+    for (usize i = 0; i + 2 < n; i++) {
+        for (usize k : { (usize)(0), (usize)(i+1), (usize)(i+2) }) {
+            f32 uu = m_flip_x ? 1.0f - m_uvs[k].x : m_uvs[k].x;
+            f32 t  = m_flip_y ? 1.0f - m_uvs[k].y : m_uvs[k].y;
+            batch.vertices.push_back(Vertex{
+                pts[k].x, pts[k].y,
+                rmk::color::white,
+                (uMin + uu * uRange) / m_real_size.w,
+                (vMin + t  * vRange) / m_real_size.h
+            });
+        }
     }
 
-    m_vertices = std::move(verts);
     m_verts_dirty = false;
 }
 
+template<IsShape S>
+void Texture<S>::_computeUVs(void) const noexcept {
+    const Vec2d* pts = m_shape.data();
+    u8 n = m_shape.pointCount();
+
+    auto [ minX , minY ] = pts[0];
+    auto [ maxX , maxY ] = pts[0];
+
+    for (u8 i = 1; i < n; i++) {
+        minX = std::min(minX, pts[i].x); maxX = std::max(maxX, pts[i].x);
+        minY = std::min(minY, pts[i].y); maxY = std::max(maxY, pts[i].y);
+    }
+
+    f32 w = maxX - minX, h = maxY - minY;
+    if (w == 0.0f || h == 0.0f) return;
+
+    m_uvs.resize(n);
+    for (u8 i = 0; i < n; i++) {
+        m_uvs[i] = {
+            (pts[i].x - minX) / w,
+            (pts[i].y - minY) / h
+        };
+    }
+}
 
 template<IsShape S>
 SDL_Texture* Texture<S>::_ownerTexture(SDL_Renderer* renderer) const noexcept {
@@ -213,24 +237,20 @@ SDL_Texture* Texture<S>::_ownerTexture(SDL_Renderer* renderer) const noexcept {
 
     TextureData td;
     td.texture = sdl.createTextureFromSurface(renderer, m_surface.data);
-    if (!td.texture) rmk_dynamicAssert(rmk::TextureError, (std::string(error::texture::texture_no_load) + " : " + sdl.getError()));
+    if (!td.texture) {
+        rmk_dynamicAssert(rmk::TextureError, (std::string(error::texture::texture_no_load) + " : " + sdl.getError()));
+    }
     m_textures[renderer] = td;
 
     return td.texture;
 }
 
-
 template<IsShape S>
 Texture<S>::~Texture(void) {
-    for (auto& [renderer, data] : m_textures) {
+    for (auto& [_, data] : m_textures) {
         if (data.texture) sdl.destroyTexture(data.texture);
     }
     m_textures.clear();
-}
-
-template<IsShape S>
-const Area* Texture<S>::getClipRect(void) const noexcept {
-    return m_use_clip ? &m_srcrect : nullptr;
 }
 
 } // namespace rmk

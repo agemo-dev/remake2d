@@ -26,14 +26,14 @@ void Date::day(u8 d)   noexcept { m_day = d;}
 void Date::month(u8 m) noexcept { m_month = m;}
 void Date::year(i32 y) noexcept { m_year = y;}
 
-void Date::format(const std::string_view& fmt) {
+void Date::format(const ssv& fmt) {
     char sep = _deduceSeparator(fmt);
     if (sep == '\0')  rmk_dynamicAssert(rmk::DateError, error::date::invalid_separator);
     m_separator = sep;
     m_format    = std::string(fmt);
 }
 
-void Date::date(const std::string_view& str) {
+void Date::date(const ssv& str) {
     char sep = _deduceSeparator(str);
     if (sep == '\0')  rmk_dynamicAssert(rmk::DateError, error::date::invalid_separator);
     m_separator = sep;
@@ -81,7 +81,7 @@ bool Date::dayIs(const Date& other) const noexcept {
         && m_day   == other.m_day;
 }
 
-char Date::_deduceSeparator(const std::string_view& str) noexcept {
+char Date::_deduceSeparator(const ssv& str) noexcept {
     for (char c : str) for (char sep : m_date_separators) if (c == sep) return c;
     return '\0';
 }
@@ -128,14 +128,14 @@ void Clock::hour(const u8& h)   noexcept { m_hour = h;}
 void Clock::minute(const u8& m) noexcept { m_minute = m;}
 void Clock::second(const u8& s) noexcept { m_second = s;}
 
-void Clock::format(const std::string_view& fmt) {
+void Clock::format(const ssv& fmt) {
     char sep = _deduceSeparator(fmt);
     if (sep == '\0')  rmk_dynamicAssert(rmk::ClockError, error::clock::invalid_separator);
     m_separator = sep;
     m_format    = std::string(fmt);
 }
 
-void Clock::time(const std::string_view& str) {
+void Clock::time(const ssv& str) {
     char sep = _deduceSeparator(str);
     if (sep == '\0')  rmk_dynamicAssert(rmk::ClockError, error::clock::invalid_separator);
     m_separator = sep;
@@ -175,7 +175,7 @@ bool Clock::timeIs(const Clock& other) const noexcept {
         && m_second == other.m_second;
 }
 
-char Clock::_deduceSeparator(const std::string_view& str) noexcept {
+char Clock::_deduceSeparator(const ssv& str) noexcept {
     for (char c : str) for (char sep : m_clock_separators) if (c == sep) return c;
     return '\0';
 }

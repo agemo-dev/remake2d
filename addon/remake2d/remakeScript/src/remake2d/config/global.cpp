@@ -74,7 +74,7 @@ void initLuaGlobal(sol::table& rmk) noexcept {
     rmk["color"]["black"]   = color::black;
     rmk["color"]["yellow"]  = color::yellow;
     rmk["color"]["cyan"]    = color::cyan;
-    rmk["color"]["magenta"] = color::fuchsia;
+    rmk["color"]["fuchsia"] = color::fuchsia;
     rmk["color"]["gray"]    = color::gray;
     rmk["color"]["orange"]  = color::orange;
     rmk["color"]["purple"]  = color::purple;

@@ -16,9 +16,9 @@ used to save and load information through `DataFile`.
 ## Methods
 
 ```cpp
-const Data& operator[](std::string_view key) const;
+const Data& operator[](ssv key) const;
 const Data& operator[](usize idx) const;
-template<typename T> T get(std::string_view key) const;
+template<typename T> T get(ssv key) const;
 template<typename T> operator T(void) const;
 static Data map(std::span<std::pair<const std::string, Data>>);
 static Data list(std::span<Data>);
@@ -37,7 +37,7 @@ static Data list(std::span<Data>);
 Data(byte);   Data(rune);   Data(imax);
 Data(fmax);   Data(bool);   Data(Vec2d);
 Data(Fact2d); Data(Grid2d); Data(Dim2d);
-Data(Color);  Data(Area);   Data(std::string_view);
+Data(Color);  Data(Area);   Data(ssv);
 Data(std::vector<Data>);    Data(std::map<std::string, Data>);
 ```
 

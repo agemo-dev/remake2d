@@ -1,16 +1,13 @@
 #include <remake2d/shape.hpp>
 #include <remake2d/utility.hpp>
 
-#include <SDL2/SDL.h>
 #include <algorithm>
 
 namespace rmk {
 
-Geometry::Geometry(const Vec2d& center, const Dim2d& size)
-	: m_center(center), m_size(size) {
-		m_size.w = m_size.w == 0 ? 1 : m_size.w;
-		m_size.h = m_size.h == 0 ? 1 : m_size.h;
-	}
+Geometry::Geometry(const Vec2d& center, const Dim2d& size) : m_center(center) {
+    resize(size);
+}
 
 void Geometry::fill(const Printable& main) const noexcept {
     bool toRoot = (&main == static_cast<const Printable*>(this));
@@ -46,19 +43,12 @@ void Geometry::fill(const Printable& main) const noexcept {
     }
 
     if (is_fill_dirty) {
-        cache.clear();
+        if (cache.empty()) cache.emplace_back();
+        auto& batch = cache.front();
+        batch.vertices.clear();
+        batch.vertices.reserve((pointCount() - 2) * 3);
+        _writeVertices(batch, color());
 
-        VertexBatch batch;
-        batch.texture = nullptr;
-
-        auto raw = _verticesImpl();
-        batch.vertices.reserve(raw.size());
-        for (auto v : raw) {
-            v.color = color();
-            batch.vertices.push_back(v);
-        }
-
-        cache.push_back(std::move(batch));
         is_fill_dirty = false;
     }
 
@@ -130,8 +120,13 @@ void Geometry::draw(const Printable& main) const noexcept {
     }
 
     if (is_draw_dirty) {
-        cache.clear();
-        cache.push_back(DrawPack{ color(), _contourImpl() });
+        if (cache.empty()) cache.emplace_back();
+        auto& pack = cache.front();
+        pack.color = color();
+        pack.points.clear();
+        pack.points.assign(data(), data() + pointCount());
+        pack.points.push_back(pack.points.front());
+
         is_draw_dirty = false;
     }
 
@@ -169,6 +164,10 @@ void Geometry::draw(const Printable& main) const noexcept {
     drawn = true;
 }
 
+template<> Point Geometry::as(void) const noexcept {
+    return Point(m_center);
+}
+
 template<> Circle Geometry::as(void) const noexcept {
     return Circle(m_center, m_size.w);
 }
@@ -180,34 +179,13 @@ template<> Square Geometry::as(void) const noexcept {
 Point::Point(const Vec2d& pos) : Shape<1>(pos, 1) {}
 
 void Point::transform(const Vec2d& delta, f32 angle, const Fact2d& scaling) noexcept {
-    m_center = { m_center.x + delta.x, m_center.y + delta.y };
-    m_points[0] = m_center;
-    m_is_changed = true;
-    (void) angle; (void) scaling;
+    Shape<1>::transform(delta, angle * 0 * scaling.x, 1);
 }
 
 Circle::Circle(const Vec2d& center, f32 diameter) : Shape<36>(center, diameter) {}
 
 void Circle::transform(const Vec2d& delta, f32 angle, const Fact2d& scaling) noexcept {
-
-    f32 cosA = std::cos(angle);
-    f32 sinA = std::sin(angle);
-
-    for(auto& p : m_points) {
-        // translation
-        f32 x = p.x - m_center.x;
-        f32 y = p.y - m_center.y;
-        // scaling
-        x *= scaling.x;
-        y *= scaling.x;
-        // rotation
-        Vec2d rotation = { x * cosA - y * sinA, x * sinA + y * cosA };
-        //translation
-        p = { m_center.x + rotation.x + delta.x, m_center.y + rotation.y + delta.y };
-    }
-    m_center = { m_center.x + delta.x, m_center.y + delta.y };
-    m_is_changed = true;
-	_triangulate();
+    Ellipse::transform(delta, angle, scaling.x);
 }
 
 
@@ -220,41 +198,21 @@ Rectangle::Rectangle(const Vec2d& center, const Dim2d& size) : Shape<4>(center, 
 }
 
 void Rectangle::_build(void) noexcept {
-    Dim2d delta = { m_size.w / 2.0f, m_size.h / 2.0f };
+    Dim2d delta = m_size / 2.0f;
+
     m_points[0] = {m_center.x - delta.w, m_center.y - delta.h};
     m_points[1] = {m_center.x + delta.w, m_center.y - delta.h};
     m_points[2] = {m_center.x + delta.w, m_center.y + delta.h};
     m_points[3] = {m_center.x - delta.w, m_center.y + delta.h};
-    m_points[4] = m_points[0];
 
-    m_is_changed = true;
-    _triangulate();
+    _dirty();
 }
 
 
 Square::Square(const Vec2d& center, f32 size) : Rectangle(center, size) {}
 
-
 void Square::transform(const Vec2d& delta, f32 angle, const Fact2d& scaling) noexcept {
-
-    f32 cosA = std::cos(angle);
-    f32 sinA = std::sin(angle);
-
-    for(auto& p : m_points) {
-        // translation
-        f32 x = p.x - m_center.x;
-        f32 y = p.y - m_center.y;
-        // scaling
-        x *= scaling.x;
-        y *= scaling.x;
-        // rotation
-        Vec2d rotation = { x * cosA - y * sinA, x * sinA + y * cosA };
-        //translation
-        p = { m_center.x + rotation.x + delta.x, m_center.y + rotation.y + delta.y };
-    }
-    m_center = { m_center.x + delta.x, m_center.y + delta.y };
-    m_is_changed = true;
-	_triangulate();
+    Rectangle::transform(delta, angle, scaling.x);
 }
 
 } // namespace rmk

@@ -17,7 +17,7 @@ the shared logic, while `StaticBody` and `DynamicBody` implement the two concret
 The methods shared by every `PhysicBody` are as follows:
 
 ```cpp
-void               tag(std::string_view) noexcept;         // set identifying tag
+void               tag(ssv) noexcept;         // set identifying tag
 const std::string& tag(void) const noexcept;               // get tag
 u64                ID(void) const noexcept;                // get unique body ID
 void               isSolid(bool) noexcept;                 // set solid or sensor
@@ -29,9 +29,9 @@ void               resize(const Dim2d&)   noexcept;
 Vec2d              center(void)     const noexcept;
 Dim2d              size(void)       const noexcept;
 
-void        focusAnimation(std::string_view); 	     // focus an animation
-Animation&  animation(std::string_view);             // get animation by name (use focused animation by default)
-void        linkAnimation(std::string_view, const Animation&); // attach an animation (first animation is automatically focused
+void        focusAnimation(ssv); 	     // focus an animation
+Animation&  animation(ssv);             // get animation by name (use focused animation by default)
+void        linkAnimation(ssv, const Animation&); // attach an animation (first animation is automatically focused
 
 // Parameter : Tracker<PhysicBody> self, Tracker<PhysicBody> other
 _PhysicSignal<Tracker<PhysicBody>, Tracker<PhysicBody>> onContact;       // emitted on contact persist

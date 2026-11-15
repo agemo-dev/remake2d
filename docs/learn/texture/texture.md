@@ -52,7 +52,7 @@ bool hasIntersected(const TextureBase&) const noexcept; // collision test
 The most common texture is a `Sprite`, a `Texture<Rectangle>` derived, taking a path and a `Rectangle` describing its position and size:
 
 ```cpp
-Sprite(std::string_view path, const Rectangle&);
+Sprite(ssv path, const Rectangle&);
 ```
 
 ```cpp
@@ -64,7 +64,7 @@ rmk::Sprite player("player.png", {{400, 300}, {64, 64}});
 Any other shape works the same way, just constructed directly through `Texture<S>` instead of the `Sprite` alias:
 
 ```cpp
-Texture(std::string_view path, const S& shape);
+Texture(ssv path, const S& shape);
 ```
 
 ```cpp
@@ -163,7 +163,7 @@ instantiated with a different `S`. The difference isn't in how the image is load
 ```cpp
 class Sprite : public Image<Rectangle> {
 public:
-    Sprite(std::string_view, const Rectangle&);
+    Sprite(ssv, const Rectangle&);
 };
 ```
 

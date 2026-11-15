@@ -51,16 +51,16 @@ u32    tileCount(TileID) const noexcept; // count of a specific tile type
 void move(Vec2d)        noexcept;   // move map
 void resize(Dim2d)      noexcept;   // resize map
 void counterStart(i16)  noexcept;   // set starting tile ID offset
-void tag(std::string_view, TileID); // assign a tag to a tile ID
+void tag(ssv, TileID); // assign a tag to a tile ID
 
 void load(TileTemplate);   // load tile layout
 void build(void) noexcept; // build physics for tagged tiles (async)
 
 void applyPhysic(TileID);
-void applyPhysic(std::string_view);
+void applyPhysic(ssv);
 
 PhysicBody& body(TileID);
-PhysicBody& body(std::string_view);
+PhysicBody& body(ssv);
 ```
 
 ---
@@ -72,7 +72,7 @@ PhysicBody& body(std::string_view);
 The constructor takes the tileset path and a `TileMapData` structure describing its geometry:
 
 ```cpp
-TileMap(std::string_view tileset_path, TileMapData data);
+TileMap(ssv tileset_path, TileMapData data);
 ```
 
 ```cpp

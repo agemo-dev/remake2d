@@ -19,7 +19,7 @@ static Dim2d _cellSize(const TileMapData& d) noexcept {
     return { d.size.w / d.cut.x, d.size.h / d.cut.y };
 }
 
-TileMap::TileMap(std::string_view path, TileMapData data)
+TileMap::TileMap(ssv path, TileMapData data)
     : m_data(data), m_path(path) {
     // The tileset image is read once here to know how many tiles it holds per row.
     Sprite probe(m_path, Rectangle(m_data.center, _cellSize(m_data)));
@@ -69,7 +69,7 @@ void TileMap::_buildSprites(void) {
         Sprite& sprite = m_tileset.back();
         sprite.resize(cell);
         sprite.move(pos);
-        sprite.clip(it->second, m_data.clip_size);
+        sprite.clip({it->second, m_data.clip_size});
         m_sprite_slot[idx] = (u32)(m_tileset.size() - 1);
     }
 }
@@ -198,7 +198,7 @@ void TileMap::applyPhysic(TileID id) {
     m_template_physic[id] = StaticBody(Rectangle(m_data.center, _cellSize(m_data)));
 }
 
-void TileMap::applyPhysic(std::string_view tag) {
+void TileMap::applyPhysic(ssv tag) {
     std::string t(tag);
     auto it = m_tags.find(t);
     if (it == m_tags.end()) {
@@ -216,7 +216,7 @@ PhysicBody& TileMap::body(TileID id) {
     return it->second;
 }
 
-PhysicBody& TileMap::body(std::string_view tag) {
+PhysicBody& TileMap::body(ssv tag) {
     std::string t(tag);
     auto it = m_tags.find(t);
     if (it == m_tags.end()) {
@@ -225,7 +225,7 @@ PhysicBody& TileMap::body(std::string_view tag) {
     return body(it->second);
 }
 
-void TileMap::tag(std::string_view name, TileID id) {
+void TileMap::tag(ssv name, TileID id) {
     m_tags[std::string(name)] = id;
 }
 

@@ -28,6 +28,7 @@ public:
     constexpr Color& operator=(Color&&) noexcept  = default;
 
 public:
+    operator HSL       (void) const noexcept;
     operator SDL_Color (void) const noexcept;
 
 public:
@@ -51,6 +52,9 @@ public:
     constexpr HSL(HSL&&) noexcept            = default;
     constexpr HSL& operator=(const HSL&)     = default;
     constexpr HSL& operator=(HSL&&) noexcept = default;
+
+public:
+    operator Color (void) const noexcept;
 
 public:
     constexpr auto operator<=>(const HSL&) const noexcept = default;

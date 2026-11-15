@@ -5,6 +5,7 @@
 #include <remake2d/error.hpp>
 #include <remake2d/color.hpp>
 #include <remake2d/vector.hpp>
+#include <remake2d/string.hpp>
 #include <remake2d/utility.hpp>
 #include <remake2d/numeric.hpp>
 #include <remake2d/concept.hpp>
@@ -63,7 +64,7 @@ struct Data {
     Data(int v)                 : value((imax)v) {}
     Data(unsigned int v)        : value((imax)v) {}
     Data(std::vector<Data> v)   : value(std::move(v))         {}
-    Data(std::string_view v)    : value(std::string(v))       {}
+    Data(ssv v)    : value(std::string(v))       {}
     Data(std::map<std::string, Data> v) : value(std::move(v)) {}
 
     Data(std::span<std::pair<const std::string, Data>> list)
@@ -79,7 +80,7 @@ public:
     }
 
 public:
-    const Data& operator[](std::string_view key) const {
+    const Data& operator[](ssv key) const {
         const auto& m = std::get<std::map<std::string, Data>>(value);
         auto it = m.find(std::string(key));
         if (it == m.end()) throw DataError(error::data::invalid_field);
@@ -87,7 +88,7 @@ public:
     }
 
     const Data& operator[](const char* key) const {
-        return (*this)[std::string_view(key)];
+        return (*this)[ssv(key)];
     }
 
     const Data& operator[](usize idx) const {
@@ -97,7 +98,7 @@ public:
     }
 
     template<typename T>
-    T get(std::string_view key) const {
+    T get(ssv key) const {
         const Data& d = (*this)[key];
         if (!std::holds_alternative<T>(d.value)) throw DataError(error::data::invalid_type);
         return std::get<T>(d.value);
@@ -135,7 +136,7 @@ private:
     std::string    m_path;
 
 public:
-    explicit DataFile(std::string_view);
+    explicit DataFile(ssv);
 
     DataFile(const DataFile&)            = default;
     DataFile(DataFile&&)                 = default;
@@ -171,7 +172,7 @@ private:
 public:
     std::string root(void)           const noexcept;
     bool isInitialized(void)         const noexcept;
-    void root(std::string_view)            noexcept;
+    void root(ssv)            noexcept;
     static SaveManager& getInstance(void)  noexcept;
 
 private:

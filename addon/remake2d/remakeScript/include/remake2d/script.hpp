@@ -62,12 +62,12 @@ private:
     SolState& operator=(const SolState&)    = delete;
 
 private:
-    void _placeInTable(std::string_view path, SolState::Type ut) noexcept;
+    void _placeInTable(ssv path, SolState::Type ut) noexcept;
 
 public:
 	template<typename T, typename... Ctors, typename B = const std::tuple<>, typename... Fields>
-	void registerType(std::string_view, std::function<void(SolState::Type&)> = nullptr, B = rmk::type::base<>, Fields...);
-    template<typename T> void loadVar(std::string_view id, T&) noexcept;
+	void registerType(ssv, std::function<void(SolState::Type&)> = nullptr, B = rmk::type::base<>, Fields...);
+    template<typename T> void loadVar(ssv id, T&) noexcept;
 
 private:
     template<typename T> void _generateOperator(Type&)    noexcept;
@@ -75,12 +75,12 @@ private:
 
 private:
 	template<typename T, typename... Ctors, typename B = const std::tuple<>, typename... Fields>
-	void _registerEngineType(std::string_view, std::function<void(SolState::Type&)> = nullptr, B = rmk::type::base<>, Fields...);
+	void _registerEngineType(ssv, std::function<void(SolState::Type&)> = nullptr, B = rmk::type::base<>, Fields...);
 
 
 public:
     std::string loadedTypes(void) 		const noexcept;
-    bool isLoadedType(std::string_view) const noexcept;
+    bool isLoadedType(ssv) const noexcept;
 
 public:
     static SolState& getInstance(void) noexcept;
@@ -115,7 +115,7 @@ public:
     Signal<> onFileChanged;
 
 public:
-    Script(std::string_view);
+    Script(ssv);
     Script(Script&&)                    = default;
     Script(const Script&)               = delete;
     Script& operator=(Script&&)         = default;
@@ -123,7 +123,7 @@ public:
 
 public:
     void update(void);
-    template<typename T> T get(std::string_view);
+    template<typename T> T get(ssv);
 };
 
 } // namespace rmk

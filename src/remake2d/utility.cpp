@@ -131,7 +131,7 @@ fmax operator""_rad(fmax r) noexcept {
 } //namespace angle
 
 namespace file {
-std::string jump(std::span<std::string_view> files) noexcept {
+std::string jump(std::span<ssv> files) noexcept {
     for (const auto& file : files) {
         std::string f = std::string(file);
         if (std::filesystem::is_regular_file(f)) {
@@ -141,8 +141,8 @@ std::string jump(std::span<std::string_view> files) noexcept {
     return nil;
 }
 
-void createParentPath(std::string_view path) noexcept {
-    std::filesystem::path p(path);
+void createParentPath(ssv path) noexcept {
+    std::filesystem::path p(path.view());
 
     if (p.has_parent_path()) {
         std::error_code ec;

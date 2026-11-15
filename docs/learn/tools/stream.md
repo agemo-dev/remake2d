@@ -55,12 +55,12 @@ Rather than calling `write`/`append` repeatedly, a `Text` can be built by simply
 
 ```cpp
 Text& operator<<(Text&, Text&)            noexcept;
-Text& operator<<(Text&, std::string_view) noexcept;
+Text& operator<<(Text&, ssv) noexcept;
 Text& operator<<(Text&, fmt)              noexcept;
 ```
 
 - The `Text` overload appends the other `Text`'s content.
-- The `std::string_view` overload appends the given string.
+- The `ssv` overload appends the given string.
 - The `fmt` overload appends a formatting token: `fmt::nl` for a newline, `fmt::tab` for spacing, `fmt::endl` to mark the next append as a
 -  replacement rather than a continuation, `fmt::flush` to clear the text.
 

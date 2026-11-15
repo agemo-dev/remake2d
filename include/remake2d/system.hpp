@@ -4,6 +4,7 @@
 #include <mutex>
 #include <remake2d/clock.hpp>
 #include <remake2d/vector.hpp>
+#include <remake2d/string.hpp>
 #include <remake2d/numeric.hpp>
 #include <remake2d/config/config.hpp>
 
@@ -53,12 +54,12 @@ public:
 
     public:
         void allocateChannels(u16);
-        bool backend(std::string_view);
-        bool audioMode(std::string_view);
-        bool scalingMode(std::string_view);
-        bool audioCategory(std::string_view);
-        bool mouseRelativeMode(std::string_view);
-        bool mobileOrientation(std::span<std::string_view>);
+        bool backend(ssv);
+        bool audioMode(ssv);
+        bool scalingMode(ssv);
+        bool audioCategory(ssv);
+        bool mouseRelativeMode(ssv);
+        bool mobileOrientation(std::span<ssv>);
     };
 
     struct Toggle {

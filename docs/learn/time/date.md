@@ -24,8 +24,8 @@ void day(u8)   noexcept; // set day
 void month(u8) noexcept; // set month
 void year(i32) noexcept; // set year
 
-void format(const std::string_view& fmt); // set display format (e.g. "day/month/year")
-void date(const std::string_view& str);   // parse a date string
+void format(const ssv& fmt); // set display format (e.g. "day/month/year")
+void date(const ssv& str);   // parse a date string
 std::string date(void) const;             // format date to string
 
 bool dayIs(const Date& other) const noexcept; // compare with another date

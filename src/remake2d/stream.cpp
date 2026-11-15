@@ -48,7 +48,7 @@ Text& operator<<(Text& tx1, Text& tx2) noexcept {
     return tx1;
 }
 
-Text& operator<<(Text& tx, const std::string_view s) noexcept {
+Text& operator<<(Text& tx, const ssv s) noexcept {
     tx.append(s);
     return tx;
 }
@@ -80,8 +80,8 @@ std::istream& operator>>(std::istream& is, Fact2d& fac) {
     std::string str;
     std::getline(is, str);
     auto pos = str.find(',') + 1;
-    fac.x = std::max<f32>(0, std::stof(str.substr(0)));
-    fac.y = std::max<f32>(0, std::stof(str.substr(pos)));
+    fac.x = std::stof(str.substr(0));
+    fac.y = std::stof(str.substr(pos));
     return is;
 }
 

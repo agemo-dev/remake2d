@@ -38,7 +38,7 @@ No need to know the full path of a save file ahead of time; the constructor only
 path resolves automatically against `SaveManager`'s root directory:
 
 ```cpp
-DataFile(std::string_view name);
+DataFile(ssv name);
 ```
 
 ```cpp

@@ -31,15 +31,26 @@ template<typename F>
 concept IsFollowable = std::derived_from<F, class Followable>;
 
 template<typename T>
-concept IsBasicType = std::same_as<T, struct Vec2d>          ||
-                      std::same_as<T, struct Fact2d>         ||
-                      std::same_as<T, struct Grid2d>         ||
-                      std::same_as<T, struct Dim2d>          ||
-                      std::same_as<T, struct Area>           ||
-                      std::same_as<T, struct Triangulation>  ||
-                      std::same_as<T, struct Color>          ||
-                      std::same_as<T, struct HSL>            ||
+concept IsBasicType = std::same_as<std::remove_cvref_t<T>, struct Vec2d>          ||
+                      std::same_as<std::remove_cvref_t<T>, struct Fact2d>         ||
+                      std::same_as<std::remove_cvref_t<T>, struct Grid2d>         ||
+                      std::same_as<std::remove_cvref_t<T>, struct Dim2d>          ||
+                      std::same_as<std::remove_cvref_t<T>, struct Area>           ||
+                      std::same_as<std::remove_cvref_t<T>, struct Triangulation>  ||
+                      std::same_as<std::remove_cvref_t<T>, struct Color>          ||
+                      std::same_as<std::remove_cvref_t<T>, struct HSL>            ||
                       std::is_arithmetic_v<T>;
+
+template<typename S>
+concept IsBasicString = std::same_as<std::remove_cvref_t<S>, std::string>      ||
+                        std::same_as<std::remove_cvref_t<S>, std::string_view> || (
+                        std::convertible_to<std::remove_cvref_t<S>, std::string_view> &&
+                       !std::same_as<std::remove_cvref_t<S>, class SmartStringView>);
+
+template<typename S>
+concept IsString = std::same_as<std::remove_cvref_t<S>, std::string>      ||
+                   std::same_as<std::remove_cvref_t<S>, std::string_view> ||
+                   std::convertible_to<std::remove_cvref_t<S>, std::string_view>;
 
 } // namespace rmk
 #endif

@@ -5,6 +5,8 @@
 #include <exception>
 #include <source_location>
 
+#include <remake2d/string.hpp>
+
 #define rmk_dynamicAssert(type, msg) \
     do {\
         type err(msg); \
@@ -15,7 +17,7 @@
                     << "\n\033[34m> function : \033[0m" << err.info.function_name() \
                     << "\n\033[34m> type     : \033[0m" << #type \
                     << "\n\033[34m> info     : \033[0m" << err.what() << "\n"; \
-                std::exit(1); \
+        std::exit(1); \
     } while(0)
 
 
@@ -37,7 +39,7 @@ public:
     Error& operator=(const Error&) = default;
 
 public:
-    Error(std::string_view msg) : m_msg(msg) {}
+    Error(ssv msg) : m_msg(msg) {}
 
 public:
     const char *what() const noexcept override { return m_msg.c_str(); }
@@ -130,7 +132,7 @@ inline static constexpr const char *texture_unlinked   = "texture is not linked 
 } // namespace window
 
 namespace scene {
-inline static constexpr const char *any_focus               = "any focus scene or link found — please choose a focus scene or link with Act::focus(std::string_view)";
+inline static constexpr const char *any_focus               = "any focus scene or link found — please choose a focus scene or link with Act::focus(ssv)";
 inline static constexpr const char *scene_nonexistent           = "scene don\'t exist";
 inline static constexpr const char *multiple_scene_declared = "cannot initialize multiple scene with same name";
 inline static constexpr const char *layer_is_overlimits     = "cannot place function in a invalid layer, please respect a layers range (-50, 249) or range of layers function if used (0, 49)";

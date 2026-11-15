@@ -70,7 +70,7 @@ void Window::Viewport::_present(SDL_Renderer* renderer) noexcept {
     std::stack<Area> stack;
     Window::_applyViewport(renderer, stack, &a);
 
-    for (auto layer : m_active_layers) Window::_flushLayer(renderer, layer, m_draw_layers, m_fill_layers);
+    for (auto layer : m_active_layers) Window::_flushLayer(renderer, layer, m_draw_layers, m_fill_layers, m_merge_buffer);
 
     m_used_layers.reset();
     m_active_layers.clear();
@@ -79,7 +79,7 @@ void Window::Viewport::_present(SDL_Renderer* renderer) noexcept {
 }
 
 Window::Window(void) : Window("RE:MAKE 2D") {}
-Window::Window(std::string_view name, Vec2d pos, Dim2d size)
+Window::Window(ssv name, Vec2d pos, Dim2d size)
     : m_size(size), m_title(name), m_camera({0, 0}, size) {
     int x, y;
 
@@ -122,6 +122,7 @@ Window::Window(Window&& other) noexcept
     , m_camera(std::move(other.m_camera))
     , m_draw_layers(std::move(other.m_draw_layers))
     , m_fill_layers(std::move(other.m_fill_layers))
+    , m_merge_buffer(std::move(other.m_merge_buffer))
     , m_viewports(std::move(other.m_viewports))
 {
     other.m_window   = nullptr;
@@ -150,6 +151,7 @@ Window& Window::operator=(Window&& other) noexcept {
         m_camera            = std::move(other.m_camera);
         m_draw_layers       = std::move(other.m_draw_layers);
         m_fill_layers       = std::move(other.m_fill_layers);
+        m_merge_buffer      = std::move(other.m_merge_buffer);
         m_viewports         = std::move(other.m_viewports);
 
         other.m_window   = nullptr;
@@ -204,12 +206,12 @@ void Window::maxSize(Dim2d size) noexcept {
     SDL_SetWindowMaximumSize(m_window, (u32)size.w, (u32)size.h);
 }
 
-void Window::rename(std::string_view title) noexcept {
+void Window::rename(ssv title) noexcept {
     m_title = title;
     SDL_SetWindowTitle(m_window, m_title.c_str());
 }
 
-void Window::icon(std::string_view path) {
+void Window::icon(ssv path) {
     SDL_Surface* surface = IMG_Load(std::string(path).c_str());
     if(!surface) rmk_dynamicAssert(rmk::TextureError, (std::string(error::texture::texture_no_load) + " : " + IMG_GetError()));
     SDL_SetWindowIcon(m_window, surface);
@@ -253,7 +255,7 @@ void Window::border(bool stat) noexcept {
 }
 
 void Window::present(void) noexcept {
-    for (auto layer : m_active_layers) _flushLayer(m_renderer, layer, m_draw_layers, m_fill_layers);
+    for (auto layer : m_active_layers) _flushLayer(m_renderer, layer, m_draw_layers, m_fill_layers, m_merge_buffer);
 
     m_used_layers.reset();
     m_active_layers.clear();
@@ -312,23 +314,23 @@ void Window::_pushDraw(const std::vector<DrawPack>& pack, i16 layer, const Camer
 
     auto& dst = layers[_normalise(layer)];
 
+    DrawPack segment;
+    f32 minx = 0, miny = 0, maxx = 0, maxy = 0;
+    bool first = true;
+
+    auto flushSegment = [&](const Color& color) {
+        if (!segment.points.empty() && !(maxx < 0 || maxy < 0 || minx > bounds.w || miny > bounds.h)) {
+            segment.color = color;
+            dst.push_back(segment);
+            dst.back().points.push_back(contour::breaker());
+        }
+        segment.points.clear();
+        first = true;
+    };
+
     for (const auto& dp : pack) {
-        DrawPack segment;
-        segment.color = dp.color;
-        f32 minx = 0, miny = 0, maxx = 0, maxy = 0;
-        bool first = true;
-
-        auto flushSegment = [&](void) {
-            if (!segment.points.empty() && !(maxx < 0 || maxy < 0 || minx > bounds.w || miny > bounds.h)) {
-                dst.push_back(segment);
-                dst.back().points.push_back(contour::breaker());
-            }
-            segment.points.clear();
-            first = true;
-        };
-
         for (auto p : dp.points) {
-            if (contour::isBreak(p)) { flushSegment(); continue; }
+            if (contour::isBreak(p)) { flushSegment(dp.color); continue; }
             if (!_isUI(layer)) p = (p - origin) * zoom;
             segment.points.push_back(p);
             if (first) { minx = maxx = p.x; miny = maxy = p.y; first = false; }
@@ -337,44 +339,50 @@ void Window::_pushDraw(const std::vector<DrawPack>& pack, i16 layer, const Camer
                 miny = std::min(miny, p.y); maxy = std::max(maxy, p.y);
             }
         }
-        flushSegment();
+        flushSegment(dp.color);
     }
 }
 
 void Window::_pushFill(const std::vector<VertexBatch>& batches, i16 layer, const Camera& cam, Dim2d bounds, FillLayers& layers) noexcept {
     Vec2d origin = cam.viewCenter();
     f32   zoom   = cam.zoom();
+    bool  isUi   = _isUI(layer);
 
     auto& dst = layers[_normalise(layer)];
+
     for (const auto& batch : batches) {
         if (batch.vertices.empty()) continue;
 
-        VertexBatch transformed;
-        transformed.texture = batch.texture;
-        transformed.vertices = batch.vertices;
-
         f32 minx = 0, miny = 0, maxx = 0, maxy = 0;
         bool first = true;
-        for (auto& v : transformed.vertices) {
-
-            if (!_isUI(layer)) {
-                v.x = (v.x - origin.x) * zoom;
-                v.y = (v.y - origin.y) * zoom;
-            }
-
-            if (first) { minx = maxx = v.x; miny = maxy = v.y; first = false; }
+        for (const auto& v : batch.vertices) {
+            f32 tx = isUi ? v.x : (v.x - origin.x) * zoom;
+            f32 ty = isUi ? v.y : (v.y - origin.y) * zoom;
+            if (first) { minx = maxx = tx; miny = maxy = ty; first = false; }
             else {
-                minx = std::min(minx, v.x); maxx = std::max(maxx, v.x);
-                miny = std::min(miny, v.y); maxy = std::max(maxy, v.y);
+                minx = std::min(minx, tx); maxx = std::max(maxx, tx);
+                miny = std::min(miny, ty); maxy = std::max(maxy, ty);
             }
         }
-
         if (maxx < 0 || maxy < 0 || minx > bounds.w || miny > bounds.h) continue;
+
+        VertexBatch transformed;
+        transformed.texture = batch.texture;
+        transformed.vertices.resize(batch.vertices.size());
+        for (usize i = 0; i < batch.vertices.size(); i++) {
+            const auto& v = batch.vertices[i];
+            auto& tv = transformed.vertices[i];
+            tv = v;
+            if (!isUi) {
+                tv.x = (v.x - origin.x) * zoom;
+                tv.y = (v.y - origin.y) * zoom;
+            }
+        }
         dst.push_back(std::move(transformed));
     }
 }
 
-void Window::_flushLayer(SDL_Renderer* renderer, i16 layer, DrawLayers& drawLayers, FillLayers& fillLayers) noexcept {
+void Window::_flushLayer(SDL_Renderer* renderer, i16 layer, DrawLayers& drawLayers, FillLayers& fillLayers, std::vector<Vertex>& mergeBuffer) noexcept {
     auto& dr = drawLayers[_normalise(layer)];
     auto& fl = fillLayers[_normalise(layer)];
 
@@ -410,16 +418,30 @@ void Window::_flushLayer(SDL_Renderer* renderer, i16 layer, DrawLayers& drawLaye
         static_assert(offsetof(Vertex, u)     == offsetof(SDL_Vertex, tex_coord),
             "Vertex/SDL_Vertex layout mismatch");
 
-        for (auto& batch : fl) {
-            const SDL_Vertex* sdlVerts = reinterpret_cast<const SDL_Vertex*>(batch.vertices.data());
-            SDL_RenderGeometry(renderer, batch.texture, sdlVerts, (int)batch.vertices.size(), nullptr, 0);
+        mergeBuffer.clear();
+        SDL_Texture* currentTex = fl.front().texture;
+
+        auto flushMerged = [&](void) {
+            if (mergeBuffer.empty()) return;
+            const SDL_Vertex* sdlVerts = reinterpret_cast<const SDL_Vertex*>(mergeBuffer.data());
+            SDL_RenderGeometry(renderer, currentTex, sdlVerts, (int)mergeBuffer.size(), nullptr, 0);
+            mergeBuffer.clear();
+        };
+
+        for (const auto& batch : fl) {
+            if (batch.texture != currentTex) {
+                flushMerged();
+                currentTex = batch.texture;
+            }
+            mergeBuffer.insert(mergeBuffer.end(), batch.vertices.begin(), batch.vertices.end());
         }
+        flushMerged();
 
         fl.clear();
     }
 }
 
-void Window::screenshot(std::string_view path) noexcept {
+void Window::screenshot(ssv path) noexcept {
     int w = 0, h = 0;
     SDL_GetRendererOutputSize(m_renderer, &w, &h);
     if (w <= 0 || h <= 0) return;

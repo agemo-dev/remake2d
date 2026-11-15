@@ -96,15 +96,15 @@ Where a `Scene` handles one single state, `Act` handles the transition between s
 ### Methods
 
 ```cpp
-void add(std::string_view tag, Scene&);                                // register a scene
-void link(std::string_view tag, std::span<std::string_view> scenes);   // group scenes under a tag
-void focus(std::string_view tag);                                      // activate a scene or link
+void add(ssv tag, Scene&);                                // register a scene
+void link(ssv tag, std::span<ssv> scenes);   // group scenes under a tag
+void focus(ssv tag);                                      // activate a scene or link
 void update(void) const;                                               // update focused scene(s)
 void updates(void) const;                                              // update all scenes
-void update(std::string_view tag) const;                               // update a specific scene or link
+void update(ssv tag) const;                               // update a specific scene or link
 
-Tracker<Scene>       scene(std::string_view);                          // get scene by tag
-const Tracker<Scene> scene(std::string_view) const;                    // get scene by tag (const)
+Tracker<Scene>       scene(ssv);                          // get scene by tag
+const Tracker<Scene> scene(ssv) const;                    // get scene by tag (const)
 ```
 
 ### Usage
@@ -130,7 +130,7 @@ A HUD shown throughout gameplay isn't necessarily the same scene as gameplay its
 rmk::Scene hudScene;
 act.add("hud", hudScene);
 
-std::string_view group[] = { "game", "hud" };
+ssv group[] = { "game", "hud" };
 act.link("gameplay", group);
 ```
 

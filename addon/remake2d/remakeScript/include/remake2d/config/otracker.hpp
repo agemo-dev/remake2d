@@ -15,4 +15,10 @@ template<IsTrackable T> bool operator==(const T& a, const T& b) {
 }
 
 } // namespace skip
+
+namespace sol {
+    template <>
+    struct is_container<rmk::SmartStringView> : std::false_type {};
+} // namespace sol
+
 #endif

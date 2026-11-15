@@ -19,7 +19,7 @@
 
 namespace rmk {
 
-bool System::Setup::scalingMode(std::string_view mode) {
+bool System::Setup::scalingMode(ssv mode) {
     #ifdef SDL_HINT_RENDER_SCALE_QUALITY
     if(system.m_is_init.load(std::memory_order_relaxed)) rmk_dynamicAssert(rmk::SystemError, error::system::bad_call);
     return sdl.setHint(SDL_HINT_RENDER_SCALE_QUALITY, mode);
@@ -29,7 +29,7 @@ bool System::Setup::scalingMode(std::string_view mode) {
     #endif
 }
 
-bool System::Setup::backend(std::string_view bcknd) {
+bool System::Setup::backend(ssv bcknd) {
     #ifdef SDL_HINT_RENDER_DRIVER
     if(system.m_is_init.load(std::memory_order_relaxed)) rmk_dynamicAssert(rmk::SystemError, error::system::bad_call);
     return sdl.setHint(SDL_HINT_RENDER_DRIVER, bcknd);
@@ -39,7 +39,7 @@ bool System::Setup::backend(std::string_view bcknd) {
     #endif
 }
 
-bool System::Setup::audioMode(std::string_view mode) {
+bool System::Setup::audioMode(ssv mode) {
     #ifdef SDL_AUDIO_RESAMPLING_MODE
     if(system.m_is_init.load(std::memory_order_relaxed)) rmk_dynamicAssert(rmk::SystemError, error::system::bad_call);
     return sdl.setHint(SDL_AUDIO_RESAMPLING_MODE, mode);
@@ -49,7 +49,7 @@ bool System::Setup::audioMode(std::string_view mode) {
     #endif
 }
 
-bool System::Setup::audioCategory(std::string_view category) {
+bool System::Setup::audioCategory(ssv category) {
     #ifdef SDL_AUDIO_CATEGORY
     if(system.m_is_init.load(std::memory_order_relaxed)) rmk_dynamicAssert(rmk::SystemError, error::system::bad_call);
     return sdl.setHint(SDL_AUDIO_CATEGORY, category);
@@ -59,7 +59,7 @@ bool System::Setup::audioCategory(std::string_view category) {
     #endif
 }
 
-bool System::Setup::mouseRelativeMode(std::string_view mode) {
+bool System::Setup::mouseRelativeMode(ssv mode) {
     #ifdef SDL_HINT_MOUSE_RELATIVE_MODE_WARP
     if(system.m_is_init.load(std::memory_order_relaxed)) rmk_dynamicAssert(rmk::SystemError, error::system::bad_call);
     return sdl.setHint(SDL_HINT_MOUSE_RELATIVE_MODE_WARP, mode);
@@ -69,7 +69,7 @@ bool System::Setup::mouseRelativeMode(std::string_view mode) {
     #endif
 }
 
-bool System::Setup::mobileOrientation(std::span<std::string_view> orients) {
+bool System::Setup::mobileOrientation(std::span<ssv> orients) {
     #ifdef SDL_HINT_ORIENTATION
     if(system.m_is_init.load(std::memory_order_relaxed)) rmk_dynamicAssert(rmk::SystemError, error::system::bad_call);
     std::string flags;

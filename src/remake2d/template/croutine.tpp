@@ -90,7 +90,9 @@ void Croutine<Args...>::load(F&& newFunc) {
 
 template<typename... Args>
 void Croutine<Args...>::run(Args... args) {
-    if (!m_function) throw CroutineError(error::croutine::any_function_linked);
+    if (!m_function) {
+        rmk_dynamicAssert(CroutineError, error::croutine::any_function_linked);
+    }
     this->m_stopped = false;
     this->m_running = true;
     this->m_task.emplace(m_function(std::forward<Args>(args)...));
@@ -108,7 +110,9 @@ void Croutine<>::load(F&& newFunc) {
 }
 
 inline void Croutine<>::run(void) {
-    if (!m_function) throw CroutineError(error::croutine::any_function_linked);
+    if (!m_function) {
+        rmk_dynamicAssert(CroutineError, error::croutine::any_function_linked);
+    }
     m_stopped = false;
     m_running = true;
     m_task.emplace(m_function());
@@ -123,7 +127,9 @@ void _EngineCroutine::load(F&& newFunc) {
 }
 
 inline void _EngineCroutine::run(void) {
-    if (!m_function) throw CroutineError(error::croutine::any_function_linked);
+    if (!m_function) {
+        rmk_dynamicAssert(CroutineError, error::croutine::any_function_linked);
+    }
     m_stopped = false;
     m_running = true;
     m_task.emplace(m_function());

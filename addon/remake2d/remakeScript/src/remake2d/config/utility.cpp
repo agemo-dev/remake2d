@@ -1,4 +1,5 @@
 #include <remake2d/all/everything.hpp>
+#include <remake2d/config/otracker.hpp>
 
 namespace rmk {
 namespace config {
@@ -39,7 +40,7 @@ void initLuaUtility(sol::table& rmk) noexcept {
     rmk["isFalse"]  = isFalse;
 
     rmk["file"].get_or_create<sol::table>();
-    rmk["file"]["jump"] = [](std::vector<std::string_view> views) -> std::string {
+    rmk["file"]["jump"] = [](std::vector<ssv> views) -> std::string {
     	return file::jump(views);
 	};
     rmk["file"]["createParentPath"] = &file::createParentPath;

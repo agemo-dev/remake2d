@@ -32,7 +32,7 @@ Signal<> onFinish; // emit when animation ended (in last remaining)
 
 ```cpp
 Animation(
-        std::string_view path,    const Rectangle& shape,
+        ssv path,    const Rectangle& shape,
         u8 total_clips,           Dim2d clip_size,
         Vec2d start_pos = {0, 0}, u8 spacing = 0
 );

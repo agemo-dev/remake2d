@@ -9,9 +9,9 @@ void initLuaClass(void) noexcept {
 
     script._registerEngineType<Window,
         Window(),
-        Window(std::string_view),
-        Window(std::string_view, Vec2d),
-        Window(std::string_view, Vec2d, Dim2d)
+        Window(ssv),
+        Window(ssv, Vec2d),
+        Window(ssv, Vec2d, Dim2d)
     >("Window", [](SolState::Type& ut) {
         ut["ID"]                 = &Window::ID;
         ut["pos"]                = &Window::pos;
@@ -83,8 +83,8 @@ void initLuaClass(void) noexcept {
             [](Camera& self) { return self.smoothing(); },
             [](Camera& self, f32 s) { self.smoothing(s); }
         );
-        ut["center"]        = &Camera::center;
         ut["size"]          = &Camera::size;
+        ut["center"]        = &Camera::center;
         ut["offset"]        = &Camera::offset;
         ut["follow"]        = &Camera::follow;
         ut["unfollow"]      = &Camera::unfollow;
@@ -95,54 +95,79 @@ void initLuaClass(void) noexcept {
     );
 
     script._registerEngineType<Geometry>("Geometry", [](SolState::Type& ut) {
+        ut["data"]           = &Geometry::data;
         ut["move"]           = &Geometry::move;
+        ut["size"]           = &Geometry::size;
+        ut["scale"]          = &Geometry::scale;
         ut["rotate"]         = &Geometry::rotate;
         ut["resize"]         = &Geometry::resize;
-        ut["scale"]          = &Geometry::scale;
-        ut["transform"]      = &Geometry::transform;
         ut["center"]         = &Geometry::center;
-        ut["size"]           = &Geometry::size;
-        ut["points"]         = &Geometry::points;
+        ut["translate"]      = &Geometry::translate;
+        ut["transform"]      = &Geometry::transform;
+        ut["pointCount"]     = &Geometry::pointCount;
         ut["hasIntersected"] = &Geometry::hasIntersected;
     }, type::base<Followable, Printable, Trackable>);
 
-    script._registerEngineType<Point, Point(), Point(const Vec2d&)>("Point", nullptr, type::base<Geometry, Followable, Printable, Trackable>);
+    script._registerEngineType<Point, Point(), Point(const Vec2d&)>("Point", [](SolState::Type& ut) {
+        ut["points"] = &Point::points;
+    }, type::base<Geometry, Followable, Printable, Trackable>);
 
-    script._registerEngineType<Line, Line(), Line(const Vec2d&, const Dim2d&)>("Line", nullptr, type::base<Geometry, Followable, Printable, Trackable>);
+    script._registerEngineType<Line, Line(), Line(const Vec2d&, const Dim2d&)>("Line", [](SolState::Type& ut) {
+        ut["points"] = &Line::points;
+    }, type::base<Geometry, Followable, Printable, Trackable>);
 
-    script._registerEngineType<Triangle, Triangle(), Triangle(const Vec2d&, const Dim2d&)>("Triangle", nullptr, type::base<Geometry, Followable, Printable, Trackable>);
+    script._registerEngineType<Triangle, Triangle(), Triangle(const Vec2d&, const Dim2d&)>("Triangle", [](SolState::Type& ut) {
+        ut["points"] = &Triangle::points;
+    }, type::base<Geometry, Followable, Printable, Trackable>);
 
-    script._registerEngineType<Rectangle, Rectangle(), Rectangle(const Vec2d&, const Dim2d&)>("Rectangle", nullptr, type::base<Geometry, Followable, Printable, Trackable>);
+    script._registerEngineType<Rectangle, Rectangle(), Rectangle(const Vec2d&, const Dim2d&)>("Rectangle", [](SolState::Type& ut) {
+        ut["points"] = &Rectangle::points;
+    }, type::base<Geometry, Followable, Printable, Trackable>);
 
-    script._registerEngineType<Square, Square(), Square(const Vec2d&, f32)>("Square", nullptr, type::base<Geometry, Followable, Printable, Trackable>);
+    script._registerEngineType<Square, Square(), Square(const Vec2d&, f32)>("Square", [](SolState::Type& ut) {
+        ut["points"] = &Square::points;
+    }, type::base<Geometry, Followable, Printable, Trackable>);
 
-    script._registerEngineType<Circle, Circle(), Circle(const Vec2d&, f32)>("Circle", nullptr, type::base<Geometry, Followable, Printable, Trackable>);
+    script._registerEngineType<Circle, Circle(), Circle(const Vec2d&, f32)>("Circle", [](SolState::Type& ut) {
+        ut["points"] = &Circle::points;
+    }, type::base<Geometry, Followable, Printable, Trackable>);
 
-    script._registerEngineType<Ellipse, Ellipse(), Ellipse(const Vec2d&, const Dim2d&)>("Ellipse", nullptr, type::base<Geometry, Followable, Printable, Trackable>);
+    script._registerEngineType<Ellipse, Ellipse(), Ellipse(const Vec2d&, const Dim2d&)>("Ellipse", [](SolState::Type& ut) {
+        ut["points"] = &Ellipse::points;
+    }, type::base<Geometry, Followable, Printable, Trackable>);
 
-    script._registerEngineType<Diamond, Diamond(), Diamond(const Vec2d&, const Dim2d&)>("Diamond", nullptr, type::base<Geometry, Followable, Printable, Trackable>);
+    script._registerEngineType<Diamond, Diamond(), Diamond(const Vec2d&, const Dim2d&)>("Diamond", [](SolState::Type& ut) {
+        ut["points"] = &Diamond::points;
+    }, type::base<Geometry, Followable, Printable, Trackable>);
 
-    script._registerEngineType<Hexagon, Hexagon(), Hexagon(const Vec2d&, const Dim2d&)>("Hexagon", nullptr, type::base<Geometry, Followable, Printable, Trackable>);
+    script._registerEngineType<Hexagon, Hexagon(), Hexagon(const Vec2d&, const Dim2d&)>("Hexagon", [](SolState::Type& ut) {
+        ut["points"] = &Hexagon::points;
+    }, type::base<Geometry, Followable, Printable, Trackable>);
 
     script._registerEngineType<TextureBase>("TextureBase", [](SolState::Type& ut) {
-        ut["move"]     = &TextureBase::move;
-        ut["rotate"]   = &TextureBase::rotate;
-        ut["resize"]   = &TextureBase::resize;
-        ut["scale"]    = &TextureBase::scale;
-        ut["clip"]     = &TextureBase::clip;
-        ut["unclip"]   = &TextureBase::unclip;
-        ut["center"]   = &TextureBase::center;
-        ut["size"]     = &TextureBase::size;
-        ut["realSize"] = &TextureBase::realSize;
+        ut["move"]       = &TextureBase::move;
+        ut["rotate"]     = &TextureBase::rotate;
+        ut["resize"]     = &TextureBase::resize;
+        ut["scale"]      = &TextureBase::scale;
+        ut["translate"]  = &TextureBase::translate;
+        ut["clipped"]    = &TextureBase::clipped;
+        ut["unclip"]     = &TextureBase::unclip;
+        ut["center"]     = &TextureBase::center;
+        ut["size"]       = &TextureBase::size;
+        ut["realSize"]   = &TextureBase::realSize;
+        ut["clip"]       = sol::overload(
+            [](TextureBase& self) -> Area  { return self.clip(); },
+            [](TextureBase& self, Area& a) { return self.clip(a); }
+        );
         ut["hasIntersected"] = sol::overload(
             [](const TextureBase& self, const Geometry& g)    -> bool { return self.hasIntersected(g); },
             [](const TextureBase& self, const TextureBase& o) -> bool { return self.hasIntersected(o); }
         );
     }, type::base<Printable, Trackable>);
 
-    script._registerEngineType<Sprite, Sprite(std::string_view, Rectangle)>("Sprite", nullptr, type::base<TextureBase, Printable, Trackable>);
+    script._registerEngineType<Sprite, Sprite(ssv, Rectangle)>("Sprite", nullptr, type::base<TextureBase, Printable, Trackable>);
 
-    script._registerEngineType<Animation, Animation(std::string_view, Rectangle, u8, Dim2d, Vec2d, u8)>("Animation", [](SolState::Type& ut) {
+    script._registerEngineType<Animation, Animation(ssv, Rectangle, u8, Dim2d, Vec2d, u8)>("Animation", [](SolState::Type& ut) {
         ut["play"]      = sol::overload(
             [](Animation& a)                  { a.play(); },
             [](Animation& a, i8 loop)         { a.play(loop); },
@@ -156,11 +181,11 @@ void initLuaClass(void) noexcept {
         "onRepeat" , &Animation::onRepeat
     );
 
-    script._registerEngineType<Text, Text(std::string_view, Vec2d)>("Text", [](SolState::Type& ut) {
+    script._registerEngineType<Text, Text(ssv, Vec2d)>("Text", [](SolState::Type& ut) {
         ut["write"]           = &Text::write;
         ut["append"]       = sol::overload(
             [](Text& self, fmt f)              { self.append(f); },
-            [](Text& self, std::string_view s) { self.append(s); }
+            [](Text& self, ssv s) { self.append(s); }
         );
         ut["clear"]          = &Text::clear;
         ut["anchorX"]         = &Text::anchorX;
@@ -181,7 +206,7 @@ void initLuaClass(void) noexcept {
         "margin",     &TileMapData::margin
     );
 
-    script._registerEngineType<TileMap, TileMap(std::string_view, TileMapData)>("TileMap", [](SolState::Type& ut) {
+    script._registerEngineType<TileMap, TileMap(ssv, TileMapData)>("TileMap", [](SolState::Type& ut) {
         ut["load"]          = &TileMap::load;
         ut["build"]         = &TileMap::build;
         ut["move"]          = &TileMap::move;
@@ -189,12 +214,12 @@ void initLuaClass(void) noexcept {
         ut["counterStart"]  = &TileMap::counterStart;
         ut["tag"]           = &TileMap::tag;
         ut["applyPhysic"]   = sol::overload(
-            [](TileMap& tm, i16 id)               { tm.applyPhysic(id); },
-            [](TileMap& tm, std::string_view tag) { tm.applyPhysic(tag); }
+            [](TileMap& tm, i16 id)  { tm.applyPhysic(id); },
+            [](TileMap& tm, ssv tag) { tm.applyPhysic(tag); }
         );
         ut["body"]          = sol::overload(
-            [](TileMap& tm, i16 id)               -> PhysicBody& { return tm.body(id); },
-            [](TileMap& tm, std::string_view tag) -> PhysicBody& { return tm.body(tag); }
+            [](TileMap& tm, i16 id)  -> PhysicBody& { return tm.body(id); },
+            [](TileMap& tm, ssv tag) -> PhysicBody& { return tm.body(tag); }
         );
         ut["tileCount"]     = sol::overload(
             [](TileMap& tm) { return tm.tileCount(); },
@@ -240,18 +265,18 @@ void initLuaClass(void) noexcept {
         Data(fmax),   Data(bool),
         Data(Vec2d),  Data(Dim2d),
         Data(Grid2d), Data(Fact2d),
-        Data(Color),
-        Data(Area),   Data(std::string_view)
+        Data(Color),  Data(int),
+        Data(Area),   Data(ssv)
     >("Data", [](SolState::Type& ut) {
         ut["get"] = sol::overload(
-            [](const Data& d, std::string_view key) -> const Data& { return d[key]; },
-            [](const Data& d, usize idx)            -> const Data& { return d[idx]; }
+            [](const Data& d, ssv key)    -> const Data& { return d[key]; },
+            [](const Data& d, usize idx)  -> const Data& { return d[idx]; }
         );
         ut["map"]  = [](std::map<std::string, Data> m)  { return Data(std::move(m)); };
         ut["list"] = [](std::vector<Data> v)            { return Data(std::move(v)); };
     });
 
-    script._registerEngineType<DataFile, DataFile(std::string_view)>("DataFile", [](SolState::Type& ut) {
+    script._registerEngineType<DataFile, DataFile(ssv)>("DataFile", [](SolState::Type& ut) {
         ut["save"]   = sol::overload(
             [](DataFile& df, const Data& d)    { df.save(d); },
             [](DataFile& df, const Savable& d) { df.save(d); }
@@ -266,9 +291,9 @@ void initLuaClass(void) noexcept {
         ut["remove"] = &DataFile::remove;
     });
 
-    script._registerEngineType<Script, Script(std::string_view)>("Script", [](SolState::Type& ut) {
+    script._registerEngineType<Script, Script(ssv)>("Script", [](SolState::Type& ut) {
         ut["update"]    = &Script::update;
-        ut["get"]       = [](Script& s, std::string_view id, sol::this_state ts) -> sol::object {
+        ut["get"]       = [](Script& s, ssv id, sol::this_state ts) -> sol::object {
             sol::state_view lua(ts);
             try {
                 return sol::make_object(lua, s.get<sol::object>(id));
@@ -298,16 +323,16 @@ void initLuaClass(void) noexcept {
 
     script._registerEngineType<Act, Act()>("Act", [](SolState::Type& ut) {
         ut["add"]    = &Act::add;
-        ut["link"]   = [](Act& s, std::string_view tag, std::vector<std::string_view> tags) {
+        ut["link"]   = [](Act& s, ssv tag, std::vector<ssv> tags) {
             s.link(tag, tags);
         };
         ut["focus"]  = &Act::focus;
         ut["update"] = sol::overload(
             [](Act& a) { a.update(); },
-            [](Act& a, std::string_view tag) { a.update(tag); }
+            [](Act& a, ssv tag) { a.update(tag); }
         );
         ut["updates"]   = &Act::updates;
-        ut["scene"]     = [](Act& self, std::string_view s) -> Tracker<Scene> { return self.scene(s); };
+        ut["scene"]     = [](Act& self, ssv s) -> Tracker<Scene> { return self.scene(s); };
     }, type::base<Trackable>);
 
     script._registerEngineType<Sound>("Sound", [](SolState::Type& ut) {
@@ -328,9 +353,9 @@ void initLuaClass(void) noexcept {
         "onRepeat" , &Sound::onRepeat
     );
 
-    script._registerEngineType<Music, Music(std::string_view, u8)>("Music", nullptr, type::base<Sound, Trackable>);
+    script._registerEngineType<Music, Music(ssv, u8)>("Music", nullptr, type::base<Sound, Trackable>);
 
-    script._registerEngineType<SFX, SFX(std::string_view, u8)>("SFX", [](SolState::Type& ut) {
+    script._registerEngineType<SFX, SFX(ssv, u8)>("SFX", [](SolState::Type& ut) {
         ut["stopAll"]    = &SFX::stopAll;
     }, type::base<Sound, Trackable>);
 
@@ -350,7 +375,7 @@ void initLuaClass(void) noexcept {
         ut["format"] = &Date::format;
         ut["date"]   = sol::overload(
             [](Date& d) { return d.date(); },
-            [](Date& d, std::string_view s) { d.date(s); }
+            [](Date& d, ssv s) { d.date(s); }
         );
         ut["slice"] = &Date::slice;
         ut["dayIs"] = &Date::dayIs;
@@ -372,7 +397,7 @@ void initLuaClass(void) noexcept {
         ut["format"] = &Clock::format;
         ut["time"]   = sol::overload(
             [](Clock& c) { return c.time(); },
-            [](Clock& c, std::string_view s) { c.time(s); }
+            [](Clock& c, ssv s) { c.time(s); }
         );
         ut["slice"]  = &Clock::slice;
         ut["timeIs"] = &Clock::timeIs;

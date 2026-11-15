@@ -43,8 +43,8 @@ void stopAll(void) noexcept;
 ### Loading music and sound effects
 
 ```cpp
-Music(std::string_view path, u8 volume = 64);
-SFX(std::string_view path, u8 volume = 64);
+Music(ssv path, u8 volume = 64);
+SFX(ssv path, u8 volume = 64);
 ```
 
 `path` is the relative path to the audio file, resolved from the executable:

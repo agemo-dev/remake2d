@@ -32,7 +32,7 @@ template<physic::id ID> void PhysicManager::eraseFrom(PhysicBody& body) {
 
 PhysicManager::PhysicManager(void) {
     b2WorldDef worldDef  = b2DefaultWorldDef();
-    worldDef.gravity     = {0.0f, m_gravity};
+    worldDef.gravity     = { 0.0f , m_gravity };
     m_world              = b2CreateWorld(&worldDef);
 
 	m_bodies  .reserve(RESERVED_BODIES);
@@ -41,6 +41,7 @@ PhysicManager::PhysicManager(void) {
 }
 
 PhysicManager::~PhysicManager(void) {
+    m_boundary_walls.clear();
     if (b2World_IsValid(m_world)) b2DestroyWorld(m_world);
 }
 

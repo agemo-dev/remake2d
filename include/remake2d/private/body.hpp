@@ -4,6 +4,7 @@
 #include <remake2d/shape.hpp>
 #include <remake2d/error.hpp>
 #include <remake2d/signal.hpp>
+#include <remake2d/string.hpp>
 #include <remake2d/tracker.hpp>
 #include <remake2d/texture.hpp>
 #include <remake2d/numeric.hpp>
@@ -33,7 +34,6 @@ enum class id : u8 {
 class PhysicBody : public Trackable, public Printable {
 public:
     using AnimMap      = std::map<std::string,  Animation>;
-    using ContourCache = IVector<Vec2d, (usize)point::max>;
     using Slot         = std::unique_ptr<UnsafeTracker<PhysicBody>>;
 
 protected:
@@ -46,12 +46,10 @@ protected:
 
 protected:
     b2BodyId                m_body{b2_nullBodyId};
-    b2ShapeId               m_shape_id{b2_nullShapeId};
+    b2ShapeId                m_shape_id{b2_nullShapeId};
     physic::id              m_type_id{physic::id::physics};
     ShapeCache              m_shape_cache;
-    std::vector<SDL_Vertex> m_cached_vertices;
-    ContourCache            m_cached_contour;
-    bool                    m_vertices_dirty{true};
+    mutable bool            m_vertices_dirty{true};
     AnimMap                 m_animations;
     std::string             m_focused_anim{""};
     std::string             m_tag;
@@ -76,12 +74,15 @@ public:
     PhysicBody& operator=(PhysicBody&&)      noexcept;
 
 public:
-    void isSolid(bool)          noexcept;
-    void tag(std::string_view)  noexcept;
-    void move(const Vec2d&)     noexcept;
-    void rotate(f32)            noexcept;
-    void scale(const Fact2d&)   noexcept;
-    void resize(const Dim2d&)   noexcept;
+    void tag(ssv)                noexcept;
+    void isSolid(bool)           noexcept;
+
+    void rotate(f32)             noexcept;
+    void move(const Vec2d&)      noexcept;
+    void scale(const Fact2d&)    noexcept;
+    void resize(const Dim2d&)    noexcept;
+    void translate(const Vec2d&) noexcept;
+    void transform(const Vec2d&, f32, const Fact2d&) noexcept;
 
     bool        isSolid(void)   const noexcept;
     u64         ID(void)        const noexcept;
@@ -90,19 +91,19 @@ public:
     std::string tag(void)       const noexcept;
 
 public:
-	void             focusAnimation(std::string_view);
-    Animation&       animation(std::string_view = "");
-    const Animation& animation(std::string_view = "") const;
-    void             linkAnimation(std::string_view, const Animation&);
+	void             focusAnimation(ssv);
+    Animation&       animation(ssv = "");
+    const Animation& animation(ssv = "") const;
+    void             linkAnimation(ssv, const Animation&);
 
 protected:
     void         _sync(void);
     static u64   _nextId(void);
     virtual void _build(b2WorldId);
     void         _rebuildShape(void);
-    void         _calculateVertices(void) noexcept;
+    void         _detachFromWorld(void)   noexcept;
+    void         _calculateVertices(void) const noexcept;
     void         _initBody(b2WorldId, b2BodyType, f32, f32, f32);
-    void         _detachFromWorld(void) noexcept;
 
 public:
     void draw(const Printable&) const noexcept override;
@@ -129,12 +130,12 @@ public:
     StaticBody& operator=(const StaticBody&);
 
 public:
-    StaticBody(void)                         = default;
-    StaticBody(StaticBody&&)                 noexcept;
-    StaticBody& operator=(StaticBody&&)      noexcept;
+    StaticBody(void)                      = default;
+    StaticBody(StaticBody&&)               noexcept;
+    StaticBody& operator=(StaticBody&&)    noexcept;
 
 public:
-    virtual ~StaticBody(void) override       = default;
+    virtual ~StaticBody(void) override    = default;
 
 protected:
     using PhysicBody::_build;

@@ -10,7 +10,7 @@ void initLuaEntity(void) noexcept {
     script._registerEngineType<PhysicBody>("PhysicBody", [](SolState::Type& ut) {
         ut["tag"] = sol::overload(
             [](PhysicBody& self) -> std::string { return self.tag(); },
-            [](PhysicBody& self, std::string_view t) { self.tag(t); }
+            [](PhysicBody& self, ssv t) { self.tag(t); }
         );
         ut["ID"]               = &PhysicBody::ID;
         ut["isSolid"]          = sol::overload(
@@ -18,16 +18,18 @@ void initLuaEntity(void) noexcept {
             [](PhysicBody& self, bool s) { self.isSolid(s); }
         );
         ut["move"]             = &PhysicBody::move;
-        ut["rotate"]           = &PhysicBody::rotate;
+        ut["size"]             = &PhysicBody::size;
         ut["scale"]            = &PhysicBody::scale;
+        ut["rotate"]           = &PhysicBody::rotate;
         ut["resize"]           = &PhysicBody::resize;
         ut["center"]           = &PhysicBody::center;
-        ut["size"]             = &PhysicBody::size;
+        ut["translate"]        = &PhysicBody::translate;
+        ut["transform"]        = &PhysicBody::transform;
         ut["linkAnimation"]    = &PhysicBody::linkAnimation;
         ut["focusAnimation"]   = &PhysicBody::focusAnimation;
         ut["animation"]        = sol::overload(
             [](PhysicBody& self)                     { return self.animation();  },
-            [](PhysicBody& self, std::string_view t) { return self.animation(t); }
+            [](PhysicBody& self, ssv t) { return self.animation(t); }
         );
     }, type::base<Trackable, Printable>,
         "onContact"       , &PhysicBody::onContact,

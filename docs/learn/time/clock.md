@@ -24,8 +24,8 @@ void hour(const u8&)   noexcept; // set hour
 void minute(const u8&) noexcept; // set minute
 void second(const u8&) noexcept; // set second
 
-void format(const std::string_view& fmt); // set display format (e.g. "hour:minute:second")
-void time(const std::string_view& str);   // parse a time string
+void format(const ssv& fmt); // set display format (e.g. "hour:minute:second")
+void time(const ssv& str);   // parse a time string
 std::string time(void) const;             // format time to string
 
 bool timeIs(const Clock& other) const noexcept; // compare with another time

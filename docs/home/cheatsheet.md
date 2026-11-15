@@ -26,7 +26,7 @@ void draw(const Printable&) noexcept; // draw a drawable object on viewport
 void fill(const Printable&) noexcept; // draw filled a fillable object on viewport
 
 // class Window
-Window(std::string_view title, Vec2d pos, Dim2d size); // create a new window
+Window(ssv title, Vec2d pos, Dim2d size);   // create a new window
 u32      ID(void) const noexcept;           // get the unique window identifier
 Vec2d    pos(void) const noexcept;          // get window position (upper-left corner)
 Dim2d    size(void) const noexcept;         // get window dimensions
@@ -35,8 +35,8 @@ Area     area(void) const noexcept;         // get window area
 void     move(Vec2d) noexcept;              // move window to a new position
 void     resize(Dim2d) noexcept;            // resize window
 void     maxSize(Dim2d) noexcept;           // set maximum window size
-void     rename(std::string_view) noexcept; // change window title
-void     icon(std::string_view);            // set window icon from an image file
+void     rename(ssv) noexcept;              // change window title
+void     icon(ssv);                         // set window icon from an image file
 void     resizable(bool) noexcept;          // allow or forbid user resizing
 void     fullScreen(bool) noexcept;         // toggle fullscreen mode
 void     border(bool) noexcept;             // show or hide window decorations
@@ -48,7 +48,7 @@ std::string title(void) noexcept;           // get current window title
 void     blendMode(window::blendmode) noexcept; // set window blend mode
 
 void     present(void);                      // present current frame
-void     screenshot(std::string_view path);  // take a screenshot of current frame (.png)
+void     screenshot(ssv path);               // take a screenshot of current frame (.png)
 void     clear(Color = rmk::color::black) noexcept; // clear window with a solid color
 
 void     draw(const Printable&) noexcept; // draw a drawable object
@@ -486,9 +486,9 @@ char slice(void) const noexcept;  // get current separator character
 void day(u8) noexcept;            // set day
 void month(u8) noexcept;          // set month
 void year(i32) noexcept;          // set year
-void format(const std::string_view& fmt);   // set display format (e.g. "day/month/year")
-void date(const std::string_view& str);     // parse a date string
-std::string date(void) const;              // format date to string
+void format(const ssv& fmt);      // set display format (e.g. "day/month/year")
+void date(const ssv& str);        // parse a date string
+std::string date(void) const;                 // format date to string
 bool dayIs(const Date& other) const noexcept; // compare with another date
 // Operators ==, !=, <, >, <=, >=
 ```
@@ -506,9 +506,9 @@ char slice(void) const noexcept;      // get current separator
 void hour(const u8&) noexcept;        // set hour
 void minute(const u8&) noexcept;      // set minute
 void second(const u8&) noexcept;      // set second
-void format(const std::string_view& fmt); // set display format (e.g. "hour:minute:second")
-void time(const std::string_view& str);   // parse a time string
-std::string time(void) const;             // format time to string
+void format(const ssv& fmt);          // set display format (e.g. "hour:minute:second")
+void time(const ssv& str);            // parse a time string
+std::string time(void) const;         // format time to string
 bool timeIs(const Clock& other) const noexcept; // compare with another time
 // Operators ==, !=, <, >, <=, >=
 ```
@@ -534,12 +534,12 @@ struct Info {
 
 struct Setup {
     void allocateChannels(u16);                  // set number of audio channels
-    bool backend(std::string_view);              // set render backend
-    bool audioMode(std::string_view);            // set audio resampling mode
-    bool scalingMode(std::string_view);          // set render scaling quality
-    bool audioCategory(std::string_view);        // set audio category
-    bool mouseRelativeMode(std::string_view);    // set mouse relative mode
-    bool mobileOrientation(std::span<std::string_view>); // set allowed orientations
+    bool backend(ssv);              // set render backend
+    bool audioMode(ssv);            // set audio resampling mode
+    bool scalingMode(ssv);          // set render scaling quality
+    bool audioCategory(ssv);        // set audio category
+    bool mouseRelativeMode(ssv);    // set mouse relative mode
+    bool mobileOrientation(std::span<ssv>); // set allowed orientations
 };
 
 struct Toggle {
@@ -580,7 +580,7 @@ std::vector<Tracker<PhysicBody>>& dynamics(void) const noexcept; // dynamic bodi
 ## PhysicBody
 
 ```cpp
-void        tag(std::string_view) noexcept;         // set identifying tag
+void        tag(ssv) noexcept;         // set identifying tag
 std::string tag(void) const noexcept;                // get tag
 u64         ID(void) const noexcept;                 // get unique body ID
 void        isSolid(bool) noexcept;                  // set solid or sensor
@@ -591,9 +591,9 @@ void        scale(const Fact2d&) noexcept;           // scale body
 void        resize(const Dim2d&) noexcept;           // resize body
 Vec2d       center(void) const noexcept;             // get center position
 Dim2d       size(void) const noexcept;               // get size
-void        focusAnimation(std::string_view); 	     // focus an animation
-Animation&  animation(std::string_view);             // get animation by name (use focused animation by default)
-void        linkAnimation(std::string_view, const Animation&); // attach an animation (first animation is automatically focused)
+void        focusAnimation(ssv); 	     // focus an animation
+Animation&  animation(ssv);             // get animation by name (use focused animation by default)
+void        linkAnimation(ssv, const Animation&); // attach an animation (first animation is automatically focused)
 
 // Parameter : Tracker<PhysicBody> self, Tracker<PhysicBody> other
 _PhysicSignal<Tracker<PhysicBody>, Tracker<PhysicBody>> onContact;       // emitted on contact persist
@@ -678,7 +678,7 @@ Signal<> onRepeat; // emit when sound remaining
 Signal<> onFinish; // emit when sound ended (in last remaining)
 
 // Music
-Music(std::string_view path, u8 volume = 64); // load music file
+Music(ssv path, u8 volume = 64); // load music file
 void play(i8 loop = 0) override;              // start music
 void stop(void) override;                     // stop music
 void pause(void) override;                    // pause music
@@ -686,7 +686,7 @@ void resume(void) override;                   // resume music
 void volume(u8) noexcept override;            // set music volume
 
 // SFX
-SFX(std::string_view path, u8 volume = 64);  // load sound effect file
+SFX(ssv path, u8 volume = 64);  // load sound effect file
 void play(i8 loop = 0) override;              // play sound
 void stop(void) override;                     // stop sound on current channel
 void stopAll(void);                           // stop all channels playing this SFX
@@ -700,7 +700,7 @@ void volume(u8) noexcept override;            // set sound volume
 ## TextureBase (abstract)
 
 ```cpp
-virtual void          move(const Vec2d&) noexcept = 0;                     // translate texture
+virtual void          move(const Vec2d&) noexcept = 0;                      // translate texture
 virtual void          rotate(f32) noexcept = 0;                             // rotate texture (radians)
 virtual void          scale(const Fact2d&) noexcept = 0;                    // scale texture
 virtual void          resize(const Dim2d&) noexcept = 0;                    // resize texture
@@ -708,13 +708,12 @@ virtual void          transform(const Vec2d&, f32, const Fact2d&) noexcept = 0; 
 virtual Vec2d         center(void) const noexcept = 0;                      // get center position
 virtual Dim2d         size(void) const noexcept = 0;                        // get current size
 virtual Dim2d         realSize(void) const noexcept = 0;                    // get original image size
-virtual const Geometry& shape(void) const noexcept = 0;                     // get bounding shape
 virtual void          unclip(void) noexcept = 0;                            // remove clipping rectangle
-virtual void          clip(const Vec2d&, const Dim2d&) noexcept = 0;        // set clipping rectangle
+virtual void          clip(Area clip_area) noexcept = 0;                    // set clipping area
 virtual bool          hasIntersected(const Geometry&) const noexcept = 0;   // collision test
 virtual bool          hasIntersected(const TextureBase&) const noexcept;    // collision test (texture vs texture)
-virtual const SDL_Rect* getClipRect(void) const noexcept = 0;               // get current clip rect
-virtual std::vector<SDL_Vertex> vertices(void) const noexcept = 0;          // get transformed vertices
+virtual Area          clip(void) const noexcept = 0;                        // get current clip area
+virtual const Geometry& shape(void) const noexcept = 0;                     // get bounding shape
 ```
 
 ---
@@ -722,11 +721,11 @@ virtual std::vector<SDL_Vertex> vertices(void) const noexcept = 0;          // g
 ## Texture / Sprite / Image
 
 ```cpp
-Texture(std::string_view path, const S& shape); // load texture from file for a given shape
+Texture(ssv path, const S& shape); // load texture from file for a given shape
 // All TextureBase methods above are implemented here.
 
 // Sprite alias (Rectangle shape)
-Sprite(std::string_view path, const Rectangle&); // rectangular sprite
+Sprite(ssv path, const Rectangle&); // rectangular sprite
 ```
 
 ---
@@ -734,16 +733,16 @@ Sprite(std::string_view path, const Rectangle&); // rectangular sprite
 ## Text
 
 ```cpp
-Text(std::string_view font_name, Vec2d pos); // create text at position using a loaded font
+Text(ssv font_name, Vec2d pos); // create text at position using a loaded font
 
-void anchorX(anchor::x) noexcept;     // set horizontal anchor (left, center, right)
-void anchorY(anchor::y) noexcept;     // set vertical anchor (top, middle, bottom)
+void anchorX(anchor::x) noexcept;      // set horizontal anchor (left, center, right)
+void anchorY(anchor::y) noexcept;      // set vertical anchor (top, middle, bottom)
 std::string text(void) const noexcept; // get current text content
 
-void write(std::string_view);   // set text content
-void append(std::string_view);  // append text to current content
-void append(fmt);               // append a formatting token (see below)
-void clear(void);               // clear text content
+void write(ssv);   // set text content
+void append(ssv);  // append text to current content
+void append(fmt);  // append a formatting token (see below)
+void clear(void);  // clear text content
 
 void maxLength(u16) noexcept;         // set max wrap length (pixels)
 u16  maxLength(void) const noexcept;  // get max wrap length
@@ -761,9 +760,9 @@ enum fmt : u8 {
 
 ```cpp
 // Stream-style operators (remake2d/stream.hpp)
-Text& operator<<(Text&, Text&)            noexcept; // append another Text's content
-Text& operator<<(Text&, std::string_view) noexcept; // append a string
-Text& operator<<(Text&, fmt)               noexcept; // append a fmt token
+Text& operator<<(Text&, Text&)     noexcept; // append another Text's content
+Text& operator<<(Text&, ssv)       noexcept; // append a string
+Text& operator<<(Text&, fmt)       noexcept; // append a fmt token
 template<IsBasicType T> Text& operator<<(Text&, const T&) noexcept; // append any basic/arithmetic type (stringified)
 ```
 
@@ -772,7 +771,7 @@ template<IsBasicType T> Text& operator<<(Text&, const T&) noexcept; // append an
 ## FontManager (singleton font)
 
 ```cpp
-void load(std::string_view tag, std::string_view path, u8 size); // load a font from file
+void load(ssv tag, ssv path, u8 size); // load a font from file
 ```
 
 ---
@@ -780,7 +779,7 @@ void load(std::string_view tag, std::string_view path, u8 size); // load a font 
 ## Animation
 
 ```cpp
-Animation(std::string_view path, const Rectangle& shape,
+Animation(ssv path, const Rectangle& shape,
           u8 total_clips, Dim2d clip_size,
           Vec2d start_pos = {0,0}, u8 spacing = 0); // create sprite sheet animation
 
@@ -846,7 +845,7 @@ struct TileMapData {
 // TileMapData constructor
 TileMapData (Vec2d center, Dim2d size, Grid2d cut, Dim2d clip_size, Vec2d clip_start = 0, Vec2d margin = 0);
 
-TileMap(std::string_view tileset_path, TileMapData data); // create tile map
+TileMap(ssv tileset_path, TileMapData data); // create tile map
 
 using TileID       = u32;                          // tile identifier type
 using TileTemplate = std::vector<TileID>;          // tile layout type
@@ -860,18 +859,18 @@ TileMapData data(void) const noexcept;             // get all grid data
 void   move(Vec2d)       noexcept;                 // move map
 void   resize(Dim2d)     noexcept;                 // resize map
 void   counterStart(i16) noexcept;                 // set starting tile ID offset
-void   tag(std::string_view, TileID);              // assign a tag to a tile ID
+void   tag(ssv, TileID);              // assign a tag to a tile ID
 
-void   load(TileTemplate);                         // load tile layout
-void   build(void) noexcept;                       // build physics and animations (async)
+void   load(TileTemplate);            // load tile layout
+void   build(void) noexcept;          // build physics and animations (async)
 
-void        applyPhysic(TileID);                   // apply physics to a tile type
-void        applyPhysic(std::string_view);         // apply physics to a tagged tile type
-PhysicBody& body(TileID);                          // get physics body by tile ID
-PhysicBody& body(std::string_view);                // get physics body by tag
+void        applyPhysic(TileID);      // apply physics to a tile type
+void        applyPhysic(ssv);         // apply physics to a tagged tile type
+PhysicBody& body(TileID);             // get physics body by tile ID
+PhysicBody& body(ssv);                // get physics body by tag
 
-u32         tileCount(void) const noexcept;        // total number of tiles
-u32         tileCount(TileID) const noexcept;      // count of a specific tile type
+u32  tileCount(void) const noexcept;        // total number of tiles
+u32  tileCount(TileID) const noexcept;      // count of a specific tile type
 ```
 
 ---
@@ -927,7 +926,7 @@ Data(Grid2d);
 Data(Dim2d);
 Data(Color);
 Data(Area);
-Data(std::string_view);
+Data(ssv);
 Data(std::vector<Data>);
 Data(std::map<std::string, Data>);
 
@@ -935,17 +934,17 @@ static Data list(std::span<Data>);                              // create list
 static Data map(std::span<std::pair<const std::string, Data>>); // create map
 
 const Data& operator[](usize idx) const;                // access list element by index
-const Data& operator[](std::string_view key) const;     // access map field by key
+const Data& operator[](ssv key) const;     // access map field by key
 
 template<typename T> operator T(void) const;            // implicit conversion
-template<typename T> T get(std::string_view key) const; // typed field access
+template<typename T> T get(ssv key) const; // typed field access
 
 // Savable
 virtual Data sdata(void) const  = 0;  // serialize to Data
 virtual void ldata(const Data&) = 0;  // load from Data
 
 // DataFile
-DataFile(std::string_view name);           // open or create a data file
+DataFile(ssv name);           // open or create a data file
 void save(const Data&);                    // save raw Data
 void load(Data&);                          // load raw Data
 void save(const ISavable&);                // save a savable object
@@ -961,7 +960,7 @@ template<IsSavable T> friend DataFile& operator>>(DataFile&, T&);       // strea
 
 // SaveManager (singleton data)
 std::string root(void)       const noexcept;    // get root directory
-void        root(std::string_view) noexcept;    // set root directory
+void        root(ssv) noexcept;    // set root directory
 
 bool        isInitialized(void) const noexcept; // check if initialized
 ```
@@ -1008,15 +1007,15 @@ void setLayerActive(i16 layer, bool);     // enable/disable all actors on a laye
 void setActorActive(Actor&, bool);        // enable/disable a specific actor
 
 // Act
-void add(std::string_view name, Scene&);                               // register a scene
-void link(std::string_view name, std::span<std::string_view> scenes);  // group scenes under a tag
-void focus(std::string_view);                                          // activate a scene or link
-void update(void) const;                                               // update focused scene(s)
-void updates(void) const;                                              // update all scenes
-void update(std::string_view) const;                                   // update a specific scene or link
+void add(ssv name, Scene&);                     // register a scene
+void link(ssv name, std::span<ssv> scenes);     // group scenes under a tag
+void focus(ssv);                                // activate a scene or link
+void update(ssv) const;                         // update a specific scene or link
+void update(void) const;                        // update focused scene(s)
+void updates(void) const;                       // update all scenes
 
-Tracker<Scene>       scene(std::string_view);                          // get scene by tag
-const Tracker<Scene> scene(std::string_view) const;                    // get scene by tag (const)
+Tracker<Scene>       scene(ssv);                // get scene by tag
+const Tracker<Scene> scene(ssv) const;          // get scene by tag (const)
 ```
 
 ---
@@ -1096,7 +1095,7 @@ template<> Color  rand<Color>(const Color& min, const Color& max) noexcept;     
 Color mixColor(f32 saturation = 1.0f, f32 lightness = 0.5f) noexcept;   // random vivid color (HSL)
 
 template<typename T> T choice(const std::span<T>&) noexcept;            // random element from span
-std::string choice(const std::span<std::string_view>&) noexcept;        // random string from span
+std::string choice(const std::span<ssv>&) noexcept;        // random string from span
 
 std::vector<u8> dice(u8 n, u8 faces) noexcept;  // roll n dice with given face count
 bool chance(f32 probability) noexcept;          // true with given probability (0.0–1.0)
@@ -1150,7 +1149,7 @@ namespace angle {
 
 // File utilities
 namespace file {
-    std::string jump(std::span<std::string_view> paths) noexcept; // return first existing file path
+    std::string jump(std::span<ssv> paths) noexcept; // return first existing file path
 }
 
 // Time literals
@@ -1184,16 +1183,16 @@ inline constexpr u8   success = 0,     fail    = 1;
 ```cpp
 // SolState (singleton script)
 template<typename T, typename... Ctors>
-void registerType(std::string_view name, std::function<void(SolState::Type&)> init = nullptr); // register C++ type to Lua
+void registerType(ssv name, std::function<void(SolState::Type&)> init = nullptr); // register C++ type to Lua
 
-template<typename T> void loadVar(std::string_view id, T& data) noexcept; // expose C++ variable to Lua
+template<typename T> void loadVar(ssv id, T& data) noexcept; // expose C++ variable to Lua
 
 std::string loadedTypes(void) const noexcept;              // list all registered type names
-bool        isLoadedType(std::string_view) const noexcept; // check if a type is registered
+bool        isLoadedType(ssv) const noexcept; // check if a type is registered
 
 // Script
-Script(std::string_view lua_file);            // load a Lua script
-template<typename T> T get(std::string_view); // get a Lua variable by name
+Script(ssv lua_file);            // load a Lua script
+template<typename T> T get(ssv); // get a Lua variable by name
 void update(void);                            // run the script
 
 Signal<> onFileChanged;                       // emitted when script file changes on disk

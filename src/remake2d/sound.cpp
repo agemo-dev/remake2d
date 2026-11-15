@@ -19,7 +19,7 @@ i8 Sound::playFor(void) const noexcept {
     return m_loops_remaining;
 }
 
-Music::Music(std::string_view path, u8 vol) {
+Music::Music(ssv path, u8 vol) {
     std::string temp(path);
 	m_music.data = Mix_LoadMUS(temp.c_str());
 
@@ -67,7 +67,7 @@ Music::~Music(void) {
     stop();
 }
 
-SFX::SFX(std::string_view path, u8 vol) {
+SFX::SFX(ssv path, u8 vol) {
     m_is_playing = false;
     std::string temp(path);
     config::sound::initQueue();

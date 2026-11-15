@@ -30,14 +30,14 @@ public:
 
 struct VertexBatch {
 public:
-    SDL_Texture*  texture{nullptr};
-    IVector<Vertex, (((usize)point::max - 2) * 3)>  vertices{};
+    SDL_Texture*         texture{nullptr};
+    std::vector<Vertex>  vertices{};
 };
 
 struct DrawPack {
 public:
     Color  color{color::white};
-    IVector<Vec2d, (usize)point::max> points{};
+    std::vector<Vec2d> points{};
 };
 
 namespace contour {

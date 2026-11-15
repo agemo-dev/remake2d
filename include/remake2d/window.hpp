@@ -3,6 +3,7 @@
 
 #include <remake2d/area.hpp>
 #include <remake2d/system.hpp>
+#include <remake2d/string.hpp>
 #include <remake2d/camera.hpp>
 #include <remake2d/tracker.hpp>
 #include <remake2d/utility.hpp>
@@ -69,8 +70,11 @@ public:
         FillLayers m_fill_layers;
 
     private:
-        Area            m_zone{0, 0, 0, 0};
-        Camera          m_camera{};
+        std::vector<Vertex> m_merge_buffer;
+
+    private:
+        Area                  m_zone{0, 0, 0, 0};
+        Camera                m_camera{};
         UnsafeTracker<Window> m_window{nil};
 
     public:
@@ -122,6 +126,9 @@ private:
     FillLayers m_fill_layers;
 
 private:
+    std::vector<Vertex> m_merge_buffer;
+
+private:
     std::vector<UnsafeTracker<Viewport>>    m_viewports;
 
 public:
@@ -130,7 +137,7 @@ public:
     Window(const Window&)               = delete;
     Window& operator=(Window&&)         noexcept;
     Window& operator=(const Window&)    = delete;
-    Window(std::string_view, Vec2d = window::pos::undefined, Dim2d = window::size::hd);
+    Window(ssv, Vec2d = window::pos::undefined, Dim2d = window::size::hd);
 
 public:
     u32 ID(void)       const noexcept;
@@ -146,17 +153,17 @@ public:
     void maxSize(Dim2d)           noexcept;
     void resizable(bool)          noexcept;
     void fullScreen(bool)         noexcept;
-    void rename(std::string_view) noexcept;
+    void rename(ssv) noexcept;
 
 public:
     void connectViewport(Viewport&)     noexcept;
     void disconnectViewport(Viewport&)  noexcept;
 
 public:
-    void icon(std::string_view);
-    void close(void)                  noexcept;
-    void present(void)                noexcept;
-    void screenshot(std::string_view) noexcept;
+    void icon(ssv);
+    void close(void)      noexcept;
+    void present(void)    noexcept;
+    void screenshot(ssv)  noexcept;
 
 public:
     std::string title(void)           noexcept;
@@ -181,9 +188,9 @@ private:
     static void _restoreViewport(SDL_Renderer*, std::stack<Area>&)            noexcept;
 
 private:
-    static bool  _isUI(i16)                                                noexcept;
-    static usize _normalise(i16)                                           noexcept; // transform layer (i16) to -> usize
-    static void  _flushLayer(SDL_Renderer*, i16, DrawLayers&, FillLayers&) noexcept; // draw a layer
+    static bool  _isUI(i16)                                                                        noexcept;
+    static usize _normalise(i16)                                                                    noexcept; // transform layer (i16) to -> usize
+    static void  _flushLayer(SDL_Renderer*, i16, DrawLayers&, FillLayers&, std::vector<Vertex>&)    noexcept; // draw a layer
     static void  _testLayer(i16, UsedLayers&, ActiveLayers&);
 
 private: // place VertexBatch / DrawPack in buffer

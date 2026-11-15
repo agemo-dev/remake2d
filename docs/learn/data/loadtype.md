@@ -16,10 +16,10 @@ the singleton `script`, contained in the header **"remake2d/script.hpp"**.
 ## Methods
 
 ```cpp
-template<typename T> void loadVar(std::string_view id, T& data) noexcept;
+template<typename T> void loadVar(ssv id, T& data) noexcept;
 
 std::string loadedTypes(void)              const noexcept;
-bool        isLoadedType(std::string_view) const noexcept;
+bool        isLoadedType(ssv) const noexcept;
 ```
 
 ---
@@ -33,7 +33,7 @@ names, and an optional list of data fields exposed as real Lua fields:
 
 ```cpp
 template<typename T, typename... Ctors, typename B = const std::tuple<>, typename... Fields>
-void registerType(std::string_view, std::function<void(SolState::Type&)> = nullptr, B = rmk::type::base<>, Fields...);
+void registerType(ssv, std::function<void(SolState::Type&)> = nullptr, B = rmk::type::base<>, Fields...);
 ```
 
 and utilitaries:

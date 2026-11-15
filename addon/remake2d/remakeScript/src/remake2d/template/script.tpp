@@ -54,7 +54,7 @@ namespace detail {
 }
 
 template<typename T, typename... Ctors, typename B, typename... Fields>
-void SolState::registerType(std::string_view name, std::function<void(SolState::Type&)> init, B base_tuple, Fields... fields) {
+void SolState::registerType(ssv name, std::function<void(SolState::Type&)> init, B base_tuple, Fields... fields) {
     if (m_loaded_types.find(std::string(name)) != m_loaded_types.end()) {
         rmk_dynamicAssert(rmk::ScriptError, (std::string(error::script::type_already_registered) + " : " + name.data()));
     }
@@ -154,17 +154,17 @@ void SolState::_generateOperator(SolState::Type& ut) noexcept {
 }
 
 template<typename T, typename... Ctors, typename B, typename... Fields>
-void SolState::_registerEngineType(std::string_view name, std::function<void(SolState::Type&)> init, B base_tuple, Fields... fields) {
+void SolState::_registerEngineType(ssv name, std::function<void(SolState::Type&)> init, B base_tuple, Fields... fields) {
 	registerType<T, Ctors...>(std::string("rmk::") + std::string(name), init, base_tuple, fields...);
 }
 
 template<typename T>
-void SolState::loadVar(std::string_view id, T& data) noexcept {
+void SolState::loadVar(ssv id, T& data) noexcept {
     m_state[id.data()] = &data;
 }
 
 template<typename T>
-T Script::get(std::string_view id) {
+T Script::get(ssv id) {
     return m_env[id.data()].get<T>();
 }
 

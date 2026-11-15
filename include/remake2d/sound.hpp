@@ -2,6 +2,7 @@
 #define REMAKE2D_SOUND_
 
 #include <remake2d/signal.hpp>
+#include <remake2d/string.hpp>
 #include <remake2d/tracker.hpp>
 #include <remake2d/numeric.hpp>
 #include <remake2d/config/resource.hpp>
@@ -58,7 +59,7 @@ private:
     inline static UnsafeTracker<Music> m_current_music;
 
 public:
-    Music(std::string_view, u8 = 64);
+    Music(ssv, u8 = 64);
     Music(void)                        = delete;
     Music(const Music&)                = default;
     Music(Music&&) noexcept            = default;
@@ -90,7 +91,7 @@ private:
     inline static std::array<UnsafeTracker<SFX>, (usize)channel::max> m_channel_owners;
 
 public:
-    SFX(std::string_view, u8 = 64);
+    SFX(ssv, u8 = 64);
     SFX(void)                      = delete;
     SFX(const SFX&)                = default;
     SFX(SFX&&) noexcept            = default;

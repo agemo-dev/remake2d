@@ -9,152 +9,150 @@ template<IsShape S> S Geometry::as(void) const noexcept {
     return S(m_center, m_size);
 }
 
-template<usize POINT_COUNT> requires (POINT_COUNT > (u8)point::min && POINT_COUNT <= (u8)point::max)
-Shape<POINT_COUNT>::Shape(const Vec2d& center,const Dim2d& size) : Geometry(center, size)  {
+template<usize PointCount> requires IsValidPointCount<PointCount>
+Shape<PointCount>::Shape(const Vec2d& center,const Dim2d& size) : Geometry(center, size)  {
     _build();
 }
 
-template<usize POINT_COUNT> requires (POINT_COUNT > (u8)point::min && POINT_COUNT <= (u8)point::max)
-void Shape<POINT_COUNT>::_triangulate(void) noexcept {
-    if (!m_is_changed || m_n < 3) return;
+template<usize PointCount> requires IsValidPointCount<PointCount>
+void Shape<PointCount>::_writeVertices(VertexBatch& b, Color c) const noexcept {
+    for (usize i = 0; i + 2 < PointCount; i++) {
+        b.vertices.push_back(Vertex{ m_points[0].x,   m_points[0].y,   c });
+        b.vertices.push_back(Vertex{ m_points[i+1].x, m_points[i+1].y, c });
+        b.vertices.push_back(Vertex{ m_points[i+2].x, m_points[i+2].y, c });
+    }
+}
 
-    for (usize i = 0; i + 2 < m_n; i++) {
-        m_tris[i] = {m_points[0], m_points[i+1], m_points[i+2]};
-    }
-    usize vi = 0;
-    usize n = m_n - 2;
-    for (usize i = 0; i < n; i++) {
-        m_vertex_cache[vi++] = Vertex{ m_tris[i].a.x, m_tris[i].a.y, rmk::color::white };
-        m_vertex_cache[vi++] = Vertex{ m_tris[i].b.x, m_tris[i].b.y, rmk::color::white };
-        m_vertex_cache[vi++] = Vertex{ m_tris[i].c.x, m_tris[i].c.y, rmk::color::white };
-    }
-    for (usize i = 0; i < m_n; i++) {
-        m_contour_cache[i] = m_points[i];
-    }
-    m_contour_cache[m_n] = m_contour_cache[0];
-
-    m_is_changed   = false;
+template<usize PointCount> requires IsValidPointCount<PointCount>
+void Shape<PointCount>::_dirty(void) noexcept {
     is_draw_dirty  = true;
     is_fill_dirty  = true;
 }
 
-template<usize POINT_COUNT> requires (POINT_COUNT > (u8)point::min && POINT_COUNT <= (u8)point::max)
-std::vector<Vec2d> Shape<POINT_COUNT>::_contourImpl(void) const noexcept {
-    return std::vector<Vec2d>(m_contour_cache, m_contour_cache + m_n + 1);
-}
-
-template<usize POINT_COUNT> requires (POINT_COUNT > (u8)point::min && POINT_COUNT <= (u8)point::max)
-std::vector<Vertex> Shape<POINT_COUNT>::_verticesImpl(void) const noexcept {
-    auto n = (m_n >= 3) ? (m_n - 2) * 3 : 0;
-    return std::vector<Vertex>(m_vertex_cache, m_vertex_cache + n);
-}
-
-template<usize POINT_COUNT> requires (POINT_COUNT > (u8)point::min && POINT_COUNT <= (u8)point::max)
-const Triangulation* Shape<POINT_COUNT>::_triangulations(void) const noexcept {
-    return m_tris;
-}
-
-template<usize POINT_COUNT> requires (POINT_COUNT > (u8)point::min && POINT_COUNT <= (u8)point::max)
-Vec2d Shape<POINT_COUNT>::center(void) const noexcept {
+template<usize PointCount> requires IsValidPointCount<PointCount>
+Vec2d Shape<PointCount>::center(void) const noexcept {
     return m_center;
 }
 
-template<usize POINT_COUNT> requires (POINT_COUNT > (u8)point::min && POINT_COUNT <= (u8)point::max)
-Dim2d Shape<POINT_COUNT>::size(void) const noexcept {
+template<usize PointCount> requires IsValidPointCount<PointCount>
+Dim2d Shape<PointCount>::size(void) const noexcept {
     return m_size;
 }
 
-template<usize POINT_COUNT> requires (POINT_COUNT > (u8)point::min && POINT_COUNT <= (u8)point::max)
-u8 Shape<POINT_COUNT>::points(void) const noexcept {
-    return m_n;
+template<usize PointCount> requires IsValidPointCount<PointCount>
+u8 Shape<PointCount>::pointCount(void) const noexcept {
+    return PointCount;
 }
 
-template<usize POINT_COUNT> requires (POINT_COUNT > (u8)point::min && POINT_COUNT <= (u8)point::max)
-const Vec2d* Shape<POINT_COUNT>::pointsPos(void) const noexcept {
-    return const_cast<const Vec2d*>(m_points);
+template<usize PointCount> requires IsValidPointCount<PointCount>
+const Vec2d* Shape<PointCount>::data(void) const noexcept {
+    return m_points.data();
 }
 
-template<usize POINT_COUNT> requires (POINT_COUNT > (u8)point::min && POINT_COUNT <= (u8)point::max)
-void Shape<POINT_COUNT>::move(const Vec2d& center) noexcept {
-    Vec2d delta = {center.x - m_center.x, center.y - m_center.y};
+template<usize PointCount> requires IsValidPointCount<PointCount>
+const std::array<Vec2d, PointCount>& Shape<PointCount>::points(void) const noexcept {
+    return m_points;
+}
+
+template<usize PointCount> requires IsValidPointCount<PointCount>
+void Shape<PointCount>::move(const Vec2d& center) noexcept {
+    Vec2d delta = center - m_center;
     transform(delta, 0, {1});
 }
 
-template<usize POINT_COUNT> requires (POINT_COUNT > (u8)point::min && POINT_COUNT <= (u8)point::max)
-void Shape<POINT_COUNT>::rotate(f32 angle) noexcept {
+template<usize PointCount> requires IsValidPointCount<PointCount>
+void Shape<PointCount>::rotate(f32 angle) noexcept {
     transform({0}, angle, {1});
 }
 
-template<usize POINT_COUNT> requires (POINT_COUNT > (u8)point::min && POINT_COUNT <= (u8)point::max)
-void Shape<POINT_COUNT>::scale(const Fact2d& scaling) noexcept {
+template<usize PointCount> requires IsValidPointCount<PointCount>
+void Shape<PointCount>::scale(const Fact2d& scaling) noexcept {
     transform({0}, 0, scaling);
 }
 
-template<usize POINT_COUNT> requires (POINT_COUNT > (u8)point::min && POINT_COUNT <= (u8)point::max)
-void Shape<POINT_COUNT>::resize(const Dim2d& size) noexcept {
-	Dim2d from = { std::max(m_size.w, 1.0f), std::max(m_size.h, 1.0f) };
-	Dim2d to   = { std::max(size.w,   1.0f), std::max(size.h,   1.0f) };
-    Fact2d delta = { to.w / from.w, to.h / from.h };
-    transform({0}, 0, delta);
-    m_size = to;
+template<usize PointCount> requires IsValidPointCount<PointCount>
+void Shape<PointCount>::translate(const Vec2d& delta) noexcept {
+    transform(delta, 0, {1});
 }
 
-template<usize POINT_COUNT> requires (POINT_COUNT > (u8)point::min && POINT_COUNT <= (u8)point::max)
-void Shape<POINT_COUNT>::transform(const Vec2d& delta, f32 angle, const Fact2d& scaling) noexcept {
+template<usize PointCount> requires IsValidPointCount<PointCount>
+void Shape<PointCount>::resize(const Dim2d& size) noexcept {
+    Dim2d delta = size / m_size;
+    transform({0}, 0, {delta.w, delta.h});
+}
+
+template<usize PointCount> requires IsValidPointCount<PointCount>
+void Shape<PointCount>::transform(const Vec2d& delta, f32 angle, const Fact2d& scaling) noexcept {
 
     f32 cosA = std::cos(angle);
     f32 sinA = std::sin(angle);
 
+    // sanitize scaling
+    Fact2d clrscl = scaling.absolute().epsilon();
+
     for(auto& p : m_points) {
         // translation
-        f32 x = p.x - m_center.x;
-        f32 y = p.y - m_center.y;
+        auto [x, y] = p - m_center;
+
         // scaling
-        x *= scaling.x;
-        y *= scaling.y;
+        x *= clrscl.x;
+        y *= clrscl.y;
+
         // rotation
-        Vec2d rotation = { x * cosA - y * sinA, x * sinA + y * cosA };
-        //translation
-        p = { m_center.x + rotation.x + delta.x, m_center.y + rotation.y + delta.y };
+        Vec2d rotation = {
+            x * cosA - y * sinA,
+            x * sinA + y * cosA
+        };
+
+        // transformation
+        p = m_center + rotation + delta;
     }
-    m_center = { m_center.x + delta.x, m_center.y + delta.y };
-    m_is_changed = true;
-	_triangulate();
+
+    m_center += delta;
+    m_size   *= {
+        clrscl.x,
+        clrscl.y
+    };
+
+	_dirty();
 }
 
-template<usize POINT_COUNT> requires (POINT_COUNT > (u8)point::min && POINT_COUNT <= (u8)point::max)
-bool Shape<POINT_COUNT>::hasIntersected(const Geometry& other) const noexcept {
-    auto getBounds = [](const Vec2d pts[], u8 n) {
-        f32 minX = INFINITY, minY = INFINITY;
+template<usize PointCount> requires IsValidPointCount<PointCount>
+bool Shape<PointCount>::hasIntersected(const Geometry& other) const noexcept {
+
+    // first step : bounding box test
+    auto getBounds = [](const Vec2d pts[], u8 n) -> std::array<f32, 4> {
+        f32 minX = INFINITY,  minY = INFINITY;
         f32 maxX = -INFINITY, maxY = -INFINITY;
-        for(int i = 0; i < n; i++) {
+        for(usize i = 0; i < n; i++) {
             minX = std::min(minX, pts[i].x);
             maxX = std::max(maxX, pts[i].x);
             minY = std::min(minY, pts[i].y);
             maxY = std::max(maxY, pts[i].y);
         }
-        return std::tuple<f32,f32,f32,f32>(minX, maxX, minY, maxY);
+        return { minX, maxX, minY, maxY };
     };
 
-    auto [minAx, maxAx, minAy, maxAy] = getBounds(m_points, m_n);
-    auto [minBx, maxBx, minBy, maxBy] = getBounds(other.pointsPos(), other.points());
+    auto [minAx, maxAx, minAy, maxAy] = getBounds(data(), PointCount);
+    auto [minBx, maxBx, minBy, maxBy] = getBounds(other.data(), other.pointCount());
 
     if(maxAx < minBx || maxBx < minAx || maxAy < minBy || maxBy < minAy) return false;
 
+    // second step : checking axes
     auto checkAxes = [](const Vec2d A[], const u8& n1, const Vec2d B[], const u8& n2) {
-        for(usize i = 0; i + 1 < n1; i++) {
-            Vec2d edge = {A[i+1].x - A[i].x, A[i+1].y - A[i].y};
-            Vec2d axis = {-edge.y, edge.x};
+        for(usize i = 0; i < n1; i++) {
+            Vec2d edge = A[(i + 1) % n1] - A[i];
+            Vec2d axis = { -edge.y, edge.x };
 
             f32 minA = INFINITY, maxA = -INFINITY;
-            for(int j = 0; j < n1; j++) {
+            for(usize j = 0; j < n1; j++) {
                 f32 proj = A[j].x * axis.x + A[j].y * axis.y;
                 minA = std::min(minA, proj);
                 maxA = std::max(maxA, proj);
             }
 
             f32 minB = INFINITY, maxB = -INFINITY;
-            for(int j = 0; j < n2; j++) {
+            for(usize j = 0; j < n2; j++) {
                 f32 proj = B[j].x * axis.x + B[j].y * axis.y;
                 minB = std::min(minB, proj);
                 maxB = std::max(maxB, proj);
@@ -164,26 +162,26 @@ bool Shape<POINT_COUNT>::hasIntersected(const Geometry& other) const noexcept {
         return true;
     };
 
-    return checkAxes(m_points, m_n, other.pointsPos(), other.points()) && checkAxes(other.pointsPos(), other.points(), m_points, m_n);
+    return checkAxes(data(), PointCount, other.data(), other.pointCount()) && checkAxes(other.data(), other.pointCount(), data(), PointCount);
 }
 
-template<usize POINT_COUNT> requires (POINT_COUNT > (u8)point::min && POINT_COUNT <= (u8)point::max)
-void Shape<POINT_COUNT>::_build(void) noexcept {
-    f32 cosA, sinA;
-    for(u16 i = 0; i < m_n; i++) {
-        f32 angle = 2.0f * pi * i / m_n;
-        cosA = std::cos(angle);
-        sinA = std::sin(angle);
+template<usize PointCount> requires IsValidPointCount<PointCount>
+void Shape<PointCount>::_build(void) noexcept {
+
+    for(u16 i = 0; i < PointCount; i++) {
+        f32 angle = 2.0f * pi * i / PointCount;
+
+        f32 cosA = std::cos(angle);
+        f32 sinA = std::sin(angle);
+
         m_points[i] = {
             m_center.x + m_size.w / 2.0f * cosA,
             m_center.y + m_size.h / 2.0f * sinA
         };
     }
-    m_points[m_n] = m_points[0];
-    m_is_changed = true;
-    _triangulate();
-}
 
+    _dirty();
+}
 
 }//namespace rmk
 #endif

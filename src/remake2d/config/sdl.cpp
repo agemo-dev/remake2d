@@ -56,7 +56,7 @@ void SDLWrapper::renderCopy(SDL_Renderer* renderer, SDL_Texture* texture, const 
     SDL_RenderCopy(renderer, texture, src, dst);
 }
 
-bool SDLWrapper::setHint(std::string_view name, std::string_view val) const noexcept {
+bool SDLWrapper::setHint(ssv name, ssv val) const noexcept {
     return SDL_SetHint(std::string(name).c_str(), std::string(val).c_str());
 }
 
@@ -84,16 +84,16 @@ i32 SDLWrapper::surfaceHeight(SDL_Surface* surface) const noexcept {
     return surface->h;
 }
 
-SDL_Surface* SDLWrapper::load(std::string_view path) const noexcept {
-    return IMG_Load(path.data());
+SDL_Surface* SDLWrapper::load(ssv path) const noexcept {
+    return IMG_Load(path.string().c_str());
 }
 
 std::string SDLWrapper::getImageError(void) const noexcept {
     return IMG_GetError();
 }
 
-TTF_Font* SDLWrapper::openFont(std::string_view path, i32 size) const noexcept {
-    return TTF_OpenFont(std::string(path).c_str(), size);
+TTF_Font* SDLWrapper::openFont(ssv path, i32 size) const noexcept {
+    return TTF_OpenFont(path.string().c_str(), size);
 }
 
 void SDLWrapper::closeFont(TTF_Font* font) const noexcept {
@@ -108,8 +108,8 @@ SDL_Surface* SDLWrapper::renderGlyphBlended(TTF_Font* font, char ch, Color color
     return TTF_RenderGlyph_Blended(font, ch, color);
 }
 
-SDL_Surface* SDLWrapper::renderUTF8BlendedWrapped(TTF_Font* font, std::string_view text, Color color, u32 wrapLength) const noexcept {
-    return TTF_RenderUTF8_Blended_Wrapped(font, std::string(text).c_str(), color, wrapLength);
+SDL_Surface* SDLWrapper::renderUTF8BlendedWrapped(TTF_Font* font, ssv text, Color color, u32 wrapLength) const noexcept {
+    return TTF_RenderUTF8_Blended_Wrapped(font, text.string().c_str(), color, wrapLength);
 }
 
 i32 SDLWrapper::fontAscent(TTF_Font* font) const noexcept {

@@ -10,7 +10,7 @@ Windows are represented by the `Window` type, available via the **"remake2d/wind
 
 ```cpp
 Window(void);
-Window(std::string_view title, Vec2d pos, Dim2d size);
+Window(ssv title, Vec2d pos, Dim2d size);
 ```
 
 - `title` : window title
@@ -37,8 +37,8 @@ Area     area(void) const noexcept;         // get window area
 void     move(Vec2d) noexcept;              // move window to a new position
 void     resize(Dim2d) noexcept;            // resize window
 void     maxSize(Dim2d) noexcept;           // set maximum window size
-void     rename(std::string_view) noexcept; // change window title
-void     icon(std::string_view);            // set window icon from an image file
+void     rename(ssv) noexcept; // change window title
+void     icon(ssv);            // set window icon from an image file
 void     resizable(bool) noexcept;          // allow or forbid user resizing
 void     fullScreen(bool) noexcept;         // toggle fullscreen mode
 void     border(bool) noexcept;             // show or hide window decorations
@@ -49,7 +49,7 @@ std::string title(void) noexcept;           // get current window title
 void     blendMode(window::blendmode) noexcept; // set window blend mode
 
 void     present(void);                      // present current frame
-void     screenshot(std::string_view path);  // take a screenshot of current frame
+void     screenshot(ssv path);  // take a screenshot of current frame
 void     clear(Color = rmk::color::black) noexcept; // clear window with a solid color
 
 void     draw(const Printable&) noexcept; // draw a drawable object

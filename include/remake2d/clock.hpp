@@ -2,6 +2,7 @@
 #define REMAKE2D_CLOCK_
 
 #include <remake2d/numeric.hpp>
+#include <remake2d/string.hpp>
 #include <remake2d/error.hpp>
 
 #include <map>
@@ -68,17 +69,17 @@ public:
     void month(u8 m) noexcept;
     void year(i32 y) noexcept;
 
-    void format(const std::string_view& fmt);
+    void format(const ssv&);
 
-    void date(const std::string_view& str);
+    void date(const ssv&);
     std::string date(void) const;
-    bool dayIs(const Date& other) const noexcept;
+    bool dayIs(const Date&) const noexcept;
 
 private:
-    static char _deduceSeparator(const std::string_view& str) noexcept;
+    static char _deduceSeparator(const ssv&) noexcept;
     static std::vector<std::string> _split(const std::string&, char);
     static std::vector<std::string> _parseOrder(const std::string&, char);
-    static u8 _parse_month(std::string token);
+    static u8 _parse_month(std::string);
 };
 
 
@@ -112,14 +113,14 @@ public:
     void minute(const u8&) noexcept;
     void second(const u8&) noexcept;
 
-    void time(const std::string_view&);
-    void format(const std::string_view&);
+    void time(const ssv&);
+    void format(const ssv&);
 
     std::string time(void) const;
-    bool timeIs(const Clock& other) const noexcept;
+    bool timeIs(const Clock&) const noexcept;
 
 private:
-    static char _deduceSeparator(const std::string_view&) noexcept;
+    static char _deduceSeparator(const ssv&) noexcept;
     static std::vector<std::string> _split(const std::string&, char);
     static std::vector<std::string> _parseOrder(const std::string&, char);
 };

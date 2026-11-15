@@ -17,21 +17,15 @@
 
 namespace rmk {
 
+template<usize Count>
+concept IsValidPointCount = (Count > (u8)point::min && Count <= (u8)point::max);
+
 class Geometry : public Followable, public Printable {
 
 protected:
-    Vec2d             m_center{0.0f};
-    Dim2d             m_size{0.0f};
-    bool              m_is_changed{false};
-
-protected:
-    virtual void _build(void)       noexcept = 0;
-    virtual void _triangulate(void) noexcept = 0;
-
-protected:
-    virtual const Triangulation* _triangulations(void)   const noexcept = 0;
-    virtual std::vector<Vec2d>   _contourImpl(void)      const noexcept = 0;
-    virtual std::vector<Vertex>  _verticesImpl(void)     const noexcept = 0;
+    Vec2d       m_center{0.0f};
+    Dim2d       m_size{0.0f};
+    bool        m_is_changed{false};
 
 public:
     Geometry(void)                            = default;
@@ -47,17 +41,18 @@ public:
     template<IsShape S> S as(void) const noexcept;
 
 public:
-
-    virtual void rotate(f32)          noexcept = 0;
-    virtual void move(const Vec2d&)   noexcept = 0;
-    virtual void resize(const Dim2d&) noexcept = 0;
-    virtual void scale(const Fact2d&) noexcept = 0;
+    virtual void rotate(f32)              noexcept = 0;
+    virtual void move(const Vec2d&)       noexcept = 0;
+    virtual void resize(const Dim2d&)     noexcept = 0;
+    virtual void scale(const Fact2d&)     noexcept = 0;
+    virtual void translate(const Vec2d&)  noexcept = 0;
     virtual void transform(const Vec2d& , f32, const Fact2d&) noexcept = 0;
 
-    virtual u8 points(void)                 const noexcept = 0;
-    virtual Dim2d size(void)                const noexcept = 0;
-    virtual const Vec2d* pointsPos(void)    const noexcept = 0;
-    virtual Vec2d center(void)              const noexcept override = 0;
+    virtual u8 pointCount(void)        const noexcept = 0;
+    virtual const Vec2d* data(void)    const noexcept = 0;
+
+    virtual Dim2d size(void)           const noexcept = 0;
+    virtual Vec2d center(void)         const noexcept override = 0;
 
 public:
     void draw(const Printable&) const noexcept override;
@@ -65,6 +60,11 @@ public:
 
 public:
     virtual bool hasIntersected(const Geometry&) const noexcept = 0;
+
+protected:
+    virtual void _build(void) noexcept = 0;
+    virtual void _dirty(void) noexcept = 0;
+    virtual void _writeVertices(VertexBatch&, Color) const noexcept = 0;
 
 public:
     virtual ~Geometry(void) = default;
@@ -77,53 +77,49 @@ private:
 };
 
 
-template<usize POINT_COUNT> requires (POINT_COUNT > (u8)point::min && POINT_COUNT <= (u8)point::max)
+template<usize PointCount> requires IsValidPointCount<PointCount>
 class Shape : public Geometry {
 
 protected:
-    u8                  m_n{POINT_COUNT};
-    Vec2d               m_points[POINT_COUNT + 1];
-    mutable Vec2d       m_contour_cache[POINT_COUNT + 1];
-    Triangulation       m_tris[POINT_COUNT >= 3 ? POINT_COUNT - 2 : 1];
-    mutable Vertex      m_vertex_cache[POINT_COUNT >= 3 ? (POINT_COUNT - 2) * 3 : 1];
+    std::array<Vec2d, PointCount>    m_points;
 
 public:
-    Shape(void)                                      = default;
-    Shape(const Shape<POINT_COUNT>&)                 = default;
-    Shape(Shape<POINT_COUNT>&&) noexcept             = default;
-    Shape& operator=(const Shape<POINT_COUNT>&)      = default;
-    Shape& operator=(Shape<POINT_COUNT>&&) noexcept  = default;
+    Shape(void)                                     = default;
+    Shape(const Shape<PointCount>&)                 = default;
+    Shape(Shape<PointCount>&&) noexcept             = default;
+    Shape& operator=(const Shape<PointCount>&)      = default;
+    Shape& operator=(Shape<PointCount>&&) noexcept  = default;
 
 public:
     Shape(const Vec2d&, const Dim2d&);
 
 protected:
-    void _triangulate(void)   noexcept override;
+    void _dirty(void)         noexcept override;
     virtual void _build(void) noexcept override;
-
-protected:
-    std::vector<Vec2d>   _contourImpl(void)     const noexcept override;
-    std::vector<Vertex>  _verticesImpl(void)    const noexcept override;
-    const Triangulation* _triangulations(void)  const noexcept override;
+    void _writeVertices(VertexBatch&, Color) const noexcept override;
 
 public:
     void rotate(f32)                                          noexcept override;
     void move(const Vec2d&)                                   noexcept override;
     void scale(const Fact2d&)                                 noexcept override;
     void resize(const Dim2d&)                                 noexcept override;
+    void translate(const Vec2d&)                              noexcept override;
     virtual void transform(const Vec2d& , f32, const Fact2d&) noexcept override;
 
 public:
-  u8 points(void)                const noexcept override;
-  Dim2d size(void)               const noexcept override;
-  Vec2d center(void)             const noexcept override;
-  const Vec2d* pointsPos(void)   const noexcept override;
+    u8 pointCount(void)       const noexcept override;
+    const Vec2d* data(void)   const noexcept override;
+    Dim2d size(void)          const noexcept override;
+    Vec2d center(void)        const noexcept override;
 
 public:
-  virtual bool hasIntersected(const Geometry&) const noexcept override;
+    const std::array<Vec2d, PointCount>& points(void)  const noexcept;
 
 public:
-  virtual ~Shape(void) = default;
+    virtual bool hasIntersected(const Geometry&) const noexcept override;
+
+public:
+    virtual ~Shape(void) = default;
 
 private:
     friend class Window;
@@ -246,6 +242,7 @@ using Diamond   = Shape<4>;
 using Hexagon   = Shape<6>;
 using Ellipse   = Shape<36>;
 
+template<> Point  Geometry::as(void) const noexcept;
 template<> Circle Geometry::as(void) const noexcept;
 template<> Square Geometry::as(void) const noexcept;
 

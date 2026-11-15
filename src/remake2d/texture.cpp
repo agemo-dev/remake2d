@@ -21,6 +21,24 @@ bool TextureBase::hasIntersected(const TextureBase& other) const noexcept {
     return hasIntersected(other.shape());
 }
 
+void TextureBase::flipX(bool stat) noexcept {
+    m_flip_x = stat;
+    _dirty(true);
+}
+
+void TextureBase::flipY(bool stat) noexcept {
+    m_flip_y = stat;
+    _dirty(true);
+}
+
+bool TextureBase::isFlippedX(void) const noexcept {
+    return m_flip_x;
+}
+
+bool TextureBase::isFlippedY(void) const noexcept {
+    return m_flip_y;
+}
+
 void TextureBase::draw(const Printable& main) const noexcept {
     bool toRoot = (&main == static_cast<const Printable*>(this));
 
@@ -55,12 +73,13 @@ void TextureBase::draw(const Printable& main) const noexcept {
     }
 
     if (is_draw_dirty) {
-        cache.clear();
-
+        if (cache.empty()) cache.emplace_back();
+        auto& pack    = cache.front();
         const auto& s = shape();
-        std::vector<Vec2d> pts(s.pointsPos(), s.pointsPos() + s.points());
-        pts.push_back(pts[0]);
-        cache.push_back(DrawPack{ color(), pts });
+
+        pack.color = color();
+        pack.points.clear();
+        pack.points.assign(s.data(), s.data() + s.pointCount());
 
         is_draw_dirty = false;
     }
@@ -138,15 +157,8 @@ void TextureBase::fill(const Printable& main) const noexcept {
     }
 
     if (is_fill_dirty) {
-        cache.clear();
+        _calculateVertices(win);
 
-        VertexBatch batch;
-        batch.texture  = _ownerTexture(win->renderer());
-        batch.vertices = vertices();
-
-        for (auto& v : batch.vertices) v.color = color();
-
-        cache.push_back(std::move(batch));
         is_fill_dirty = false;
     }
 
@@ -190,8 +202,7 @@ void TextureBase::_dirty(bool stat) const noexcept {
     is_draw_dirty = stat;
 }
 
-Sprite::Sprite(std::string_view path, const Rectangle& shape)
-    : Texture<Rectangle>(path, shape) {}
+Sprite::Sprite(ssv path, const Rectangle& shape) : Texture<Rectangle>(path, shape) {}
 
 GlyphAtlas::~GlyphAtlas(void) {
     for (auto& [renderer, data] : textures) {
@@ -199,7 +210,7 @@ GlyphAtlas::~GlyphAtlas(void) {
     }
 }
 
-void FontManager::load(std::string_view tag, std::string_view path, u8 size) {
+void FontManager::load(ssv tag, ssv path, u8 size) {
     std::string key(tag);
     if (m_fonts.count(key)) return;
 
@@ -290,7 +301,7 @@ void FontManager::_buildAtlas(FontEntry& entry, SDL_Renderer* renderer) {
     entry.atlas.baseline = sdl.fontAscent(font);
 }
 
-const GlyphAtlas* FontManager::atlas(std::string_view tag) const noexcept {
+const GlyphAtlas* FontManager::atlas(ssv tag) const noexcept {
     auto it = m_fonts.find(std::string(tag));
     if (it != m_fonts.end()) return &it->second.atlas;
     return nullptr;
@@ -309,10 +320,7 @@ FontManager::~FontManager(void) {
 }
 
 
-Text::Text(std::string_view font_name, Vec2d pos)
-    : Texture<Rectangle>(Rectangle(pos, {0, 0})),
-      m_font_name(font_name)
-{
+Text::Text(ssv font_name, Vec2d pos) : Texture<Rectangle>(Rectangle(pos, 1)), m_font_name(font_name) {
     m_anchor_pos = pos;
     auto it = font.m_fonts.find(m_font_name);
     if (it == font.m_fonts.end()) {
@@ -328,7 +336,7 @@ std::string Text::text(void) const noexcept {
     return m_current_text;
 }
 
-void Text::write(std::string_view text) {
+void Text::write(ssv text) {
     std::string txt(std::string(text) == "" ? " " : text);
     if(txt == m_current_text) return;
 
@@ -341,8 +349,7 @@ void Text::write(std::string_view text) {
 
     m_real_size = { (f32)m_surface.data->w, (f32)m_surface.data->h };
 
-    float x = m_anchor_pos.x;
-    float y = m_anchor_pos.y;
+    auto [ x , y ] = m_anchor_pos;
 
     switch (m_anchor_x) {
         case anchor::x::left:   x += m_surface.data->w / 2.0f; break;
@@ -359,7 +366,7 @@ void Text::write(std::string_view text) {
     m_shape.move({x, y});
     m_shape.resize({(f32)m_surface.data->w, (f32)m_surface.data->h});
 
-    for (auto& [renderer, data] : m_textures) {
+    for (auto& [_, data] : m_textures) {
         if (data.texture) sdl.destroyTexture(data.texture);
     }
 
@@ -377,7 +384,6 @@ void Text::write(std::string_view text) {
     m_erase    = false;
 
     _dirty(true);
-    _calculateVertices();
 }
 
 void Text::append(fmt txt) {
@@ -401,7 +407,7 @@ void Text::append(fmt txt) {
     }
 }
 
-void Text::append(std::string_view text) {
+void Text::append(ssv text) {
     if (!m_erase) write(m_current_text + std::string(text));
     else          write(text);
 }
@@ -431,12 +437,12 @@ Text& Text::operator=(const Text& other) {
 }
 
 void Text::_textCopy(const Text& other) {
-    m_font_name        = other.m_font_name;
-    m_current_text    = other.m_current_text;
+    m_font_name     = other.m_font_name;
+    m_current_text  = other.m_current_text;
     m_anchor_pos    = other.m_anchor_pos;
-    m_anchor_x        = other.m_anchor_x;
-    m_anchor_y        = other.m_anchor_y;
-    m_font            = other.m_font;
+    m_anchor_x      = other.m_anchor_x;
+    m_anchor_y      = other.m_anchor_y;
+    m_font          = other.m_font;
 }
 
 void Text::_updateWidth(const GlyphAtlas& atlas) noexcept {
@@ -469,7 +475,7 @@ void Animation::_animationCopy(const Animation& other) noexcept {
     relocate();
 }
 
-Animation::Animation(std::string_view path, const Rectangle& shape, u8 total_clips, Dim2d clip_size, Vec2d start_pos, u8 spacing)
+Animation::Animation(ssv path, const Rectangle& shape, u8 total_clips, Dim2d clip_size, Vec2d start_pos, u8 spacing)
     : Sprite(path, shape) {
     this->m_clip_size = clip_size;
     this->m_start_pos = start_pos;
@@ -485,7 +491,7 @@ void Animation::play(i8 loop, u8 fps) noexcept {
     m_clip_duration     = 1.0 / fps;
     m_loops_remaining   = (loop < 0) ? -2 : loop;
     m_current_clip      = 0;
-    clip(m_start_pos, m_clip_size);
+    clip({m_start_pos, m_clip_size});
     animation._registerAnimation(this);
 }
 
@@ -513,7 +519,7 @@ void Animation::_advance(void) {
     }
 
     f32 x = m_start_pos.x + m_current_clip * (m_clip_size.w + m_spacing);
-    clip({x, m_start_pos.y}, m_clip_size);
+    clip({{x, m_start_pos.y}, m_clip_size});
 }
 
 void Animation::pause(void) noexcept {
@@ -529,7 +535,7 @@ void Animation::stop(void) noexcept {
     m_is_paused    = false;
     m_current_clip = 0;
     m_timer        = 0.0;
-    clip(m_start_pos, m_clip_size);
+    clip({m_start_pos, m_clip_size});
     animation._unregisterAnimation(this);
 }
 

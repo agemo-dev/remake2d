@@ -20,7 +20,7 @@ The methods of the `Script` class are as follows:
 
 ```cpp
 void update(void);                             // run (or re-run) the Lua file
-template<typename T> T get(std::string_view);  // read a global Lua variable
+template<typename T> T get(ssv);  // read a global Lua variable
 Signal<> onFileChanged;                        // emitted when the file changes on disk
 ```
 
@@ -33,7 +33,7 @@ Signal<> onFileChanged;                        // emitted when the file changes 
 The constructor simply takes the path to a Lua file on disk:
 
 ```cpp
-Script(std::string_view file);
+Script(ssv file);
 ```
 
 Once constructed, the file isn't executed yet; `update` is what runs it, and it can be called again at any time to re-run the script:

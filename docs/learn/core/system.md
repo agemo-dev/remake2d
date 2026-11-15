@@ -23,12 +23,12 @@ The `Setup` sub-class, accessible via `system.setup`, allows configuring how **R
 ```cpp
 struct Setup {
     void allocateChannels(u16);                  // set number of audio channels
-    bool backend(std::string_view);              // set render backend
-    bool audioMode(std::string_view);            // set audio resampling mode
-    bool scalingMode(std::string_view);          // set render scaling quality
-    bool audioCategory(std::string_view);        // set audio category
-    bool mouseRelativeMode(std::string_view);    // set mouse relative mode
-    bool mobileOrientation(std::span<std::string_view>); // set allowed orientations
+    bool backend(ssv);              // set render backend
+    bool audioMode(ssv);            // set audio resampling mode
+    bool scalingMode(ssv);          // set render scaling quality
+    bool audioCategory(ssv);        // set audio category
+    bool mouseRelativeMode(ssv);    // set mouse relative mode
+    bool mobileOrientation(std::span<ssv>); // set allowed orientations
 };
 ```
 

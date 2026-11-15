@@ -59,8 +59,12 @@ public:
     rmk_baseClass(Fact2d);
 
 public:
-    constexpr Fact2d(f32 X, f32 Y) : x(X < 0 ? 0 : X), y(Y < 0 ? 0 : Y)     {}
-    constexpr Fact2d(f32 XY)       : x(XY < 0 ? 0 : XY), y(XY < 0 ? 0 : XY) {}
+    constexpr Fact2d(f32 X, f32 Y) : x(X), y(Y)   {}
+    constexpr Fact2d(f32 XY)       : x(XY), y(XY) {}
+
+public:
+    Fact2d absolute(void) const noexcept;
+    Fact2d epsilon(void)  const noexcept;
 
 public:
     operator SDL_FPoint(void) const noexcept;

@@ -19,8 +19,8 @@ void anchorY(anchor::y) noexcept; // set vertical anchor (top, middle, bottom)
 
 std::string text(void) const noexcept; // get current text content
 
-void write(std::string_view);   // replace the text content
-void append(std::string_view);  // append text to the current content
+void write(ssv);   // replace the text content
+void append(ssv);  // append text to the current content
 void append(fmt);               // append a formatting token
 void clear(void);               // clear the text content
 
@@ -37,7 +37,7 @@ u16  maxLength(void) const noexcept; // get max wrap length
 Before a `Text` can be created, its font must be loaded once through the singleton `font`:
 
 ```cpp
-void load(std::string_view tag, std::string_view path, u8 font_size);
+void load(ssv tag, ssv path, u8 font_size);
 ```
 
 ```cpp
@@ -47,7 +47,7 @@ rmk::font.load("arial", "arial.ttf", 24);
 ### Creating text
 
 ```cpp
-Text(std::string_view font_tag, Vec2d pos);
+Text(ssv font_tag, Vec2d pos);
 ```
 
 ```cpp

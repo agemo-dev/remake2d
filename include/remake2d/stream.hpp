@@ -2,6 +2,7 @@
 #define REMAKE2D_STREAM_
 
 #include <remake2d/data.hpp>
+#include <remake2d/string.hpp>
 #include <remake2d/texture.hpp>
 #include <remake2d/concept.hpp>
 
@@ -20,9 +21,9 @@ std::ostream& operator<<(std::ostream&, const HSL&)    noexcept;
 std::ostream& operator<<(std::ostream&, const Area&)   noexcept;
 
 
-Text& operator<<(Text&, Text&)            noexcept;
-Text& operator<<(Text&, std::string_view) noexcept;
-Text& operator<<(Text&, fmt)              noexcept;
+Text& operator<<(Text&, Text&)   noexcept;
+Text& operator<<(Text&, ssv)     noexcept;
+Text& operator<<(Text&, fmt)     noexcept;
 template<IsBasicType T> Text& operator<<(Text& t, const T& value) noexcept;
 
 std::istream& operator>>(std::istream&, Vec2d&);

@@ -30,7 +30,7 @@ template<IsBasicType T = i32> T rand(const T&, const T&) noexcept; // random val
 template<typename T> T choice(const std::span<T>&) noexcept;       // random element from span
 
 Color mixColor(f32 saturation = 1.0f, f32 lightness = 0.5f) noexcept; // random vivid color (HSL)
-std::string choice(const std::span<std::string_view>&) noexcept;      // random string from span
+std::string choice(const std::span<ssv>&) noexcept;      // random string from span
 ```
 
 !!! info

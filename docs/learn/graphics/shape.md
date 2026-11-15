@@ -16,18 +16,18 @@ To start, we'll use the `Shape` class, contained in the header **"remake2d/shape
 whose class is **templated** on a number of points, and whose constructor takes **two parameters**:
 
 ```cpp
-template<size_t POINT_COUNT> requires (POINT_COUNT > (u8)point::min && POINT_COUNT <= (u8)point::max)
+template<size_t PointCount> requires IsValidPointCount<PointCount>
 Shape(const Vec2d& center, const Dim2d& size);
 ```
 
-- `POINT_COUNT` : number of sides of the shape.
+- `PointCount` : number of sides of the shape.
 - `center`      : the shape's center.
 - `size`        : the shape's size/diameters.
 
 Unlike `Window`, shapes are positioned directly from their center.
 The size represents the shape's **vertical** and **horizontal** **diameter**.
 Indeed, shapes can be irregular on X and Y.
-`POINT_COUNT` itself determines the **number of sides of the shape**.
+`PointCount` itself determines the **number of sides of the shape**.
 Let's declare a shape named triangle with derived type `Triangle`:
 
 ```cpp

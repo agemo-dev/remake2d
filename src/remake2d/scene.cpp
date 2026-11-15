@@ -90,7 +90,7 @@ void Scene::update(void) const {
     for (const auto& frame : m_layers_cache) frame();
 }
 
-void Act::add(std::string_view tag, Scene& scene) {
+void Act::add(ssv tag, Scene& scene) {
     std::string key(tag);
     if (m_scenes.count(key)) {
         rmk_dynamicAssert(rmk::SceneError, error::scene::multiple_scene_declared);
@@ -98,7 +98,7 @@ void Act::add(std::string_view tag, Scene& scene) {
     m_scenes.emplace(key, scene.tracker());
 }
     
-void Act::link(std::string_view tag, std::span<std::string_view> scenes) {
+void Act::link(ssv tag, std::span<ssv> scenes) {
     std::string key(tag);
     std::vector<std::string> list;
     for (auto& scene_tag : scenes) {
@@ -111,7 +111,7 @@ void Act::link(std::string_view tag, std::span<std::string_view> scenes) {
     m_links.emplace(key, std::move(list));
 }
 
-std::vector<std::string> Act::_resolveTag(std::string_view tag) const {
+std::vector<std::string> Act::_resolveTag(ssv tag) const {
     std::string key(tag);
     std::vector<std::string> result;
     
@@ -137,12 +137,12 @@ void Act::_rebuildFocusCache(void) const {
     m_focus_dirty = false;
 }
 
-void Act::focus(std::string_view tag) {
+void Act::focus(ssv tag) {
     m_focused_tags = _resolveTag(tag);
     m_focus_dirty = true;
 }
 
-void Act::update(std::string_view tag) const {
+void Act::update(ssv tag) const {
     auto tags = _resolveTag(tag);
     for (const auto& scene_tag : tags) {
         auto it = m_scenes.find(scene_tag);
@@ -168,14 +168,14 @@ void Act::updates(void) const {
     }
 }
 
-Tracker<Scene> Act::scene(std::string_view tag) {
+Tracker<Scene> Act::scene(ssv tag) {
     std::string key(tag);
     auto it = m_scenes.find(key);
     if (it != m_scenes.end()) return it->second;
     rmk_dynamicAssert(rmk::SceneError, error::scene::scene_nonexistent);
 }
 
-const Tracker<Scene> Act::scene(std::string_view tag) const {
+const Tracker<Scene> Act::scene(ssv tag) const {
     std::string key(tag);
     auto it = m_scenes.find(key);
     if (it != m_scenes.end()) return it->second;

@@ -59,9 +59,13 @@ void initLuaSingleton(sol::table& rmk) noexcept {
             [](Random& self, i32 min, i32 max) { return self.rand(min, max); },
             [](Random& self, const Vec2d& min, const Vec2d& max) { return self.rand(min, max); },
             [](Random& self, const Dim2d& min, const Dim2d& max) { return self.rand(min, max); },
-            [](Random& self, const Color& a, const Color& b) { return self.rand(a, b); }
+            [](Random& self, const Color& a,   const Color& b)   { return self.rand(a, b); }
         );
-        ut["mixColor"] = &Random::mixColor;
+        ut["mixColor"] = sol::overload(
+            [](Random& self)               { return self.mixColor(); },
+            [](Random& self, f32 s)        { return self.mixColor(s); },
+            [](Random& self, f32 s, f32 l) { return self.mixColor(s, l); }
+        );
         ut["choice"] = [](Random& self, std::vector<sol::object> vec) -> sol::object {
 		    return self.choice<sol::object>(vec);
 		};
@@ -71,7 +75,7 @@ void initLuaSingleton(sol::table& rmk) noexcept {
     script._registerEngineType<SaveManager>("SaveManager", [](SolState::Type& ut) {
         ut["root"] = sol::overload(
             [](SaveManager& self) { return self.root(); },
-            [](SaveManager& self, std::string_view p) { self.root(p); }
+            [](SaveManager& self, ssv p) { self.root(p); }
         );
         ut["isInitialized"] = &SaveManager::isInitialized;
     });
@@ -138,7 +142,7 @@ void initLuaSingleton(sol::table& rmk) noexcept {
         ut["audioMode"]         = &System::Setup::audioMode;
         ut["audioCategory"]     = &System::Setup::audioCategory;
         ut["mouseRelativeMode"] = &System::Setup::mouseRelativeMode;
-        ut["mobileOrientation"] = [](rmk::System::Setup& self, std::vector<std::string_view> views) {
+        ut["mobileOrientation"] = [](rmk::System::Setup& self, std::vector<ssv> views) {
 		    self.mobileOrientation(views);
 		};
     });

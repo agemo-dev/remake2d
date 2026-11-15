@@ -2,6 +2,7 @@
 #define REMAKE2D_SCENE_
 
 #include <remake2d/actor.hpp>
+#include <remake2d/string.hpp>
 #include <remake2d/numeric.hpp>
 #include <remake2d/private/layer.hpp>
 
@@ -69,22 +70,22 @@ public:
     Act& operator=(const Act&)   = delete;
 
 public:
-    void focus(std::string_view);
-    void add(std::string_view, Scene&);
-    void link(std::string_view, std::span<std::string_view>);
+    void focus(ssv);
+    void add(ssv, Scene&);
+    void link(ssv, std::span<ssv>);
 
 public:
     void update(void)                const;
     void updates(void)               const;
-    void update(std::string_view)    const;
+    void update(ssv)    const;
 
 public:
-    Tracker<Scene>       scene(std::string_view);
-    const Tracker<Scene> scene(std::string_view) const;
+    Tracker<Scene>       scene(ssv);
+    const Tracker<Scene> scene(ssv) const;
 
 private:
     void _rebuildFocusCache(void) const;
-    std::vector<std::string> _resolveTag(std::string_view) const;
+    std::vector<std::string> _resolveTag(ssv) const;
 };
 
 } // namespace rmk

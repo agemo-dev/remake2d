@@ -34,7 +34,7 @@ void Area::draw(const Printable& main) const noexcept {
 
     // Self is clean AND (we're our own root, or we already hold a
     // stable, up-to-date slot in main from a previous frame): nothing
-    // to regenerate and nothing to re-splice into mainCache — leave it
+    // to regenerate and nothing to re-splice into mainCache ; leave it
     // exactly as it was left last time. This is the case that makes
     // the whole mechanism cheap: most children, most frames, stop here.
     // deep still has to advance past our untouched slot so whoever is
@@ -120,7 +120,7 @@ void Area::draw(const Printable& main) const noexcept {
 
     // Runs for toRoot too: main._draw_deep_ must always reflect the
     // running total so _draw_() (the pass entry point) can trim any
-    // leftover stale tail at the end — see its comment.
+    // leftover stale tail at the end . see its comment.
     _last_point_count_ = _current_point_count_;
     main._draw_deep_   = (toRoot ? 0 : deep) + _current_point_count_;
 
@@ -133,7 +133,7 @@ void Area::fill(const Printable& main) const noexcept {
     // See Area::draw for why this early exit is both safe and the
     // common case: a clean child with a stable existing slot needs no
     // work at all beyond letting deep flow past it. The reparent check
-    // (_main_fill_id_ mismatch) must gate this too — a clean object
+    // (_main_fill_id_ mismatch) must gate this too ; a clean object
     // hand fed to a *different* main still needs the full path below to
     // insert into that main's cache for the first time.
     if (!is_fill_dirty && !toRoot && _fill_id_ >= 0 && _main_fill_id_ == main._mainId()) {

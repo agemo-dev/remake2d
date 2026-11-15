@@ -2,6 +2,7 @@
 #define REMAKE2D_TILEMAP_
 
 #include <remake2d/vector.hpp>
+#include <remake2d/string.hpp>
 #include <remake2d/numeric.hpp>
 #include <remake2d/texture.hpp>
 #include <remake2d/concept.hpp>
@@ -72,7 +73,7 @@ private:
 public:
     TileMap(TileMap&&) noexcept;
     TileMap& operator=(TileMap&&) noexcept;
-    TileMap(std::string_view, TileMapData);
+    TileMap(ssv, TileMapData);
 
 public:
     TileMap(void)                          = delete;
@@ -92,7 +93,7 @@ public:
     void   move(Vec2d)       noexcept;
     void   resize(Dim2d)     noexcept;
     void   counterStart(i16) noexcept;
-    void tag(std::string_view, TileID);
+    void tag(ssv, TileID);
 
 public:
     void load(TileTemplate);
@@ -100,10 +101,10 @@ public:
 
 public:
     void applyPhysic(TileID);
-    void applyPhysic(std::string_view);
+    void applyPhysic(ssv);
 
     PhysicBody& body(TileID);
-    PhysicBody& body(std::string_view);
+    PhysicBody& body(ssv);
 
 private:
     void _buildSprites(void);

@@ -9,7 +9,7 @@ SolState::SolState(void) {
     m_table = m_state["rmk"].get_or_create<sol::table>();
 }
 
-bool SolState::isLoadedType(std::string_view name) const noexcept {
+bool SolState::isLoadedType(ssv name) const noexcept {
     return m_loaded_types.find(std::string(name)) != m_loaded_types.end();
 }
 
@@ -27,18 +27,18 @@ SolState& SolState::getInstance(void) noexcept {
     return instance;
 }
 
-void SolState::_placeInTable(std::string_view path, SolState::Type ut) noexcept {
-    usize sep = path.find("::");
+void SolState::_placeInTable(ssv path, SolState::Type ut) noexcept {
+    usize sep = path.view().find("::");
     if (sep == std::string_view::npos) return;
 
     sol::table current = m_state.globals();
     usize      start   = 0;
 
     while (true) {
-        sep = path.find("::", start);
+        sep = path.view().find("::", start);
         std::string segment = (sep == std::string_view::npos)
-            ? std::string(path.substr(start))
-            : std::string(path.substr(start, sep - start));
+            ? std::string(path.view().substr(start))
+            : std::string(path.view().substr(start, sep - start));
 
         if (sep == std::string_view::npos) {
             current[segment] = ut;
@@ -53,7 +53,7 @@ void SolState::_placeInTable(std::string_view path, SolState::Type ut) noexcept 
     m_state[std::string(path)] = sol::lua_nil;
 }
 
-Script::Script(std::string_view id) : m_file(id) {
+Script::Script(ssv id) : m_file(id) {
 
     if (!std::filesystem::exists(m_file)) {
         rmk_dynamicAssert(rmk::ScriptError, std::string(error::script::file_nonexistent) + " : " + std::string(m_file));
