@@ -117,7 +117,7 @@ Color Random::mixColor(f32 s, f32 l) noexcept {
     return color::HSLToRGB({ distH(m_gen), s, l});
 }
 
-std::string Random::choice(std::span<ssv> choices) noexcept {
+std::string Random::choice(sav<ssv> choices) noexcept {
     _ensureSeeded();
     std::vector<std::string> vec(choices.begin(), choices.end());
     if(vec.empty()) return nil;

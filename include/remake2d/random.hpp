@@ -1,6 +1,7 @@
 #ifndef REMAKE2D_RANDOM_
 #define REMAKE2D_RANDOM_
 
+#include <remake2d/span.hpp>
 #include <remake2d/color.hpp>
 #include <remake2d/vector.hpp>
 #include <remake2d/string.hpp>
@@ -43,12 +44,12 @@ public:
     std::vector<u8> dice(u8, u8) noexcept;
 
 public:
-    template<typename T> T choice(std::span<T>)               noexcept;
+    template<typename T> T choice(sav<T>)               noexcept;
     template<IsBasicType T  = i32> T rand(const T&, const T&) noexcept;
 
 public:
     Color mixColor(f32 = 1.0f, f32 = 0.5f)  noexcept;
-    std::string choice(std::span<ssv>)      noexcept;
+    std::string choice(sav<ssv>)      noexcept;
 
 public:
     static Random& getInstance(void) noexcept;

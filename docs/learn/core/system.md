@@ -28,7 +28,7 @@ struct Setup {
     bool scalingMode(ssv);          // set render scaling quality
     bool audioCategory(ssv);        // set audio category
     bool mouseRelativeMode(ssv);    // set mouse relative mode
-    bool mobileOrientation(std::span<ssv>); // set allowed orientations
+    bool mobileOrientation(sav<ssv>); // set allowed orientations
 };
 ```
 

@@ -2,6 +2,7 @@
 #define REMAKE2D_UTILITY_
 
 #include <remake2d/time.hpp>
+#include <remake2d/span.hpp>
 #include <remake2d/string.hpp>
 #include <remake2d/numeric.hpp>
 #include <remake2d/private/nil.hpp>
@@ -41,8 +42,8 @@ Dim2d meterToPixel(const Dim2d&);
 } // namespace physic
 
 namespace file {
-    void createParentPath(ssv)       noexcept;
-    std::string jump(std::span<ssv>) noexcept;
+void createParentPath(ssv) noexcept;
+std::string jump(sav<ssv>) noexcept;
 } // namespace file
 
 namespace time {

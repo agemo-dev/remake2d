@@ -160,7 +160,7 @@ void PhysicBody::move(const Vec2d& pos) noexcept {
 }
 
 void PhysicBody::rotate(f32 angle) noexcept {
-    transform({0}, angle, {1})
+    transform({0}, angle, {1});
 }
 
 void PhysicBody::transform(const Vec2d& delta, f32 angle, const Fact2d& scaling) noexcept {
@@ -463,7 +463,7 @@ void PhysicBody::_sync(void) {
 
     Vec2d new_center = physic::meterToPixel(Vec2d{pos.x, pos.y});
 
-    transform(new_center - center(), delta_angle, {1})
+    transform(new_center - center(), delta_angle, {1});
 
     m_current_angle  = angle;
     m_needs_sync     = false;

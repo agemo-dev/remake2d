@@ -1,6 +1,7 @@
 #ifndef REMAKE2D_SCENE_
 #define REMAKE2D_SCENE_
 
+#include <remake2d/span.hpp>
 #include <remake2d/actor.hpp>
 #include <remake2d/string.hpp>
 #include <remake2d/numeric.hpp>
@@ -72,7 +73,7 @@ public:
 public:
     void focus(ssv);
     void add(ssv, Scene&);
-    void link(ssv, std::span<ssv>);
+    void link(ssv, sav<ssv>);
 
 public:
     void update(void)                const;

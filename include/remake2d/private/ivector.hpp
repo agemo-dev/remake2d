@@ -4,6 +4,7 @@
 #include <remake2d/numeric.hpp>
 
 #include <vector>
+#include <iterator>
 #include <initializer_list>
 
 namespace rmk {
@@ -29,7 +30,7 @@ public:
         T* m_ptr{nullptr};
 
     public:
-        using iterator_category = std::random_access_iterator_tag;
+        using iterator_category = std::contiguous_iterator_tag;
         using value_type        = T;
         using difference_type   = std::ptrdiff_t;
         using pointer           = T*;
@@ -67,7 +68,7 @@ public:
         const_pointer m_ptr{nullptr};
 
     public:
-        using iterator_category = std::random_access_iterator_tag;
+        using iterator_category = std::contiguous_iterator_tag;
         using value_type        = T;
         using difference_type   = std::ptrdiff_t;
         using pointer           = const T*;
@@ -110,14 +111,15 @@ public:
     IVector(std::vector<T>&&);
     IVector(const std::vector<T>&);
     IVector(std::initializer_list<T>);
+    template <typename InputIt> IVector(InputIt, InputIt);
 
 public:
-    IVector& operator=(std::initializer_list<T>);
-    IVector& operator=(const std::vector<T>&);
     IVector& operator=(std::vector<T>&&);
+    IVector& operator=(const std::vector<T>&);
+    IVector& operator=(std::initializer_list<T>);
 
 public:
-    template <typename InputIt> void assign(InputIt first, InputIt last);
+    template <typename InputIt> void assign(InputIt, InputIt);
     void reserve(size_type)        noexcept;
     bool push_back(const T&)       noexcept;
     bool push_back(T&&)            noexcept;

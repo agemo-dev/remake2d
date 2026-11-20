@@ -35,6 +35,7 @@ endif()
 option(USE_NATIVE_OPT      "Enable -march=native optimizations" OFF)
 option(BUILD_SHARED_LIBS   "Build shared libraries"              ON)
 option(BUILD_REMAKE_SCRIPT "Build add-on remakeScript"           ON)
+option(BUILD_REMAKE_CLI    "Build add-on remakeCLI"              ON)
 
 if(USE_NATIVE_OPT)
     set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -march=native")
@@ -305,6 +306,10 @@ endif()
 
 if(BUILD_REMAKE_SCRIPT)
     add_subdirectory(addon/remake2d/remakeScript)
+endif()
+
+if(BUILD_REMAKE_CLI)
+    add_subdirectory(addon/remake2d/remakeCLI)
 endif()
 
 include(GNUInstallDirs)

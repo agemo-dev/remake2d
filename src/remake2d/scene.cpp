@@ -98,7 +98,7 @@ void Act::add(ssv tag, Scene& scene) {
     m_scenes.emplace(key, scene.tracker());
 }
     
-void Act::link(ssv tag, std::span<ssv> scenes) {
+void Act::link(ssv tag, sav<ssv> scenes) {
     std::string key(tag);
     std::vector<std::string> list;
     for (auto& scene_tag : scenes) {

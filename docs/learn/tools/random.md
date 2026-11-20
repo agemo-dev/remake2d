@@ -27,10 +27,10 @@ bool chance(f32) noexcept;                     // true with given probability (0
 std::vector<u8> dice(u8 n, u8 faces) noexcept; // roll n dice with given face count
 
 template<IsBasicType T = i32> T rand(const T&, const T&) noexcept; // random value in range
-template<typename T> T choice(const std::span<T>&) noexcept;       // random element from span
+template<typename T> T choice(const sav<T>&) noexcept;       // random element from span
 
 Color mixColor(f32 saturation = 1.0f, f32 lightness = 0.5f) noexcept; // random vivid color (HSL)
-std::string choice(const std::span<ssv>&) noexcept;      // random string from span
+std::string choice(const sav<ssv>&) noexcept;      // random string from span
 ```
 
 !!! info

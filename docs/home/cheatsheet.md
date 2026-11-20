@@ -539,7 +539,7 @@ struct Setup {
     bool scalingMode(ssv);          // set render scaling quality
     bool audioCategory(ssv);        // set audio category
     bool mouseRelativeMode(ssv);    // set mouse relative mode
-    bool mobileOrientation(std::span<ssv>); // set allowed orientations
+    bool mobileOrientation(sav<ssv>); // set allowed orientations
 };
 
 struct Toggle {
@@ -930,8 +930,8 @@ Data(ssv);
 Data(std::vector<Data>);
 Data(std::map<std::string, Data>);
 
-static Data list(std::span<Data>);                              // create list
-static Data map(std::span<std::pair<const std::string, Data>>); // create map
+static Data list(sav<Data>);                              // create list
+static Data map(sav<std::pair<const std::string, Data>>); // create map
 
 const Data& operator[](usize idx) const;                // access list element by index
 const Data& operator[](ssv key) const;     // access map field by key
@@ -1008,7 +1008,7 @@ void setActorActive(Actor&, bool);        // enable/disable a specific actor
 
 // Act
 void add(ssv name, Scene&);                     // register a scene
-void link(ssv name, std::span<ssv> scenes);     // group scenes under a tag
+void link(ssv name, sav<ssv> scenes);     // group scenes under a tag
 void focus(ssv);                                // activate a scene or link
 void update(ssv) const;                         // update a specific scene or link
 void update(void) const;                        // update focused scene(s)
@@ -1094,8 +1094,8 @@ template<> Color  rand<Color>(const Color& min, const Color& max) noexcept;     
 
 Color mixColor(f32 saturation = 1.0f, f32 lightness = 0.5f) noexcept;   // random vivid color (HSL)
 
-template<typename T> T choice(const std::span<T>&) noexcept;            // random element from span
-std::string choice(const std::span<ssv>&) noexcept;        // random string from span
+template<typename T> T choice(const sav<T>&) noexcept;            // random element from span
+std::string choice(const sav<ssv>&) noexcept;        // random string from span
 
 std::vector<u8> dice(u8 n, u8 faces) noexcept;  // roll n dice with given face count
 bool chance(f32 probability) noexcept;          // true with given probability (0.0–1.0)
@@ -1149,7 +1149,7 @@ namespace angle {
 
 // File utilities
 namespace file {
-    std::string jump(std::span<ssv> paths) noexcept; // return first existing file path
+    std::string jump(sav<ssv> paths) noexcept; // return first existing file path
 }
 
 // Time literals

@@ -35,6 +35,12 @@ IVector<T, C>::IVector(const std::vector<T>& other) {
 }
 
 template <typename T, usize C>
+template <typename InputIt>
+IVector<T, C>::IVector(InputIt first, InputIt last) {
+    assign(first, last);
+}
+
+template <typename T, usize C>
 IVector<T, C>::IVector(std::vector<T>&& other) {
     assign(std::make_move_iterator(other.begin()), std::make_move_iterator(other.end()));
 }
@@ -95,7 +101,7 @@ bool IVector<T, C>::push(const T& value) noexcept {
 template <typename T, usize Capacity>
 bool IVector<T, Capacity>::pushAndSort(const T& value) noexcept {
     if (m_size >= Capacity) return false;
-    
+
     pointer ptr = data();
     usize low = 0;
     usize high = m_size;

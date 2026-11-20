@@ -20,13 +20,13 @@
     ---
 
     Native Lua integration via **sol2** with hot-reload,
-    allowing you to modify your game's behavior without recompiling.
+    allowing you to modify your game's behavior **without recompiling**.
 
 - :material-vector-square:  Built-in Physics
 
     ---
 
-    Powered by **Box2D v3**  — static bodies, dynamic bodies,
+    Powered by **Box2D v3** — static and dynamic bodies,
     collisions, and ready-to-use physics signals.
 
 - :material-content-save:  JSON Save System
@@ -34,7 +34,7 @@
     ---
 
     Simple save system with `rmk::DataFile` .
-    implement `sdata()` and `ldata()` for save **your own types**.
+    implement `rmk::Savable` trait for save **your own types**.
 
 </div>
 
@@ -52,7 +52,7 @@ int main (void) {
     circle.color(rmk::color::cyan);
 
     rmk::loop.execute(win, [&]() {
-        win.draw(circle);
+        win.fill(circle);
     });
     rmk::loop.update();
 }

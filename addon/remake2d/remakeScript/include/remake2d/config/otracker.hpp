@@ -17,8 +17,8 @@ template<IsTrackable T> bool operator==(const T& a, const T& b) {
 } // namespace skip
 
 namespace sol {
-    template <>
-    struct is_container<rmk::SmartStringView> : std::false_type {};
+template <> struct is_container<rmk::SmartStringView> : std::false_type {};
+template <typename T> struct is_container<rmk::SmartArrayView<T>> : std::false_type {};
 } // namespace sol
 
 #endif

@@ -1,6 +1,7 @@
 #include <remake2d/script.hpp>
 
 #include <iostream>
+#include <sstream>
 
 namespace rmk {
 
@@ -11,6 +12,12 @@ SolState::SolState(void) {
 
 bool SolState::isLoadedType(ssv name) const noexcept {
     return m_loaded_types.find(std::string(name)) != m_loaded_types.end();
+}
+
+std::string SolState::version(void) const noexcept {
+    std::ostringstream oss;
+    oss << REMAKE2D_SCRIPT_VERSION_MAJOR << "." << REMAKE2D_SCRIPT_VERSION_MINOR << "." << REMAKE2D_SCRIPT_VERSION_PATCH;
+    return oss.str();
 }
 
 std::string SolState::loadedTypes(void) const noexcept {

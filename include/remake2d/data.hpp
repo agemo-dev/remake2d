@@ -2,6 +2,7 @@
 #define REMAKE2D_DATA_
 
 #include <remake2d/area.hpp>
+#include <remake2d/span.hpp>
 #include <remake2d/error.hpp>
 #include <remake2d/color.hpp>
 #include <remake2d/vector.hpp>
@@ -28,6 +29,8 @@ namespace rmk {
 inline static constexpr const char *DATA_DEFAULT_ROOT = "data/remake2d/";
 
 struct Data {
+
+public:
     using Value = std::variant<
         Nil,
         byte,
@@ -46,8 +49,10 @@ struct Data {
         std::map<std::string, Data>
     >;
 
+public:
     Value value;
 
+public:
     Data(void)                  : value(0) {}
     Data(Nil v)                 : value(v) {}
     Data(byte v)                : value(v) {}
@@ -64,18 +69,18 @@ struct Data {
     Data(int v)                 : value((imax)v) {}
     Data(unsigned int v)        : value((imax)v) {}
     Data(std::vector<Data> v)   : value(std::move(v))         {}
-    Data(ssv v)    : value(std::string(v))       {}
+    Data(ssv v)                 : value(std::string(v))       {}
     Data(std::map<std::string, Data> v) : value(std::move(v)) {}
 
-    Data(std::span<std::pair<const std::string, Data>> list)
+    Data(sav<std::pair<std::string, Data>> list)
         : value(std::map<std::string, Data>(list.begin(), list.end())) {}
 
 public:
-    static Data map(std::span<std::pair<const std::string, Data>> list) {
+    static Data map(sav<std::pair<std::string, Data>> list) {
         return Data(list);
     }
 
-    static Data list(std::span<Data> items) {
+    static Data list(sav<Data> items) {
         return Data(std::vector<Data>(items.begin(), items.end()));
     }
 
@@ -83,7 +88,7 @@ public:
     const Data& operator[](ssv key) const {
         const auto& m = std::get<std::map<std::string, Data>>(value);
         auto it = m.find(std::string(key));
-        if (it == m.end()) throw DataError(error::data::invalid_field);
+        rmk_dynamicAssertIf(it == m.end(), DataError, error::data::invalid_field);
         return it->second;
     }
 
@@ -93,7 +98,7 @@ public:
 
     const Data& operator[](usize idx) const {
         const auto& v = std::get<std::vector<Data>>(value);
-        if (idx >= v.size()) throw DataError(error::data::invalid_field);
+        rmk_dynamicAssertIf(idx >= v.size(), DataError, error::data::invalid_field);
         return v[idx];
     }
 
@@ -105,9 +110,8 @@ public:
     }
 
     template<typename T>
-    operator T() const {
-        if (!std::holds_alternative<T>(value))
-            throw DataError(error::data::invalid_type);
+    operator T () const {
+        rmk_dynamicAssertIf(!std::holds_alternative<T>(value), DataError, error::data::invalid_type);
         return std::get<T>(value);
     }
 
@@ -119,8 +123,8 @@ public:
 class Savable {
 
 public:
-    virtual Data        sdata(void) const  = 0;
-    virtual void        ldata(const Data&) = 0;
+    virtual Data    sdata(void) const  = 0;
+    virtual void    ldata(const Data&) = 0;
 
 public:
     rmk_heritableBaseClass(Savable);
@@ -160,6 +164,7 @@ private:
 
 
 class SaveManager {
+
 private:
     bool               m_initialized{false};
     std::string        m_root{DATA_DEFAULT_ROOT};
@@ -170,10 +175,10 @@ private:
     SaveManager& operator=(const SaveManager&) = delete;
 
 public:
-    std::string root(void)           const noexcept;
-    bool isInitialized(void)         const noexcept;
-    void root(ssv)            noexcept;
-    static SaveManager& getInstance(void)  noexcept;
+    std::string root(void)          const noexcept;
+    bool isInitialized(void)        const noexcept;
+    void root(ssv)                        noexcept;
+    static SaveManager& getInstance(void) noexcept;
 
 private:
     void _init(void);

@@ -97,7 +97,7 @@ Where a `Scene` handles one single state, `Act` handles the transition between s
 
 ```cpp
 void add(ssv tag, Scene&);                                // register a scene
-void link(ssv tag, std::span<ssv> scenes);   // group scenes under a tag
+void link(ssv tag, sav<ssv> scenes);   // group scenes under a tag
 void focus(ssv tag);                                      // activate a scene or link
 void update(void) const;                                               // update focused scene(s)
 void updates(void) const;                                              // update all scenes

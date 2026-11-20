@@ -5,8 +5,10 @@
 
 namespace rmk {
 
-Geometry::Geometry(const Vec2d& center, const Dim2d& size) : m_center(center) {
-    resize(size);
+Geometry::Geometry(const Vec2d& center, const Dim2d& size) : m_center(center), m_size(1) {
+    Fact2d tmp = Fact2d(size.w , size.h).absolute().epsilon();
+    m_size.w = tmp.x;
+    m_size.h = tmp.y;
 }
 
 void Geometry::fill(const Printable& main) const noexcept {

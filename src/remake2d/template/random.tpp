@@ -23,7 +23,7 @@ template<IsBasicType T> T Random::rand(const T& min, const T& max) noexcept {
 
 
 template<typename T>
-T Random::choice(std::span<T> choices) noexcept {
+T Random::choice(sav<T> choices) noexcept {
     _ensureSeeded();
     std::vector<T> vec(choices.begin(), choices.end());
     if(vec.empty()) return nil;

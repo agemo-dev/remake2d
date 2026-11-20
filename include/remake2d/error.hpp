@@ -9,6 +9,7 @@
 
 #define rmk_dynamicAssert(type, msg) \
     do {\
+        static_assert(rmk::IsError<type>,  "your type must be inherit from 'std::exception' to be used by macro error"); \
         type err(msg); \
         err.info = std::source_location::current(); \
         std::cerr   << "\033[31m[!] error generate : "\
@@ -20,6 +21,16 @@
         std::exit(1); \
     } while(0)
 
+#define rmk_dynamicAssertIf(cond, type, msg) \
+    if (cond) [[unlikely]] {\
+        rmk_dynamicAssert(type, msg); \
+    }
+
+#define rmk_defineErrorType(type, from) \
+static_assert(rmk::IsError<from>, "your type must be inherit from 'std::exception' to be used by macro error"); \
+class type : public from { \
+    using from::from; \
+};
 
 namespace rmk {
 
@@ -133,7 +144,7 @@ inline static constexpr const char *texture_unlinked   = "texture is not linked 
 
 namespace scene {
 inline static constexpr const char *any_focus               = "any focus scene or link found — please choose a focus scene or link with Act::focus(ssv)";
-inline static constexpr const char *scene_nonexistent           = "scene don\'t exist";
+inline static constexpr const char *scene_nonexistent       = "scene don\'t exist";
 inline static constexpr const char *multiple_scene_declared = "cannot initialize multiple scene with same name";
 inline static constexpr const char *layer_is_overlimits     = "cannot place function in a invalid layer, please respect a layers range (-50, 249) or range of layers function if used (0, 49)";
 }//namespace scene
@@ -187,15 +198,15 @@ inline static constexpr const char *unexpected_tile_template    = "size of tile 
 namespace signal {
 inline static constexpr const char *slot_nonexistent     = "Slot not found in connected slots";
 inline static constexpr const char *function_nonexistent = "Function not found in connected funcs";
-inline static constexpr const char *invalid_slot     = "Invalid slot passed to connectOnce";
+inline static constexpr const char *invalid_slot         = "Invalid slot passed to connectOnce";
 } //namespace signal
 
 namespace data {
-inline static constexpr const char *file_not_found       = "DataFile not found — please call DataFile::write() before DataFile::read()";
+inline static constexpr const char *file_not_found       = "DataFile not found — please call DataFile::write() before DataFile::read() or check real path of file";
 inline static constexpr const char *invalid_field        = "field does not exist in DataFile";
 inline static constexpr const char *invalid_type         = "field type mismatch in DataFile";
 inline static constexpr const char *root_not_init        = "SaveManager not initialized — call data._init() first";
-inline static constexpr const char *type_unsavable       = "type must implement rmk::ISavable (sdata/ldata)";
+inline static constexpr const char *type_unsavable       = "type must implement rmk::Savable trait";
 inline static constexpr const char *directory_no_create  = "directory no create";
 } //namespace data
 

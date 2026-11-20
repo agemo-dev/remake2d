@@ -1,4 +1,3 @@
-#include <atomic>
 #include <remake2d/system.hpp>
 #include <remake2d/utility.hpp>
 #include <remake2d/error.hpp>
@@ -7,6 +6,7 @@
 
 #include <cmath>
 #include <mutex>
+#include <atomic>
 #include <chrono>
 #include <time.h>
 #include <sstream>
@@ -69,7 +69,7 @@ bool System::Setup::mouseRelativeMode(ssv mode) {
     #endif
 }
 
-bool System::Setup::mobileOrientation(std::span<ssv> orients) {
+bool System::Setup::mobileOrientation(sav<ssv> orients) {
     #ifdef SDL_HINT_ORIENTATION
     if(system.m_is_init.load(std::memory_order_relaxed)) rmk_dynamicAssert(rmk::SystemError, error::system::bad_call);
     std::string flags;

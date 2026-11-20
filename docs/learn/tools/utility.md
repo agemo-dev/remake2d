@@ -125,7 +125,7 @@ fallback locations:
 ```cpp
 namespace file {
 void createParentPath(ssv)             noexcept;
-std::string jump(std::span<ssv> paths) noexcept;
+std::string jump(sav<ssv> paths) noexcept;
 }
 ```
 

@@ -2,6 +2,7 @@
 #define REMAKE2D_SYSTEM_
 
 #include <mutex>
+#include <remake2d/span.hpp>
 #include <remake2d/clock.hpp>
 #include <remake2d/vector.hpp>
 #include <remake2d/string.hpp>
@@ -59,7 +60,7 @@ public:
         bool scalingMode(ssv);
         bool audioCategory(ssv);
         bool mouseRelativeMode(ssv);
-        bool mobileOrientation(std::span<ssv>);
+        bool mobileOrientation(sav<ssv>);
     };
 
     struct Toggle {

@@ -13,9 +13,9 @@
 namespace rmk {
 
 std::string currentVersion(void) noexcept {
-	std::ostringstream oss;
-	oss << (int) version::major << "." << (int) version::minor << "." << (int) version::patch;
-	return oss.str();
+    std::ostringstream oss;
+    oss << (int) version::major << "." << (int) version::minor << "." << (int) version::patch;
+    return oss.str();
 }
 
 namespace color {
@@ -119,23 +119,22 @@ fmax radToDeg(fmax radians) noexcept {
 }
 
 namespace literal {
-fmax operator""_deg(fmax d) noexcept { 
-	return degToRad(d);
+fmax operator""_deg(fmax d) noexcept {
+    return degToRad(d);
 }
-	
+
 fmax operator""_rad(fmax r) noexcept {
-	return radToDeg(r);
+    return radToDeg(r);
 }
 
 } //namespace literal
 } //namespace angle
 
 namespace file {
-std::string jump(std::span<ssv> files) noexcept {
+std::string jump(sav<ssv> files) noexcept {
     for (const auto& file : files) {
-        std::string f = std::string(file);
-        if (std::filesystem::is_regular_file(f)) {
-            return f;
+        if (std::filesystem::is_regular_file(file.view())) {
+            return file.string();
         }
     }
     return nil;

@@ -15,8 +15,8 @@ features inspired by other game engines, such as signals and tilemaps,
 while developing its own paradigms, including a declarative event
 system, Lua hot-reloading, and a chronometer system.
 
-The first version of **RE:MAKE 2D** was developed between **january 1st 2026**
-and **august 1st 2026**, the latter date also marking its public release. The
+The first version of **RE:MAKE 2D** was developed between **January 1st 2026**
+and **August 1st 2026**, the latter date also marking its public release. The
 entire development was carried out by a single person; as such, the
 engine may present certain functional gaps or bugs. Any feedback or
 remarks are warmly welcome at this [email address](mailto:my.agemo.dev@gmail.com).

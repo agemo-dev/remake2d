@@ -11,6 +11,10 @@
 #include <string>
 #include <filesystem>
 
+#define REMAKE2D_SCRIPT_VERSION_MAJOR 0
+#define REMAKE2D_SCRIPT_VERSION_MINOR 3
+#define REMAKE2D_SCRIPT_VERSION_PATCH 0
+
 namespace sol {
     template <typename T>
     struct unique_usertype_traits<rmk::UnsafeTracker<T>> {
@@ -39,7 +43,7 @@ template<typename... Bases> inline constexpr auto base = [] {
 }();
 
 template <typename... Args> inline auto overload(Args&&... args) {
-	return sol::overload(std::forward<Args>(args)...);
+    return sol::overload(std::forward<Args>(args)...);
 }
 
 } // namespace type
@@ -65,8 +69,8 @@ private:
     void _placeInTable(ssv path, SolState::Type ut) noexcept;
 
 public:
-	template<typename T, typename... Ctors, typename B = const std::tuple<>, typename... Fields>
-	void registerType(ssv, std::function<void(SolState::Type&)> = nullptr, B = rmk::type::base<>, Fields...);
+    template<typename T, typename... Ctors, typename B = const std::tuple<>, typename... Fields>
+    void registerType(ssv, std::function<void(SolState::Type&)> = nullptr, B = rmk::type::base<>, Fields...);
     template<typename T> void loadVar(ssv id, T&) noexcept;
 
 private:
@@ -74,13 +78,14 @@ private:
     template<typename T> void _generateSpecialType(Type&) noexcept;
 
 private:
-	template<typename T, typename... Ctors, typename B = const std::tuple<>, typename... Fields>
-	void _registerEngineType(ssv, std::function<void(SolState::Type&)> = nullptr, B = rmk::type::base<>, Fields...);
+    template<typename T, typename... Ctors, typename B = const std::tuple<>, typename... Fields>
+    void _registerEngineType(ssv, std::function<void(SolState::Type&)> = nullptr, B = rmk::type::base<>, Fields...);
 
 
 public:
-    std::string loadedTypes(void) 		const noexcept;
-    bool isLoadedType(ssv) const noexcept;
+    std::string version(void)     const noexcept;
+    std::string loadedTypes(void) const noexcept;
+    bool isLoadedType(ssv)        const noexcept;
 
 public:
     static SolState& getInstance(void) noexcept;
@@ -88,13 +93,13 @@ public:
 private:
     friend class Script;
     friend class System;
-    friend void config::solstat::initLua(void) 				   noexcept;
-    friend void config::solstat::initLuaType(void) 			   noexcept;
-    friend void config::solstat::initLuaTrait(void) 		   noexcept;
-    friend void config::solstat::initLuaClass(void)			   noexcept;
-    friend void config::solstat::initLuaEntity(void) 		   noexcept;
-    friend void config::solstat::initLuaSignal(void) 		   noexcept;
-    friend void config::solstat::initLuaTracker(void) 		   noexcept;
+    friend void config::solstat::initLua(void)                 noexcept;
+    friend void config::solstat::initLuaType(void)             noexcept;
+    friend void config::solstat::initLuaTrait(void)            noexcept;
+    friend void config::solstat::initLuaClass(void)            noexcept;
+    friend void config::solstat::initLuaEntity(void)           noexcept;
+    friend void config::solstat::initLuaSignal(void)           noexcept;
+    friend void config::solstat::initLuaTracker(void)          noexcept;
     friend void config::solstat::initLuaEvent(sol::table&)     noexcept;
     friend void config::solstat::initLuaGlobal(sol::table&)    noexcept;
     friend void config::solstat::initLuaUtility(sol::table&)   noexcept;

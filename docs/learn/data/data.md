@@ -20,8 +20,8 @@ const Data& operator[](ssv key) const;
 const Data& operator[](usize idx) const;
 template<typename T> T get(ssv key) const;
 template<typename T> operator T(void) const;
-static Data map(std::span<std::pair<const std::string, Data>>);
-static Data list(std::span<Data>);
+static Data map(sav<std::pair<const std::string, Data>>);
+static Data list(sav<Data>);
 ```
 
 ---

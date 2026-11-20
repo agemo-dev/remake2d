@@ -82,7 +82,8 @@ void initLuaSingleton(sol::table& rmk) noexcept {
     rmk["data"] = &data;
 
     script._registerEngineType<SolState>("SolState", [](SolState::Type& ut) {
-        ut["loadedTypes"]      = &SolState::loadedTypes;
+        ut["version"]      = &SolState::version;
+        ut["loadedTypes"]  = &SolState::loadedTypes;
     });
     rmk["script"] = &script;
 

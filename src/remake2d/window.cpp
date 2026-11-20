@@ -87,16 +87,16 @@ Window::Window(ssv name, Vec2d pos, Dim2d size)
     xwindow._init();
 
     switch((i32)pos.x) {
-        case -1: pos = { SDL_WINDOWPOS_CENTERED };  break;
+        case -1: pos = { SDL_WINDOWPOS_CENTERED  }; break;
         case -2: pos = { SDL_WINDOWPOS_UNDEFINED }; break;
         default: break;
     }
 
     m_window = SDL_CreateWindow(std::string(name).c_str(), pos.x, pos.y, size.w, size.h, SDL_WINDOW_SHOWN);
-    if (!m_window) rmk_dynamicAssert(rmk::WindowError, (std::string(error::window::window_no_create) + " : " + SDL_GetError()));
+    rmk_dynamicAssertIf(!m_window, rmk::WindowError, (std::string(error::window::window_no_create) + " : " + SDL_GetError()));
 
     m_renderer = SDL_CreateRenderer(m_window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC | SDL_RENDERER_TARGETTEXTURE);
-    if (!m_renderer) rmk_dynamicAssert(rmk::WindowError, (std::string(error::window::renderer_no_create) + " : " + SDL_GetError()));
+    rmk_dynamicAssertIf(!m_renderer, rmk::WindowError, (std::string(error::window::renderer_no_create) + " : " + SDL_GetError()));
 
     SDL_GetWindowPosition(m_window, &x, &y);
     m_pos = { (f32)x, (f32)y };
@@ -213,7 +213,7 @@ void Window::rename(ssv title) noexcept {
 
 void Window::icon(ssv path) {
     SDL_Surface* surface = IMG_Load(std::string(path).c_str());
-    if(!surface) rmk_dynamicAssert(rmk::TextureError, (std::string(error::texture::texture_no_load) + " : " + IMG_GetError()));
+    rmk_dynamicAssertIf(!surface, rmk::TextureError, (std::string(error::texture::texture_no_load) + " : " + IMG_GetError()));
     SDL_SetWindowIcon(m_window, surface);
     SDL_FreeSurface(surface);
 }
@@ -298,9 +298,7 @@ usize Window::_normalise(i16 layer) noexcept {
 
 void Window::_testLayer(i16 layer, UsedLayers& used, ActiveLayers& active) {
 
-    if (layer < (i16)layer::min || layer > (i16)layer::max) {
-        rmk_dynamicAssert(rmk::SceneError, error::scene::layer_is_overlimits);
-    }
+    rmk_dynamicAssertIf((layer < (i16)layer::min || layer > (i16)layer::max), rmk::SceneError, error::scene::layer_is_overlimits);
 
     if (used.test(_normalise(layer))) return;
 
@@ -410,21 +408,28 @@ void Window::_flushLayer(SDL_Renderer* renderer, i16 layer, DrawLayers& drawLaye
     }
 
     if (!fl.empty()) {
-        static_assert(sizeof(Vertex) == sizeof(SDL_Vertex), "Vertex/SDL_Vertex layout mismatch");
-        static_assert(offsetof(Vertex, x)     == offsetof(SDL_Vertex, position),
-            "Vertex/SDL_Vertex layout mismatch");
-        static_assert(offsetof(Vertex, color) == offsetof(SDL_Vertex, color),
-            "Vertex/SDL_Vertex layout mismatch");
-        static_assert(offsetof(Vertex, u)     == offsetof(SDL_Vertex, tex_coord),
-            "Vertex/SDL_Vertex layout mismatch");
 
         mergeBuffer.clear();
         SDL_Texture* currentTex = fl.front().texture;
 
         auto flushMerged = [&](void) {
             if (mergeBuffer.empty()) return;
-            const SDL_Vertex* sdlVerts = reinterpret_cast<const SDL_Vertex*>(mergeBuffer.data());
-            SDL_RenderGeometry(renderer, currentTex, sdlVerts, (int)mergeBuffer.size(), nullptr, 0);
+
+            if constexpr (sizeof(Vertex) == sizeof(SDL_Vertex)
+                       && offsetof(Vertex, x)     == offsetof(SDL_Vertex, position)
+                       && offsetof(Vertex, color) == offsetof(SDL_Vertex, color)
+                       && offsetof(Vertex, u)     == offsetof(SDL_Vertex, tex_coord)) {
+                const SDL_Vertex* sdlVerts = reinterpret_cast<const SDL_Vertex*>(mergeBuffer.data());
+                SDL_RenderGeometry(renderer, currentTex, sdlVerts, (int)mergeBuffer.size(), nullptr, 0);
+            } else {
+                std::vector<SDL_Vertex> tmpVerts;
+                tmpVerts.reserve(mergeBuffer.size());
+                for (const auto& v : mergeBuffer) {
+                    tmpVerts.push_back(SDL_Vertex{ { v.x, v.y }, SDL_Color{ v.color.r, v.color.g, v.color.b, v.color.a }, SDL_FPoint{ v.u, v.v } });
+                }
+                SDL_RenderGeometry(renderer, currentTex, tmpVerts.data(), (int)tmpVerts.size(), nullptr, 0);
+            }
+
             mergeBuffer.clear();
         };
 

@@ -24,7 +24,7 @@ class Geometry : public Followable, public Printable {
 
 protected:
     Vec2d       m_center{0.0f};
-    Dim2d       m_size{0.0f};
+    Dim2d       m_size{1.0f};
     bool        m_is_changed{false};
 
 public:
