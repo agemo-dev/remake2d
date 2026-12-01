@@ -1,4 +1,3 @@
-#include <atomic>
 #include <remake2d/time.hpp>
 #include <remake2d/error.hpp>
 #include <remake2d/system.hpp>
@@ -7,6 +6,7 @@
 
 #include <map>
 #include <mutex>
+#include <atomic>
 #include <time.h>
 #include <string>
 #include <stdio.h>
@@ -19,25 +19,8 @@ namespace rmk {
 constexpr usize RESERVED_TIMER = 4;
 
 Task _timerCounter(void) noexcept {
-    std::mutex mut;
-
     while (timer.m_running.load(std::memory_order_relaxed)) {
-        dlink.on_count.store(true, std::memory_order_release);
-        for (auto& t : timer.m_timers) {
-
-            if (!t->m_active.load(std::memory_order_acquire) || t->m_elapsed.load(std::memory_order_relaxed)) continue;
-            t->m_current_time.fetch_add(delta.tick(), std::memory_order_relaxed);
-
-            if (t->m_current_time.load(std::memory_order_relaxed) >= t->m_limit.load(std::memory_order_relaxed)) {
-                t->m_elapsed.store(true, std::memory_order_release);
-                t->m_active.store(false, std::memory_order_relaxed);
-
-                if(t->m_repeat.load(std::memory_order_relaxed)) t->start();
-                std::lock_guard<std::mutex> lock(mut);
-                t->_evaluate();
-            }
-        }
-        dlink.on_count.store(false, std::memory_order_release);
+        for (auto& t : timer.m_timers) t->_evaluate();
         rmk_pause();
     }
 }
@@ -124,6 +107,10 @@ fmax DeltaTime::tick(void) const noexcept {
     return m_frame_time.load(std::memory_order_relaxed);
 }
 
+fmax DeltaTime::clock(void) const noexcept {
+    return m_self_clock.load(std::memory_order_relaxed);
+}
+
 fmax DeltaTime::FPS(void) const noexcept {
     fmax t = m_frame_time.load(std::memory_order_relaxed);
     if(!t) return 0.0;
@@ -141,19 +128,17 @@ void DeltaTime::maxFPS(fmax limit) noexcept {
 void DeltaTime::update(void) {
     signalManager.dispatch();
 
-    std::unique_lock<std::shared_mutex> lock(dlink.mtx);
-    if (dlink.on_count.load(std::memory_order_acquire)) dlink.cv.wait(lock, []() {
-        return dlink.count_ended.load(std::memory_order_acquire);
-    });
-
     m_end_point = std::chrono::steady_clock::now();
-    auto wtimer = count<time::Microsecond>();
-    m_frame_time.store(wtimer / 1'000'000.0L, std::memory_order_relaxed);
+
+    fmax seconds = count<time::Second>();
+    m_frame_time.store(seconds, std::memory_order_relaxed);
+    m_self_clock.fetch_add(seconds, std::memory_order_relaxed);
+
     m_start_point = std::chrono::steady_clock::now();
 
     if (m_max_fps > 0) {
         std::this_thread::sleep_until(
-            m_start_point + time::Millisecond(umax((1.0 / m_max_fps) * 1'000.0))
+            m_start_point + time::Nanosecond((1.0L / m_max_fps) * 1'000'000'000.0L)
         );
     }
 
@@ -188,7 +173,9 @@ Timer::Timer(Timer&& other) noexcept
     , m_limit(other.m_limit.load(std::memory_order_relaxed))
     , m_active(other.m_active.load(std::memory_order_relaxed))
     , m_elapsed(other.m_elapsed.load(std::memory_order_relaxed))
-    , m_current_time(other.m_current_time.load(std::memory_order_relaxed))
+    , m_start_point(other.m_start_point.load(std::memory_order_relaxed))
+    , m_pause_point(other.m_pause_point.load(std::memory_order_relaxed))
+    , m_pause_time(other.m_pause_time.load(std::memory_order_relaxed))
     , onTimeout(other.onTimeout)
 {
     timer._registerTimer(this);
@@ -199,7 +186,9 @@ Timer::Timer(const Timer& other)
     , m_limit(other.m_limit.load(std::memory_order_relaxed))
     , m_active(other.m_active.load(std::memory_order_relaxed))
     , m_elapsed(other.m_elapsed.load(std::memory_order_relaxed))
-    , m_current_time(other.m_current_time.load(std::memory_order_relaxed))
+    , m_start_point(other.m_start_point.load(std::memory_order_relaxed))
+    , m_pause_point(other.m_pause_point.load(std::memory_order_relaxed))
+    , m_pause_time(other.m_pause_time.load(std::memory_order_relaxed))
     , onTimeout(other.onTimeout)
 {
     timer._registerTimer(this);
@@ -211,9 +200,12 @@ Timer& Timer::operator=(Timer&& other) noexcept {
         m_limit.store(other.m_limit.load(std::memory_order_relaxed), std::memory_order_relaxed);
         m_active.store(other.m_active.load(std::memory_order_relaxed), std::memory_order_relaxed);
         m_elapsed.store(other.m_elapsed.load(std::memory_order_relaxed), std::memory_order_relaxed);
-        m_current_time.store(other.m_current_time.load(std::memory_order_relaxed), std::memory_order_relaxed);
+        m_start_point.store(other.m_start_point.load(std::memory_order_relaxed), std::memory_order_relaxed);
+        m_pause_point.store(other.m_pause_point.load(std::memory_order_relaxed), std::memory_order_relaxed);
+        m_pause_time.store(other.m_pause_time.load(std::memory_order_relaxed), std::memory_order_relaxed);
+        onTimeout = other.onTimeout;
+        timer._registerTimer(this);
     }
-    timer._registerTimer(this);
     return *this;
 }
 
@@ -222,9 +214,12 @@ Timer& Timer::operator=(const Timer& other) {
         m_limit.store(other.m_limit.load(std::memory_order_relaxed), std::memory_order_relaxed);
         m_active.store(other.m_active.load(std::memory_order_relaxed), std::memory_order_relaxed);
         m_elapsed.store(other.m_elapsed.load(std::memory_order_relaxed), std::memory_order_relaxed);
-        m_current_time.store(other.m_current_time.load(std::memory_order_relaxed), std::memory_order_relaxed);
+        m_start_point.store(other.m_start_point.load(std::memory_order_relaxed), std::memory_order_relaxed);
+        m_pause_point.store(other.m_pause_point.load(std::memory_order_relaxed), std::memory_order_relaxed);
+        m_pause_time.store(other.m_pause_time.load(std::memory_order_relaxed), std::memory_order_relaxed);
+        onTimeout = other.onTimeout;
+        timer._registerTimer(this);
     }
-    timer._registerTimer(this);
     return *this;
 }
 
@@ -233,31 +228,36 @@ fmax Timer::limit(void) const noexcept {
 }
 
 void Timer::limit(fmax l) noexcept {
-    m_limit.store(l < 0 ? 0 : l, std::memory_order_relaxed);
+    m_limit.store(std::max<fmax>(0, l), std::memory_order_relaxed);
 }
 
 void Timer::limit(time::Second l) noexcept {
-    fmax c = l.count();
-    m_limit.store(c < 0 ? 0 : c, std::memory_order_relaxed);
+    m_limit.store(std::max<fmax>(0, l.count()), std::memory_order_relaxed);
 }
 
 void Timer::start(void) noexcept {
-    m_current_time.store(0.0, std::memory_order_relaxed);
-    m_elapsed.store(false, std::memory_order_relaxed);
-    m_active.store(true, std::memory_order_release);
+    m_start_point  .store(delta.clock(), std::memory_order_relaxed);
+    m_pause_point  .store(delta.clock(), std::memory_order_relaxed);
+    m_pause_time   .store(0.0          , std::memory_order_relaxed);
+    m_elapsed      .store(false        , std::memory_order_relaxed);
+    m_active       .store(true         , std::memory_order_release);
 }
 
 void Timer::stop(void) noexcept {
-    m_current_time.store(0.0, std::memory_order_relaxed);
     m_active.store(false, std::memory_order_relaxed);
 }
 
 void Timer::pause(void) noexcept {
-    m_active.store(false, std::memory_order_relaxed);
+    if (!m_active.exchange(false, std::memory_order_relaxed)) return;
+    m_pause_point.store(delta.clock(), std::memory_order_relaxed);
 }
 
 void Timer::resume(void) noexcept {
-    m_active.store(true, std::memory_order_relaxed);
+    if (m_active.exchange(true, std::memory_order_relaxed)) return;
+    m_pause_time.fetch_add(
+        delta.clock() - m_pause_point.load(std::memory_order_relaxed),
+        std::memory_order_relaxed
+    );
 }
 
 void Timer::repeat(bool stat) noexcept {
@@ -273,11 +273,25 @@ bool Timer::elapsed(void) const noexcept {
 }
 
 fmax Timer::elapsedTime(void) const noexcept {
-    return m_current_time.load(std::memory_order_relaxed);
+    fmax paused = m_pause_time.load(std::memory_order_relaxed);
+    if (!m_active.load(std::memory_order_acquire) && !m_elapsed.load(std::memory_order_acquire)) {
+        paused += delta.clock() - m_pause_point.load(std::memory_order_relaxed);
+    }
+    return delta.clock() - m_start_point.load(std::memory_order_relaxed) - paused;
 }
 
-void Timer::_evaluate (void) noexcept {
-    onTimeout._evaluate();
+void Timer::_evaluate(void) noexcept {
+    if (!m_active.load(std::memory_order_acquire) || m_elapsed.load(std::memory_order_acquire)) return;
+
+    fmax elapsed = delta.clock() - m_start_point.load(std::memory_order_relaxed) - m_pause_time.load(std::memory_order_relaxed);
+
+    if (elapsed >= m_limit.load(std::memory_order_relaxed)) {
+       m_elapsed.store(true, std::memory_order_release);
+       m_active.store(false, std::memory_order_relaxed);
+
+        if(m_repeat.load(std::memory_order_relaxed)) start();
+        onTimeout._evaluate();
+    }
 }
 
 Timer::~Timer(void) {

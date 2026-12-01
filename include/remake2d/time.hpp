@@ -11,8 +11,6 @@
 #include <chrono>
 #include <string>
 #include <algorithm>
-#include <shared_mutex>
-#include <condition_variable>
 
 
 namespace rmk {
@@ -95,14 +93,8 @@ public:
     static DeltaThreadConnector& getInstance(void);
 
 private:
-    std::condition_variable_any cv;
-    std::shared_mutex    mtx;
-    std::atomic<bool>    count_ended{true};
-    std::atomic<bool>    on_count{false};
-
-private:
     DeltaThreadConnector(void) = default;
-    DeltaThreadConnector(const DeltaThreadConnector&)              = delete;
+    DeltaThreadConnector(const DeltaThreadConnector&)            = delete;
     DeltaThreadConnector& operator=(const DeltaThreadConnector&) = delete;
 
 private:
@@ -110,8 +102,6 @@ private:
 
 private:
     friend class DeltaTime;
-    friend class TimerManager;
-    friend Task _timerCounter(void) noexcept;
 };
 
 inline auto& dlink = DeltaThreadConnector::getInstance();
@@ -122,6 +112,7 @@ class DeltaTime : public ClockBase, public Updatable {
 private:
     fmax              m_max_fps{120};
     std::atomic<fmax> m_frame_time{0.0};
+    std::atomic<fmax> m_self_clock{0.0};
 
 private:
     DeltaTime(void);
@@ -133,6 +124,7 @@ private:
 public:
     fmax FPS(void)    const noexcept;
     fmax tick(void)   const noexcept;
+    fmax clock(void)  const noexcept;
     fmax maxFPS(void) const noexcept;
 
 public:
@@ -147,11 +139,14 @@ inline DeltaTime& delta = DeltaTime::getInstance();
 class Timer : public Trackable {
 
 private:
-    std::atomic<fmax>  m_limit{0.0};
+    std::atomic<fmax>  m_limit{0.0}; // on seconds
     std::atomic<bool>  m_active{false};
     std::atomic<bool>  m_repeat{false};
     std::atomic<bool>  m_elapsed{false};
-    std::atomic<fmax>  m_current_time{0.0};
+    std::atomic<fmax>  m_start_point{0.0};
+    std::atomic<fmax>  m_pause_point{0.0};
+    std::atomic<fmax>  m_pause_time{0.0};
+    std::atomic<fmax>  m_time_point{0.0};
 
 public:
     _TimerSignal<> onTimeout;
@@ -183,7 +178,7 @@ public:
     fmax elapsedTime(void) const noexcept;
 
 private:
-    void _evaluate (void) noexcept;
+    inline void _evaluate (void) noexcept;
 
 public:
     ~Timer(void);

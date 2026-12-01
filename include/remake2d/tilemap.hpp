@@ -90,10 +90,15 @@ public:
     TileMapData data(void) const noexcept;
 
 public:
-    void   move(Vec2d)       noexcept;
-    void   resize(Dim2d)     noexcept;
-    void   counterStart(i16) noexcept;
+    void  rotate(f32)              noexcept;
+    void  move(const Vec2d&)       noexcept;
+    void  scale(const Fact2d&)     noexcept;
+    void  resize(const Dim2d&)     noexcept;
+    void  translate(const Vec2d&)  noexcept;
+    void  transform(const Vec2d&, f32, const Fact2d&) noexcept;
+
     void tag(ssv, TileID);
+    void counterStart(i16) noexcept;
 
 public:
     void load(TileTemplate);

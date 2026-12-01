@@ -46,8 +46,6 @@ public:
 
 public:
     void update(void)              noexcept;
-    void move(const Vec2d&)        noexcept;
-    void resize(const Dim2d&)      noexcept;
     void velocity(const Vec2d&)    noexcept;
     void linkCamera(const Camera&) noexcept;
 
@@ -55,9 +53,14 @@ public:
     Vec2d center(void)   const noexcept;
     Vec2d velocity(void) const noexcept;
 
+    void move(const Vec2d&)        noexcept;
+    void scale(const Fact2d&)      noexcept;
+    void resize(const Dim2d&)      noexcept;
+    void translate(const Vec2d&)   noexcept;
+    void transform(const Vec2d&, const Fact2d&) noexcept;
+
 private:
-    void _tile(Layer&)                        const noexcept;
-    void _moveAndResize(const Vec2d&, const Dim2d&) noexcept;
+    void _tile(Layer&) const noexcept;
 
 public:
     void draw(const Printable&) const noexcept override;

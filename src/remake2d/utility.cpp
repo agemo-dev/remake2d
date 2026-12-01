@@ -146,7 +146,7 @@ void createParentPath(ssv path) noexcept {
     if (p.has_parent_path()) {
         std::error_code ec;
         std::filesystem::create_directories(p.parent_path(), ec);
-        if (ec) rmk_dynamicAssert(DataError, std::string(error::data::directory_no_create) + " : " + ec.message());
+        rmk_dynamicAssertIf(ec, DataError, std::string(error::data::directory_no_create) + " : " + ec.message());
     }
 }
 } //namespace file

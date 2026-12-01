@@ -176,8 +176,6 @@ public:
     u64  ID(void)      const noexcept override;
     u64  majorID(void) const noexcept override;
 
-    void isHeavy(bool)                noexcept;
-    void isEngine(bool)               noexcept;
     void priority(croutine::priority) noexcept;
 
     auto operator co_await(void) noexcept;

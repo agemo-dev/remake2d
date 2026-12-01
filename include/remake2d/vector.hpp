@@ -2,6 +2,7 @@
 #define REMAKE2D_VECTOR_
 
 #include <remake2d/numeric.hpp>
+#include <remake2d/private/unit.hpp>
 #include <remake2d/private/struct.hpp>
 #include <remake2d/config/forward.hpp>
 
@@ -12,7 +13,7 @@ namespace rmk {
 struct Fact2d;
 struct Grid2d;
 
-struct Vec2d {
+struct Vec2d : public Unit2d<Vec2d> {
 
 public:
     f32 x{0.0f}, y{0.0f};
@@ -29,12 +30,11 @@ public:
     constexpr Vec2d(f32 X, f32 Y) : x(X), y(Y)   {}
 
 public:
-    operator SDL_FPoint(void) const noexcept;
     constexpr auto operator<=>(const Vec2d&) const noexcept = default;
 };
 
 
-struct Dim2d {
+struct Dim2d : public Unit2d<Dim2d> {
 
 public:
     f32 w{0.0f}, h{0.0f};
@@ -50,7 +50,7 @@ public:
     constexpr auto operator<=>(const Dim2d&) const noexcept = default;
 };
 
-struct Fact2d {
+struct Fact2d : public Unit2d<Fact2d> {
 
 public:
     f32 x{0.0f}, y{0.0f};
@@ -63,16 +63,10 @@ public:
     constexpr Fact2d(f32 XY)       : x(XY), y(XY) {}
 
 public:
-    Fact2d absolute(void) const noexcept;
-    Fact2d epsilon(void)  const noexcept;
-
-public:
-    operator SDL_FPoint(void) const noexcept;
-    operator Vec2d(void) const noexcept { return Vec2d{ x, y }; }
     constexpr auto operator<=>(const Fact2d&) const noexcept = default;
 };
 
-struct Grid2d {
+struct Grid2d : public Unit2d<Grid2d> {
 
 public:
     usize x{0}, y{0};
@@ -85,8 +79,6 @@ public:
     constexpr Grid2d(usize X, usize Y) : x(X), y(Y) {}
 
 public:
-    operator Vec2d(void) const noexcept { return Vec2d{ (f32)x, (f32)y }; }
-    operator SDL_Point(void) const noexcept;
     constexpr auto operator<=>(const Grid2d&) const noexcept = default;
 };
 

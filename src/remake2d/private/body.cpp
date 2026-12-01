@@ -152,7 +152,7 @@ bool PhysicBody::isSolid(void) const noexcept {
 }
 
 void PhysicBody::translate(const Vec2d& delta) noexcept {
-    transform(delta, 0, {0});
+    transform(delta, 0, {1});
 }
 
 void PhysicBody::move(const Vec2d& pos) noexcept {
@@ -169,7 +169,16 @@ void PhysicBody::transform(const Vec2d& delta, f32 angle, const Fact2d& scaling)
     f32 sinA = std::sin(angle);
 
     Vec2d center  = m_shape_cache.center;
-    Fact2d clrscl = scaling.absolute().epsilon();
+    Fact2d clrscl = scaling.abs().eps();
+
+    if (clrscl != 1) {
+        constexpr f32 minSizeM = 0.01f;
+        f32   minPx = std::max(1.0f, minSizeM / physic::pixelToMeter(1.0f));
+        Dim2d cur   = size();
+
+        if (clrscl.x < 1.0f && cur.w > 0.0f && cur.w * clrscl.x < minPx) clrscl.x = minPx / cur.w;
+        if (clrscl.y < 1.0f && cur.h > 0.0f && cur.h * clrscl.y < minPx) clrscl.y = minPx / cur.h;
+    }
 
     for (auto& p : m_shape_cache.points) {
 
@@ -193,8 +202,10 @@ void PhysicBody::transform(const Vec2d& delta, f32 angle, const Fact2d& scaling)
     m_shape_cache.center += delta;
     m_shape_cache.radius *= std::max(clrscl.x, clrscl.y);
 
+    m_current_angle += angle;
+
     if (b2Body_IsValid(m_body)) {
-        b2Rot rot = b2MakeRot(angle);
+        b2Rot rot = b2MakeRot(m_current_angle);
         Vec2d pm  = physic::pixelToMeter(m_shape_cache.center);
         b2Body_SetTransform(m_body, { pm.x , pm.y }, rot);
     }
@@ -463,7 +474,23 @@ void PhysicBody::_sync(void) {
 
     Vec2d new_center = physic::meterToPixel(Vec2d{pos.x, pos.y});
 
-    transform(new_center - center(), delta_angle, {1});
+    Vec2d delta = new_center - center();
+    f32   cosA  = std::cos(delta_angle);
+    f32   sinA  = std::sin(delta_angle);
+    Vec2d c     = m_shape_cache.center;
+
+    for (auto& p : m_shape_cache.points) {
+        auto [ x , y ] = p - c;
+        Vec2d rotation = {
+            x * cosA - y * sinA,
+            x * sinA + y * cosA
+        };
+        p = c + rotation + delta;
+    }
+
+    m_shape_cache.center += delta;
+    for (auto& [_, anim] : m_animations) anim.transform(delta, delta_angle, {1});
+    m_vertices_dirty = true;
 
     m_current_angle  = angle;
     m_needs_sync     = false;
@@ -521,6 +548,7 @@ void PhysicBody::_rebuildShape(void) {
 
     f32 friction    = b2Shape_IsValid(m_shape_id) ? b2Shape_GetFriction(m_shape_id)    : 0.0f;
     f32 restitution = b2Shape_IsValid(m_shape_id) ? b2Shape_GetRestitution(m_shape_id) : 0.0f;
+    f32 density     = b2Shape_IsValid(m_shape_id) ? b2Shape_GetDensity(m_shape_id)     : 0.0f;
 
     if (b2Shape_IsValid(m_shape_id)) {
         b2DestroyShape(m_shape_id);
@@ -529,6 +557,7 @@ void PhysicBody::_rebuildShape(void) {
 
     b2ShapeDef shapeDef = b2DefaultShapeDef();
     shapeDef.isSensor   = !m_solid;
+    shapeDef.density    = density;
 
     if (m_shape_cache.is_circle) {
         b2Circle circle = _makeB2Circle(m_shape_cache);
@@ -544,6 +573,7 @@ void PhysicBody::_rebuildShape(void) {
         b2Shape_SetRestitution(m_shape_id, restitution);
         b2Shape_EnableSensorEvents(m_shape_id, !m_solid);
         b2Shape_EnableContactEvents(m_shape_id, true);
+        b2Body_ApplyMassFromShapes(m_body);
     }
 }
 
@@ -828,8 +858,8 @@ void DynamicBody::_applyWarp(void) {
     f32 bottom = (f32)m_warp_area.y + (f32)m_warp_area.h;
 
     bool moved = false;
-    if (x < left)        { x = right; moved = true; }
-    else if (x > right)  { x = left;  moved = true; }
+    if (x < left)        { x = right;  moved = true; }
+    else if (x > right)  { x = left;   moved = true; }
     if (y < top)         { y = bottom; moved = true; }
     else if (y > bottom) { y = top;    moved = true; }
 
@@ -864,7 +894,7 @@ void DynamicBody::_applyLimit(void) {
         Vec2d pm = physic::pixelToMeter(Vec2d{x, y});
         b2Vec2 v = b2Body_GetLinearVelocity(m_body);
         b2Body_SetTransform(m_body, {pm.x, pm.y}, b2Body_GetRotation(m_body));
-        if (x == left || x == right) v.x = 0.0f;
+        if (x == left || x == right)  v.x = 0.0f;
         if (y == top  || y == bottom) v.y = 0.0f;
         b2Body_SetLinearVelocity(m_body, v);
         m_needs_sync = true;
@@ -883,11 +913,23 @@ void DynamicBody::_syncAndUpdate(void) {
 
         Vec2d new_center = physic::meterToPixel(Vec2d{pos.x, pos.y});
 
-        transform(new_center - center(), delta_angle, {1});
+        Vec2d delta = new_center - center();
+        f32   cosA  = std::cos(delta_angle);
+        f32   sinA  = std::sin(delta_angle);
+        Vec2d c     = m_shape_cache.center;
 
-        for(auto& [_, a] : m_animations) {
-            a.transform(new_center - a.center(), delta_angle, {1});
+        for (auto& p : m_shape_cache.points) {
+            auto [ x , y ] = p - c;
+            Vec2d rotation = {
+                x * cosA - y * sinA,
+                x * sinA + y * cosA
+            };
+            p = c + rotation + delta;
         }
+
+        m_shape_cache.center += delta;
+        for (auto& [_, anim] : m_animations) anim.transform(delta, delta_angle, {1});
+        m_vertices_dirty = true;
 
         b2Vec2 v          = b2Body_GetLinearVelocity(m_body);
         m_cached_velocity = physic::meterToPixel(Vec2d{v.x, v.y});
@@ -901,14 +943,15 @@ void DynamicBody::_syncAndUpdate(void) {
     _applyWarp();
     _applyLimit();
 
-    if (m_cached_velocity.y < -0.01f || m_cached_velocity.y >  0.01f ||
-        m_cached_velocity.x < -0.01f || m_cached_velocity.x >  0.01f
-    ) onMove._evaluate(tracker());
+    bool moved = true;
 
-    if (m_cached_velocity.y < -0.01f) onMoveUp._evaluate(tracker());
-    if (m_cached_velocity.y >  0.01f) onMoveDown._evaluate(tracker());
-    if (m_cached_velocity.x < -0.01f) onMoveLeft._evaluate(tracker());
-    if (m_cached_velocity.x >  0.01f) onMoveRight._evaluate(tracker());
+         if (m_cached_velocity.y < -0.01f) { onMoveUp._evaluate(tracker());   moved = true; }
+    else if (m_cached_velocity.y >  0.01f) { onMoveDown._evaluate(tracker()); moved = true; }
+
+         if (m_cached_velocity.x < -0.01f) { onMoveLeft._evaluate(tracker());  moved = true; }
+    else if (m_cached_velocity.x >  0.01f) { onMoveRight._evaluate(tracker()); moved = true; }
+
+    if (moved) onMove._evaluate(tracker());
 }
 
 void DynamicBody::_build(b2WorldId world) {

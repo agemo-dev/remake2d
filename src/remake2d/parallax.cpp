@@ -31,7 +31,7 @@ Parallax::Parallax(const Vec2d& center, const Dim2d& size, const std::vector<Spr
     m_parse = std::max<u32>(1, sprite_count / m_speed_quotients.size());
     m_sprite_list = sprites;
 
-    _moveAndResize(center, size);
+    transform(center, { size.w, size.h });
     parallax._registerParallax(this);
 }
 
@@ -44,11 +44,19 @@ Vec2d Parallax::velocity(void) const noexcept {
 }
 
 void Parallax::move(const Vec2d& center) noexcept {
-    _moveAndResize(center, m_size);
+    transform(center - m_center, {1});
 }
 
 void Parallax::resize(const Dim2d& size) noexcept {
-    _moveAndResize(m_center, size);
+    transform({0}, { size.w / m_size.w, size.h / m_size.h });
+}
+
+void Parallax::translate(const Vec2d& delta) noexcept {
+    transform(delta, {1});
+}
+
+void Parallax::scale(const Fact2d& scaling) noexcept {
+    transform({0}, scaling);
 }
 
 Vec2d Parallax::center(void) const noexcept {
@@ -123,27 +131,11 @@ void Parallax::draw(const Printable& main) const noexcept {
     drawn         = true;
 }
 
-void Parallax::_moveAndResize(const Vec2d& center, const Dim2d& size) noexcept {
-    m_center = center;
-    m_size = size;
-    m_layers.clear();
+void Parallax::transform(const Vec2d& delta, const Fact2d& scaling) noexcept {
+    m_center += delta;
+    m_size   *= scaling.abs().as<Dim2d>();
 
-    u32 count = 0;
-    for (auto& sprite : m_sprite_list) {
-        // each quotient is the % of the full velocity this layer LOSES (0 = full speed, 100 = fixed)
-        u32 group = std::min<u32>(count / m_parse, (u32)m_speed_quotients.size() - 1);
-        f32 speed = 1.0f - std::min<u32>(m_speed_quotients[group], 100) / 100.0f;
-
-        Sprite a = sprite;
-        a.move(center);
-        a.resize(size);
-
-        Sprite b = a;
-        b.move({center.x + (f32)size.w, center.y});
-
-        m_layers.emplace_back(Layer{std::move(a), std::move(b), speed});
-        count++;
-    }
+    for (auto& sprite : m_sprite_list) sprite.transform(delta, 0, scaling);
 }
 
 Parallax::~Parallax(void) {

@@ -29,9 +29,12 @@ public:
     TileGrid& operator=(TileGrid&&) noexcept  = default;
 
 public:
-    void move(const Vec2d&)   noexcept;
-    void cut(const Grid2d&)   noexcept;
-    void resize(const Dim2d&) noexcept;
+    void move(const Vec2d&)      noexcept;
+    void cut(const Grid2d&)      noexcept;
+    void scale(const Fact2d&)    noexcept;
+    void resize(const Dim2d&)    noexcept;
+    void translate(const Vec2d&) noexcept;
+    void transform(const Vec2d&, const Fact2d&) noexcept;
 
 public:
     usize  count(void)               const noexcept;

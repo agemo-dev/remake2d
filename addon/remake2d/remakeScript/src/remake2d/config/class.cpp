@@ -22,13 +22,13 @@ void initLuaClass(void) noexcept {
         ut["resize"]             = &Window::resize;
         ut["rename"]             = &Window::rename;
         ut["close"]              = &Window::close;
+        ut["title"]              = &Window::title;
+        ut["border"]             = &Window::border;
         ut["isOpen"]             = &Window::isOpen;
         ut["isFocus"]            = &Window::isFocus;
-        ut["title"]              = &Window::title;
         ut["present"]            = &Window::present;
-        ut["screenshot"]         = &Window::screenshot;
-        ut["border"]             = &Window::border;
         ut["maxSize"]            = &Window::maxSize;
+        ut["screenshot"]         = &Window::screenshot;
         ut["fullScreen"]         = &Window::fullScreen;
         ut["blendMode"]          = &Window::blendMode;
         ut["icon"]               = &Window::icon;
@@ -210,7 +210,11 @@ void initLuaClass(void) noexcept {
         ut["load"]          = &TileMap::load;
         ut["build"]         = &TileMap::build;
         ut["move"]          = &TileMap::move;
+        ut["scale"]         = &TileMap::scale;
+        ut["rotate"]        = &TileMap::rotate;
         ut["resize"]        = &TileMap::resize;
+        ut["translate"]     = &TileMap::translate;
+        ut["transform"]     = &TileMap::transform;
         ut["counterStart"]  = &TileMap::counterStart;
         ut["tag"]           = &TileMap::tag;
         ut["applyPhysic"]   = sol::overload(
@@ -233,22 +237,30 @@ void initLuaClass(void) noexcept {
     }, type::base<Printable>);
 
     script._registerEngineType<TileGrid, TileGrid(const Vec2d&, const Dim2d&, const Grid2d&)>("TileGrid", [](SolState::Type& ut) {
-        ut["move"]   = &TileGrid::move;
-        ut["cut"]    = sol::overload(
+        ut["move"]      = &TileGrid::move;
+        ut["scale"]     = &TileGrid::scale;
+        ut["resize"]    = &TileGrid::resize;
+        ut["translate"] = &TileGrid::translate;
+        ut["transform"] = &TileGrid::transform;
+        ut["count"]     = &TileGrid::count;
+        ut["size"]      = &TileGrid::size;
+        ut["center"]    = &TileGrid::center;
+        ut["cell"]      = &TileGrid::cell;
+        ut["cells"]     = [](TileGrid& self) -> std::vector<Area>& {
+            return self.cells();
+        };
+        ut["cut"]       = sol::overload(
             [](TileGrid& self) { return self.cut(); },
             [](TileGrid& self, const Grid2d& c) { self.cut(c); }
         );
-        ut["resize"] = &TileGrid::resize;
-        ut["count"]  = &TileGrid::count;
-        ut["size"]   = &TileGrid::size;
-        ut["center"] = &TileGrid::center;
-        ut["cell"]   = &TileGrid::cell;
-        ut["cells"]  = [](TileGrid& self) -> std::vector<Area>& { return self.cells(); };
     }, type::base<Printable>);
 
     script._registerEngineType<Parallax, Parallax(const Vec2d&, const Dim2d&, const std::vector<Sprite>&, const std::vector<u8>&)>("Parallax", [](SolState::Type& ut) {
         ut["move"]       = &Parallax::move;
+        ut["scale"]      = &Parallax::scale;
         ut["resize"]     = &Parallax::resize;
+        ut["translate"]  = &Parallax::translate;
+        ut["transform"]  = &Parallax::transform;
         ut["velocity"]   = sol::overload(
             [](Parallax& self) { return self.velocity(); },
             [](Parallax& self, const Vec2d& v) { self.velocity(v); }

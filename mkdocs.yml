@@ -102,7 +102,7 @@ nav:
         - Signal:   learn/core/signal.md
         - Event:    learn/core/event.md
         - Tracker:  learn/core/tracker.md
-        - Croutine: learn/core/croutine.md
+        - C-Routine: learn/core/croutine.md
         - System:   learn/core/system.md
   - Examples:
     - Game test:  example/example.md
@@ -119,8 +119,8 @@ extra:
     provider: mike
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/agemo-dev
+      link: https://github.com/agemo-dev/
     - icon: fontawesome/brands/discord
-      link: https://discord.com/users/agemo405
+      link: https://discord.com/users/agemo405/
     - icon: fontawesome/solid/envelope
       link: mailto:my.agemo.dev@email.com

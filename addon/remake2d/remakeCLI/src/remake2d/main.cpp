@@ -1,15 +1,18 @@
-#include <iostream>
-#include <sstream>
-#include <vector>
-#include <string>
-#include <string_view>
-#include <format>
-
+#include <remake2d/data.hpp>
 #include <remake2d/error.hpp>
 #include <remake2d/script.hpp>
 #include <remake2d/utility.hpp>
 
-using rmk::RunTimeError;
+#include <format>
+#include <vector>
+#include <string>
+#include <cstdlib>
+#include <sstream>
+#include <iostream>
+#include <string_view>
+
+
+using rmk::RunTimeError, rmk::nil;
 
 #define REMAKE2D_CLI_VERSION_MAJOR 0
 #define REMAKE2D_CLI_VERSION_MINOR 1
@@ -17,7 +20,15 @@ using rmk::RunTimeError;
 
 rmk_defineErrorType(BadArgumentError, RunTimeError);
 
-std::string myVersion (void) {
+
+namespace error {
+constexpr const char * bad_arg_count      = "too many arguments given";
+constexpr const char * no_reference_found = "no reference found for";
+} // namespace error
+
+constexpr const char * PREFIX_FILE_PATH = "CLI/prefixes";
+
+[[nodiscard]] std::string myVersion (void) {
     std::ostringstream oss;
     oss << REMAKE2D_CLI_VERSION_MAJOR << "."
         << REMAKE2D_CLI_VERSION_MINOR << "."
@@ -41,6 +52,8 @@ USAGE
 OPTIONS
   -h, --help        Show this help and exit
   -v, --version     Show the versions and exit
+  -p, --prefix      Set a new prefix
+  -r, --reset       Delete all prefixes
 
 HOW <script> IS RESOLVED
   rmk tries these names, in order, and runs the first one that exists:
@@ -48,24 +61,32 @@ HOW <script> IS RESOLVED
     2. <script>.rmk
     3. <script>.lua
 
+If a prefix is set:
+    4. <prefix>/<script>
+    5. <prefix>/<script>.rmk
+    6. <prefix>/<script>.lua
+
 EXAMPLES
   rmk game              Runs "game", "game.rmk" or "game.lua"
   rmk scripts/main.lua  Runs that exact file
   rmk -v                Prints the versions
+  rmk -p="my/root"      set a new prefix
 
 LINKS
   GitHub : https://github.com/agemo-dev/remake2d/
   Docs   : https://agemo-dev.github.io/remake2d/
-)";
+)"
+    << std::flush;
 }
 
 void printVersion (void) {
-    std::cout << "RE:MAKE 2D     : " << rmk::currentVersion()  << std::endl;
-    std::cout << "RE:MAKE-SCRIPT : " << rmk::script.version()  << std::endl;
-    std::cout << "RE:MAKE-CLI    : " << myVersion()            << std::endl;
+    std::cout << "RE:MAKE 2D     : " << rmk::currentVersion() << '\n'
+              << "RE:MAKE-SCRIPT : " << rmk::script.version() << '\n'
+              << "RE:MAKE-CLI    : " << myVersion()
+              << std::endl;
 }
 
-std::string foundFile (std::string_view path) {
+[[nodiscard]] std::string foundFile (std::string_view path) {
     std::string p(path);
 
     return rmk::file::jump({
@@ -75,29 +96,102 @@ std::string foundFile (std::string_view path) {
     });
 }
 
-void parseArg (std::string_view arg) {
+[[nodiscard]] bool parsePrefix (std::string_view arg, rmk::DataFile& prefixes) {
+    rmk::usize eq = arg.find('=');
 
-    if (arg == "--help" || arg == "-h") {
-        printHelp();
-    } else if (arg == "--version" || arg == "-v") {
-        printVersion();
-    } else {
+    if (eq != std::string_view::npos && (arg.substr(0, eq) == "--prefix" || arg.substr(0, eq) == "-p")) {
+        std::string pfx(arg.substr(eq + 1));
 
-        std::string found = foundFile(arg);
+        std::vector<rmk::Data> items;
 
-        if (found == rmk::nil) {
-            rmk_dynamicAssert(BadArgumentError,
-                std::format("no file found for '{}' (tried '{}', '{}.rmk', '{}.lua')",
-                            arg, arg, arg, arg));
+        if (prefixes.exist()) {
+            rmk::Data data;
+            prefixes.load(data);
+            const auto& existing = std::get<std::vector<rmk::Data>>(data.value);
+            items.assign(existing.begin(), existing.end());
         }
 
-        rmk::Script code(found);
-        code.update();
+        items.emplace_back(pfx);
+
+        rmk::Data data(items);
+        prefixes.save(data);
+
+        return true;
     }
+
+    return false;
 }
 
-int main (int argc, char **argv) {
-    std::vector<char*> args(argv, argv + argc);
+void printPrefix (rmk::DataFile& prefixes) {
+    rmk::Data data;
+    prefixes.load(data);
+    const std::vector<rmk::Data>& opts = data;
+
+        for (const auto& opt : opts) {
+            std::string p = opt;
+            std::cout << p << std::endl;
+        }
+}
+
+[[nodiscard]] bool parseOption (std::string_view arg, rmk::DataFile& prefixes) {
+
+    bool parsed = true;
+
+         if (arg == "--help"    || arg == "-h") printHelp();
+    else if (arg == "--version" || arg == "-v") printVersion();
+    else if (arg == "--reset"   || arg == "-r") prefixes.remove();
+    else if (arg == "--list"    || arg == "-l") printPrefix(prefixes);
+    else parsed = false;
+
+    return parsed ? parsed : parsePrefix(arg, prefixes);
+}
+
+[[nodiscard]] std::string homeDirectory (void) {
+    #ifdef _WIN32
+        char * home = nullptr;
+        size_t len = 0;
+        if (_dupenv_s(&home, &len, "USERPROFILE") == 0 && home != nullptr) {
+            std::string path(home);
+            free(home);
+            return path;
+        }
+    #else
+        const char * home = std::getenv("HOME");
+        if (home != nullptr) return std::string(home);
+    #endif
+
+    return std::string("");
+}
+
+void parseArg (std::string_view arg) {
+
+    rmk::data.root(homeDirectory() + "/.remakeCLI/" + data.root());
+    rmk::DataFile prefixes(PREFIX_FILE_PATH);
+
+    if (parseOption(arg, prefixes)) return;
+
+    std::string found = foundFile(arg);
+
+    if (found == nil && prefixes.exist()) {
+        rmk::Data data;
+        prefixes.load(data);
+        const std::vector<rmk::Data>& opts = data;
+
+        for (const auto& opt : opts) {
+            std::string p = opt;
+            found = foundFile(p + "/" + std::string(arg));
+            if (found != nil) break;
+        }
+    }
+
+    rmk_dynamicAssertIf(found == nil, BadArgumentError, std::format("{} '{}'", error::no_reference_found, arg));
+
+    rmk::Script code(found);
+    code.update();
+}
+
+int main (int argc, char ** argv) {
+    std::vector<const char *> args(argv, argv + argc);
 
     switch (args.size()) {
         case 1:
@@ -109,8 +203,7 @@ int main (int argc, char **argv) {
             break;
 
         default:
-            rmk_dynamicAssert(BadArgumentError,
-                "too many arguments (usage: rmk <script> | rmk <option>)");
+            rmk_dynamicAssert(BadArgumentError, error::bad_arg_count);
             break;
     }
 

@@ -40,16 +40,6 @@ template<typename Derived>
 void CroutineImpl<Derived>::priority(croutine::priority p) noexcept { m_priority = p; }
 
 template<typename Derived>
-void CroutineImpl<Derived>::isHeavy(bool v) noexcept {
-    m_priority = v ? croutine::priority::heavy : croutine::priority::user;
-}
-
-template<typename Derived>
-void CroutineImpl<Derived>::isEngine(bool v) noexcept {
-    m_priority = v ? croutine::priority::engine : croutine::priority::user;
-}
-
-template<typename Derived>
 auto CroutineImpl<Derived>::operator co_await(void) noexcept {
     struct Awaiter {
         Derived& coro;

@@ -3,7 +3,7 @@
 namespace rmk {
 
 SignalManager::SignalManager(void) {
-    m_routine_user.isEngine(true);
+    m_routine_user.priority(croutine::priority::engine);
 }
 
 Task SignalManager::_runUser(void) {

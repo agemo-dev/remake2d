@@ -29,7 +29,7 @@ below give a feel for the API; the full reference lives in the
 ```cpp
 rmk::Signal<f32*> onHealthChanged;
 
-onHealthChanged.bind([](void) { return last_hp != hp; }, &hp); // auto-emits based on a condition
+onHealthChanged.bind([&](void) { return last_hp != hp; }, &hp); // auto-emits based on a condition
 onHealthChanged.join([](f32 *hp) { std::cout << "HP : " << *hp << "\n"; });
 
 onHealthChanged.emit(&hp); // or emit manually

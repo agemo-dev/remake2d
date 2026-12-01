@@ -1,18 +1,28 @@
-# Croutine
+# C-Routine
 
-Croutines are **RE:MAKE 2D**'s concurrency system, combining the simplicity of **coroutines** with the power of **multithreading**. They allow running tasks
+C-Routines are **RE:MAKE 2D**'s concurrency system, combining the simplicity of **coroutines** with the power of **multithreading**. They allow running tasks
 asynchronously without blocking the main loop.
 
 ---
 
 ## Overview
 
-Croutines are represented by the `Croutine` class, contained in the header **"remake2d/croutine.hpp"**. Internally, they are scheduled by a thread
+C-Routines are represented by the `Croutine` class, contained in the header **"remake2d/croutine.hpp"**. Internally, they are scheduled by a thread
 pool (`CroutinePool`) that manages three priority lanes:
 
+```cpp
+namespace croutine {
+    enum class priority : u8 {
+        engine,
+        heavy,
+        user
+    };
+}
+```
+
 - **engine** : reserved for internal engine tasks
-- **heavy** : for CPU-intensive background work
-- **user** : for standard game logic (default)
+- **heavy**  : for CPU-intensive background work
+- **user**   : for standard game logic (default)
 
 ```cpp
 rmk::Croutine<>         coro; // no arguments
@@ -25,7 +35,7 @@ rmk::Croutine<i32, f32> coro; // multiple arguments
 ## Methods
 
 ```cpp
-template<typename F> void load(F&& function); // attach a coroutine function
+template<typename F> void load(F&& function);  // attach a coroutine function
 void run(Args... args);                        // start the coroutine
 void resume(void) noexcept;                    // resume after a pause
 void stop(void) noexcept;                      // stop permanently
@@ -34,8 +44,6 @@ bool isRunning(void) noexcept;                 // check if currently running
 u64  ID(void) const noexcept;                  // get coroutine ID
 u64  majorID(void) const noexcept;             // get worker thread ID
 void priority(croutine::priority p) noexcept;  // set scheduling priority
-void isEngine(bool v) noexcept;                // mark as engine priority
-void isHeavy(bool v) noexcept;                 // mark as heavy priority
 auto operator co_await(void) noexcept;         // await completion from another coroutine
 ```
 
@@ -43,23 +51,23 @@ Inside a coroutine function, three macros are available:
 
 ```cpp
 rmk_pause();             // yield execution back to the scheduler (resumes next frame)
-rmk_await(coro);         // suspend until another croutine finishes
+rmk_await(coro);         // suspend until another C-Routine finishes
 rmk_lockedPause(lock);   // yield while safely releasing a PauseGuard lock
 ```
 
 !!! warning
-    A croutine function must return `rmk::Task` and use `rmk_pause()` to yield. A croutine that never yields will block its worker thread.
+    A C-Routine function must return `rmk::Task` and use `rmk_pause()` to yield. A C-Routine that never yields will block its worker thread.
 
 ---
 
 ## Lock
 
-When sharing data between croutines or between a croutine and the main thread, standard mutexes are not safe to use across a `rmk_pause()` — they do not
+When sharing data between C-Routines or between a C-Routine and the main thread, standard mutexes are not safe to use across a `rmk_pause()` — they do not
 release the lock during the yield, which causes a deadlock.
 
 **RE:MAKE 2D** provides two coroutine-safe lock types in **"remake2d/lock.hpp"**:
 
-- `PauseGuard` : wraps a `std::mutex` for exclusive write access
+- `PauseGuard`  : wraps a `std::mutex` for exclusive write access
 - `SharedPause` : wraps a `std::shared_mutex` for shared read access
 
 Both follow the RAII pattern — the lock is acquired on construction and released on destruction.
@@ -83,7 +91,7 @@ rmk_lockedPause(lock); // release lock, yield, re-acquire on resume
 ```
 
 !!! warning
-    Never use `std::lock_guard` or `std::unique_lock` inside a croutine. They will not release the mutex during `rmk_pause()`, causing a deadlock.
+    Never use `std::lock_guard` or `std::unique_lock` inside a C-Routine. They will not release the mutex during `rmk_pause()`, causing a deadlock.
 
 !!! info
     Use `PauseGuard` when writing to shared data and `SharedPause` when only reading. Multiple `SharedPause` locks can coexist, but a `PauseGuard` will wait
@@ -125,7 +133,7 @@ coro.load([](f32 duration) -> rmk::Task {
 coro.run(3.0f);
 ```
 
-### Awaiting another croutine
+### Awaiting another C-Routine
 
 ```cpp
 rmk::Croutine<> loader;
@@ -148,9 +156,11 @@ game.run();
 
 ### Priority
 
+Priority allow to determinate how pool must be run a C-Routine . It is useful if the C-Routine execute a important or heavy works to be run by special C-Routine pool of engine.
+
 ```cpp
 rmk::Croutine<> heavy;
-heavy.isHeavy(true); // runs on the heavy thread, won't compete with user croutines
+heavy.priority(rmk::croutine::priority::heavy); // runs on the heavy thread, won't compete with user C-Routines
 
 heavy.load([]() -> rmk::Task {
     while (true) {
@@ -161,6 +171,9 @@ heavy.load([]() -> rmk::Task {
 
 heavy.run();
 ```
+
+!!! warning
+    C-Routine with heavy priority must be **<= 20** to avoid to overhead this pool .
 
 ### Thread-safe yield
 
@@ -181,7 +194,7 @@ coro.load([&]() -> rmk::Task {
 coro.run();
 ```
 
-Use `SharedPause` when multiple croutines only need to read shared data simultaneously:
+Use `SharedPause` when multiple C-Routines only need to read shared data simultaneously:
 
 ```cpp
 std::shared_mutex mtx;

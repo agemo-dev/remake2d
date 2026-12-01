@@ -56,8 +56,7 @@ const std::array<Vec2d, PointCount>& Shape<PointCount>::points(void) const noexc
 
 template<usize PointCount> requires IsValidPointCount<PointCount>
 void Shape<PointCount>::move(const Vec2d& center) noexcept {
-    Vec2d delta = center - m_center;
-    transform(delta, 0, {1});
+    transform(center - m_center, 0, {1});
 }
 
 template<usize PointCount> requires IsValidPointCount<PointCount>
@@ -77,8 +76,7 @@ void Shape<PointCount>::translate(const Vec2d& delta) noexcept {
 
 template<usize PointCount> requires IsValidPointCount<PointCount>
 void Shape<PointCount>::resize(const Dim2d& size) noexcept {
-    Dim2d delta = size / m_size;
-    transform({0}, 0, {delta.w, delta.h});
+    transform({0}, 0, (Fact2d)(size / m_size));
 }
 
 template<usize PointCount> requires IsValidPointCount<PointCount>
@@ -88,7 +86,7 @@ void Shape<PointCount>::transform(const Vec2d& delta, f32 angle, const Fact2d& s
     f32 sinA = std::sin(angle);
 
     // sanitize scaling
-    Fact2d clrscl = scaling.absolute().epsilon();
+    Fact2d clrscl = scaling.abs().max(1);
 
     for(auto& p : m_points) {
         // translation
@@ -109,10 +107,7 @@ void Shape<PointCount>::transform(const Vec2d& delta, f32 angle, const Fact2d& s
     }
 
     m_center += delta;
-    m_size   *= {
-        clrscl.x,
-        clrscl.y
-    };
+    m_size   *= (Dim2d)clrscl;
 
 	_dirty();
 }
