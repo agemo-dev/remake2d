@@ -243,7 +243,7 @@ void TileMap::move(const Vec2d& pos) noexcept {
 
 void TileMap::resize(const Dim2d& newSize) noexcept {
     Dim2d current = size();
-    transform({0}, 0, { newSize.w / current.w, newSize.h / current.h });
+    transform({0}, 0, (Fact2d)(newSize / current));
 }
 
 void TileMap::scale(const Fact2d& scaling) noexcept {
@@ -260,7 +260,7 @@ void TileMap::rotate(f32 angle) noexcept {
 
 void TileMap::transform(const Vec2d& delta, f32 angle, const Fact2d& scaling) noexcept {
 
-    Fact2d clrscl = scaling.abs().eps();
+    Fact2d clrscl = scaling.abs().max( (Fact2d)(m_template.size() / m_data.size) );
 
     Vec2d oldCenter = m_data.center;
     Vec2d newCenter = oldCenter + delta;

@@ -26,6 +26,10 @@ Task _timerCounter(void) noexcept {
 }
 
 namespace time {
+void delay(fmax delay) noexcept {
+    std::this_thread::sleep_for(time::Second(delay));
+}
+
 void delay(time::Second delay) noexcept {
     std::this_thread::sleep_for(delay);
 }
@@ -150,13 +154,7 @@ DeltaTime& DeltaTime::getInstance(void) {
     return instance;
 }
 
-Timer::Timer(void) {
-    rmk::system._init();
-    timer._registerTimer(this);
-    if(timer.m_routine_started.load(std::memory_order_acquire)) return;
-    timer.m_routine.run();
-    timer.m_routine_started.store(true, std::memory_order_release);
-}
+Timer::Timer(void) : Timer(0.0) {}
 
 Timer::Timer(fmax l) : m_limit(l < 0 ? 0 : l) {
     rmk::system._init();
@@ -304,13 +302,13 @@ TimerManager::TimerManager(void) {
     m_routine.load(_timerCounter);
 }
 
-void TimerManager::_registerTimer(Timer* t) noexcept {
+void TimerManager::_registerTimer(Timer * t) noexcept {
     auto& vec = m_timers;
     auto it   = std::find(vec.begin(), vec.end(), t->tracker());
     if(it == m_timers.end()) m_timers.push_back(t->tracker());
 }
 
-void TimerManager::_unregisterTimer(Timer* t) noexcept {
+void TimerManager::_unregisterTimer(Timer * t) noexcept {
     auto& vec = m_timers;
     auto it   = std::find(vec.begin(), vec.end(), t->tracker());
     if(it != vec.end()) vec.erase(it);

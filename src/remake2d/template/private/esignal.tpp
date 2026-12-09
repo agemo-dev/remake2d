@@ -36,7 +36,7 @@ void _EventSignal<Args...>::_setButton(i32 b) noexcept {
 }
 
 template<typename... Args>
-bool _EventSignal<Args...>::isActive(void) const noexcept {
+bool _EventSignal<Args...>::active(void) const noexcept {
     if (!m_scancodes.empty()) {
         for (auto& sc : m_scancodes) if (sdl.keyPressed(sc)) return true;
     }

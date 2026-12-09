@@ -2,11 +2,13 @@
 
 RE:MAKE 2D uses **CMake** as its build system. All dependencies are fetched automatically via **CMake FetchContent** if not already installed on your system.
 
-**Requirements :** C/C++ compiler — CMake 3.32+
+**Requirements :** C/C++ compiler — CMake 3.22+
 
 ---
 
 ## Dependencies
+
+Dependencies were automatically fetched if are not installed:
 
 | Library | Version |
 |---|---|
@@ -59,7 +61,7 @@ cmake --build .
 
 ## Android (Termux)
 
-RE:MAKE 2D natively supports **Termux**. Dependencies can be installed directly via `pkg`automatically .
+RE:MAKE 2D natively supports **Termux**. Dependencies can be installed directly via `pkg` automatically .
 
 Then:
 
@@ -69,11 +71,11 @@ cd remake2d
 mkdir build && cd build
 cmake ..
 cmake --build .
-cmake --install .
+cmake --install . # install directory is automatically set
 ```
 
 !!! info
-    Termux is automatically detected by CMake. System packages are used instead of FetchContent in this case.
+    Termux is automatically detected by CMake. System packages are used instead of `FetchContent` in this case.
 
 ---
 
@@ -135,10 +137,16 @@ find_package(remake2d REQUIRED COMPONENTS All)
 target_link_libraries(your_project PRIVATE remake2d::remake2d)
 ```
 
+Or you can manually linked the component from this library name:
+
+```cpp
+target_link_libraries(your_project PRIVATE remake2d::remake2d remake2d::remakeScript)
+```
+
 Requesting a component that was not built (e.g. `BUILD_REMAKE_SCRIPT=OFF` was used) makes `find_package` fail with a clear error, unless you use `COMPONENTS All`, which silently links whatever is available.
 
 !!! info
-	Activating a component automatically creates a macro in its name (REMAKE2D_ADDON_{Component_Name}):
+    Activating a component automatically creates a macro in its name (REMAKE2D_ADDON_{Component_Name}):
 
 ```cpp
 #ifdef REMAKE2D_ADDON_SCRIPT // check if remakeScript is linked

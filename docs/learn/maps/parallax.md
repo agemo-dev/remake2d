@@ -35,7 +35,7 @@ Vec2d velocity(void) const noexcept; // get scroll speed
 The constructor takes a center, a size, a vector of sprites, and a vector of speed quotients:
 
 ```cpp
-Parallax(const Vec2d& center, const Dim2d& size, const std::vector<Sprite>& sprites, const std::vector<u8>& quotients_speed);
+Parallax(const Vec2d& center, const Dim2d& size, sav<Sprite> sprites, sav<u8> quotients_speed);
 ```
 
 - `sprites`   : the layers to tile, ordered from furthest to closest.
@@ -83,7 +83,7 @@ int main (void) {
 
     rmk::Rectangle rect(win.center(), win.size());
 
-    std::vector<rmk::Sprite> sprites = {
+    rmk::Sprite sprites [] = {
         rmk::Sprite("Layers/1.png", rect),
         rmk::Sprite("Layers/2.png", rect),
         rmk::Sprite("Layers/3.png", rect),
@@ -91,7 +91,7 @@ int main (void) {
         rmk::Sprite("Layers/5.png", rect),
         rmk::Sprite("Layers/6.png", rect)
     };
-    std::vector<rmk::u8> quotients = { 100, 75, 50, 25, 10, 0 };
+    rmk::u8 quotients [] = { 100, 75, 50, 25, 10, 0 };
 
     rmk::Parallax bg(win.center(), win.size(), sprites, quotients);
 
@@ -140,37 +140,6 @@ rmk::loop.execute(win, [&](void) {
 !!! info
     The link is additive: a velocity set with `bg.velocity(...)` still applies, so a parallax can drift on its own (clouds, for instance)
     while also reacting to the camera. Keep the camera alive for as long as the parallax is linked to it.
-
----
-
-## Lua
-
-The parallax is available in Lua as `rmk.Parallax`. The sprites and the quotients are given as plain Lua tables, and `velocity` is both
-the getter and the setter, depending on whether an argument is passed.
-
-```lua
-local win = rmk.Window()
-
-local rect = rmk.Rectangle(win:center(), win:size())
-local sprites = {
-    rmk.Sprite("Layers/1.png", rect),
-    rmk.Sprite("Layers/2.png", rect),
-    rmk.Sprite("Layers/3.png", rect)
-}
-
-local bg = rmk.Parallax(win:center(), win:size(), sprites, { 80, 40, 0 })
-
-bg:velocity(rmk.Vec2d(-150, 0))
-print(bg:velocity().x)       -- -150
-
-local cam = rmk.Camera(win:center(), win:size(), rmk.Dim2d(4000, 600))
-bg:linkCamera(cam)
-
-rmk.loop:execute(win, function()
-    win:fill(bg)
-end)
-rmk.loop:update()
-```
 
 ---
 

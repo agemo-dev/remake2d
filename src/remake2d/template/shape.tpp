@@ -86,7 +86,9 @@ void Shape<PointCount>::transform(const Vec2d& delta, f32 angle, const Fact2d& s
     f32 sinA = std::sin(angle);
 
     // sanitize scaling
-    Fact2d clrscl = scaling.abs().max(1);
+    // fact * size >= 1px <=> fact >= 1px / size
+    Fact2d limit  = (Fact2d)(1 / m_size);
+    Fact2d clrscl = scaling.abs().max(limit);
 
     for(auto& p : m_points) {
         // translation

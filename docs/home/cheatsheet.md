@@ -9,67 +9,207 @@ This page lists every **public class** and their methods in **RE:MAKE 2D**.
 
 ---
 
-## Window
+## Numeric types
 
 ```cpp
-// class Window::Viewport
-Window::Viewport(void);
-explicit Window::Viewport(const Area& zone); // create a viewport
+using byte = std::uint8_t;
+using rune = std::uint16_t;
 
-Camera& camera(void)             noexcept; // get viewport camera
-void area(const Area&)           noexcept; // set viewport area
-Area area(void)            const noexcept; // get viewport area
-const Camera& camera(void) const noexcept; // get const viewport camera
+using i8  = std::int8_t;
+using i16 = std::int16_t;
+using i32 = std::int32_t;
+using i64 = std::int64_t;
 
-void clear(Color = rmk::color::black) noexcept;   // clear viewport with solid color
-void draw(const Printable&) noexcept; // draw a drawable object on viewport
-void fill(const Printable&) noexcept; // draw filled a fillable object on viewport
+using ptrdiff = std::ptrdiff_t;
+using addr    = std::uintptr_t;
+using usize   = std::size_t;
 
-// class Window
-Window(ssv title, Vec2d pos, Dim2d size);   // create a new window
-u32      ID(void) const noexcept;           // get the unique window identifier
-Vec2d    pos(void) const noexcept;          // get window position (upper-left corner)
-Dim2d    size(void) const noexcept;         // get window dimensions
-Vec2d    center(void) const noexcept;       // get window center coordinates
-Area     area(void) const noexcept;         // get window area
-void     move(Vec2d) noexcept;              // move window to a new position
-void     resize(Dim2d) noexcept;            // resize window
-void     maxSize(Dim2d) noexcept;           // set maximum window size
-void     rename(ssv) noexcept;              // change window title
-void     icon(ssv);                         // set window icon from an image file
-void     resizable(bool) noexcept;          // allow or forbid user resizing
-void     fullScreen(bool) noexcept;         // toggle fullscreen mode
-void     border(bool) noexcept;             // show or hide window decorations
-void     close(void) noexcept;              // close and destroy the window
-bool     resizable(void) const noexcept;    // check if window is resizable
-bool     isOpen(void) const noexcept;       // check if window is still open
-bool     isFocus(void) const noexcept;      // check if window has input focus
-std::string title(void) noexcept;           // get current window title
-void     blendMode(window::blendmode) noexcept; // set window blend mode
+using u8  = std::uint8_t;
+using u16 = std::uint16_t;
+using u32 = std::uint32_t;
+using u64 = std::uint64_t;
 
-void     present(void);                      // present current frame
-void     screenshot(ssv path);               // take a screenshot of current frame (.png)
-void     clear(Color = rmk::color::black) noexcept; // clear window with a solid color
+using imax = std::intmax_t;
+using umax = std::uintmax_t;
 
-void     draw(const Printable&) noexcept; // draw a drawable object
-void     fill(const Printable&) noexcept; // draw filled a fillable object
+using ileast8  = std::int_least8_t;
+using ileast16 = std::int_least16_t;
+using ileast32 = std::int_least32_t;
+using ileast64 = std::int_least64_t;
 
-void     connectViewport(Viewport&)    noexcept;  // register viewport
-void     disconnectViewport(Viewport&) noexcept;  // unregister viewport
+using ifast8  = std::int_fast8_t;
+using ifast16 = std::int_fast16_t;
+using ifast32 = std::int_fast32_t;
+using ifast64 = std::int_fast64_t;
 
-// class Printable
+using uleast8  = std::uint_least8_t;
+using uleast16 = std::uint_least16_t;
+using uleast32 = std::uint_least32_t;
+using uleast64 = std::uint_least64_t;
+
+using ufast8  = std::uint_fast8_t;
+using ufast16 = std::uint_fast16_t;
+using ufast32 = std::uint_fast32_t;
+using ufast64 = std::uint_fast64_t;
+
+using f32  = float;
+using f64  = double;
+using fmax = long double;
 ```
 
 ---
 
-## Color
+## Vector & dimension
+
+### `Unit2d<T>` trait (inherited by all 2d types)
 
 ```cpp
-// Color
+T min   (const T&)           const noexcept; // minimum of each components
+T max   (const T&)           const noexcept; // maximum of each components
+T clamp (const T&, const T&) const noexcept; // clamp each components
+
+T abs   (void) const noexcept; // absolute value of each components
+T swap  (void) const noexcept; // swap component values
+T sign  (void) const noexcept; // component signs (-1 if negative, 1 otherwise (0 gives 1))
+
+T ceil  (void) const noexcept; // round up of each components (ceilling)
+T floor (void) const noexcept; // round down of each components (floor)
+T round (void) const noexcept; // round to the nearest integer
+
+template<typename S> S as (void) const noexcept; // convert to another 2d type
+template<typename S> explicit operator S (void) const noexcept; // explicit conversion to another 2d type
+
+constexpr auto operator<=>(const Unit2d&) const noexcept = default; // full comparison support
+```
+
+### Vec2d struct
+
+```cpp
+// Vec2d
+constexpr Vec2d(f32 XY);        // construct with same value for both axes
+constexpr Vec2d(f32 X, f32 Y);  // construct from X and Y
+
+auto operator<=>(const Vec2d&) const noexcept = default; // full comparison
+```
+
+### Dim2d struct
+
+```cpp
+// Dim2d
+constexpr Dim2d(f32 WH);        // construct with same value for both axes
+constexpr Dim2d(f32 W, f32 H);  // construct from width and height
+
+auto operator<=>(const Dim2d&) const noexcept = default; // full comparison
+```
+
+### Fact2d struct
+
+```cpp
+constexpr Fact2d(f32 XY);        // construct with same value for both factors
+constexpr Fact2d(f32 X, f32 Y);  // construct from X and Y factors
+
+auto operator<=>(const Fact2d&) const noexcept = default; // full comparison
+```
+
+### Grid2d struct
+
+```cpp
+constexpr Grid2d(usize XY);         // construct with same value for both axes
+constexpr Grid2d(usize X, usize Y); // construct from X and Y
+
+auto operator<=>(const Grid2d&) const noexcept = default; // full comparison
+```
+
+---
+
+## Area
+
+```cpp
+Area(i32 x, i32 y, i32 w, i32 h); // construct from position and size
+Area(const Vec2d& pos, const Dim2d& size); // construct from position + dimension
+
+Vec2d pos(void)    const noexcept; // get area upper-left position
+Dim2d size(void)   const noexcept; // get area size
+Vec2d center(void) const noexcept; // get area center
+
+// compare dimension only
+bool operator<(const Area&)  const noexcept;
+bool operator>(const Area&)  const noexcept;
+bool operator==(const Area&) const noexcept;
+bool operator<=(const Area&) const noexcept;
+bool operator>=(const Area&) const noexcept;
+
+Area operator+(const Area&, const Area&) noexcept; // addition
+Area operator-(const Area&, const Area&) noexcept; // subtraction
+Area operator*(const Area&, const Area&) noexcept; // multiplication
+Area operator/(const Area&, const Area&) noexcept; // division
+Area operator%(const Area&, const Area&) noexcept; // modulo
+```
+
+---
+
+## Geometry & Shape
+
+### Geometry (abstract class)
+
+```cpp
+Dim2d                  size(void) const noexcept;             // bounding box size
+Vec2d                  center(void) const noexcept;           // center position
+const Vec2d*           data(void) const noexcept;             // raw vertex array
+template<IsShape S> S  as(void) const noexcept;               // cast to another shape type
+
+virtual u8             pointCount(void) const noexcept = 0;   // number of point
+virtual void           rotate(f32) noexcept = 0;              // rotate shape (radians)
+virtual void           move(const Vec2d&) noexcept = 0;       // move shape (absolute move)
+virtual void           scale(const Fact2d&) noexcept = 0;     // scale shape
+virtual void           resize(const Dim2d&) noexcept = 0;     // set new bounding box size
+virtual void           translate(const Vec2d&) noexcept = 0;  // translate shape (relative move)
+virtual void           transform(const Vec2d&, f32, const Fact2d&) noexcept = 0; // translate + rotate + scale
+virtual bool           hasIntersected(const Geometry&) const noexcept = 0; // collision test (SAT)
+```
+
+
+### `Shape<usize PointCount>`
+
+```cpp
+Shape(const Vec2d& center, const Dim2d& size); // construct a regular polygon
+// All Geometry methods above are implemented here.
+```
+
+### Custom Shapes & Shape alias
+
+```cpp
+using Line      = Shape<2>;   // line segment
+using Diamond   = Shape<4>;   // diamond shape
+using Hexagon   = Shape<6>;   // hexagon
+using Ellipse   = Shape<36>;  // ellipse approximation
+
+class Point     : public Shape<1>;  // single point
+class Triangle  : public Shape<3>;  // triangle
+class Rectangle : public Shape<4>;  // axis-aligned rectangle (optimized build)
+class Square    : public Rectangle; // uniform rectangle
+class Circle    : public Ellipse;   // circle (w == h enforced)
+```
+
+---
+
+## Colors
+
+### Color struct
+
+```cpp
 Color(byte R, byte G, byte B, byte A = 255); // construct from RGBA components
 auto operator<=>(const Color&) const noexcept = default; // full comparison support
 
-// Named colors
+// Free operators
+Color operator+(const Color&, const Color&) noexcept; // component-wise addition (clamped)
+Color operator-(const Color&, const Color&) noexcept; // component-wise subtraction (clamped)
+Color operator%(const Color&, const Color&) noexcept; // component-wise average
+```
+
+### Global colors
+
+```cpp
 namespace color {
 
 inline constexpr Color red       = { 255, 0,   0,   255 };
@@ -99,145 +239,494 @@ inline constexpr Color black     = {   0, 0,   0,   255 };
 inline constexpr Color white     = { 255, 255, 255, 255 };
 
 } // namespace color
-
-// Free operators
-Color operator+(const Color&, const Color&) noexcept; // component-wise addition (clamped)
-Color operator-(const Color&, const Color&) noexcept; // component-wise subtraction (clamped)
-Color operator%(const Color&, const Color&) noexcept; // component-wise average
 ```
 
+### HSL struct
+
 ```cpp
-// HSL
 HSL(f32 hue, f32 saturation, f32 luminosity); // construct from HSL components
 auto operator<=>(const Color&) const noexcept = default; // full comparison support
 ```
 
-## Vector & dimension
+---
+
+## Window
+
+### Window class
 
 ```cpp
-// Vec2d
-Vec2d(f32 X, f32 Y);     // construct from X and Y
-Vec2d(f32 XY);           // construct with same value for both axes
+Window(ssv title, Vec2d pos = rmk::window::pos::undefined, Dim2d size = rmk::window::size::hd);   // create a new window
+u32      ID(void) const noexcept;           // get the unique window identifier
+Vec2d    pos(void) const noexcept;          // get window position (upper-left corner)
+Dim2d    size(void) const noexcept;         // get window dimensions
+Vec2d    center(void) const noexcept;       // get window center coordinates
+Area     area(void) const noexcept;         // get window area
+void     move(Vec2d) noexcept;              // move window to a new position
+void     resize(Dim2d) noexcept;            // resize window
+void     maxSize(Dim2d) noexcept;           // set maximum window size
+void     rename(ssv) noexcept;              // change window title
+void     icon(ssv);                         // set window icon from an image file
+void     resizable(bool) noexcept;          // allow or forbid user resizing
+void     fullScreen(bool) noexcept;         // toggle fullscreen mode
+void     border(bool) noexcept;             // show or hide window decorations
+void     close(void) noexcept;              // close and destroy the window
+bool     resizable(void) const noexcept;    // check if window is resizable
+bool     isOpen(void) const noexcept;       // check if window is still open
+bool     isFocus(void) const noexcept;      // check if window has input focus
+std::string title(void) noexcept;           // get current window title
+void     blendMode(window::blendmode) noexcept; // set window blend mode
 
-operator Fact2d(void);   // implicit conversion (negative components clamped to 0)
-operator Grid2d(void);   // implicit conversion (cast to usize)
+void     present(void);                      // present current frame
+void     screenshot(ssv path);               // take a screenshot of current frame (.png)
+void     clear(Color = rmk::color::black) noexcept; // clear window with a solid color
 
-auto operator<=>(const Vec2d&) const noexcept = default; // full comparison
-Vec2d operator+(const Vec2d&, const Vec2d&) noexcept; // addition
-Vec2d operator-(const Vec2d&, const Vec2d&) noexcept; // subtraction
-Vec2d operator*(const Vec2d&, const Vec2d&) noexcept; // multiplication
-Vec2d operator/(const Vec2d&, const Vec2d&) noexcept; // division
-Vec2d operator%(const Vec2d&, const Vec2d&) noexcept; // modulo (fmod)
+void     draw(const Printable&) noexcept; // draw a printable object
+void     fill(const Printable&) noexcept; // draw filled a printable object
+
+void     connectViewport(Viewport&)    noexcept;  // register viewport
+void     disconnectViewport(Viewport&) noexcept;  // unregister viewport
 ```
+
+### Viewport class
 
 ```cpp
-// Dim2d
-Dim2d(f32 W, f32 H);   // construct from width and height
-Dim2d(f32 WH);         // construct with same value for both axes
+Window::Viewport(void);
+explicit Window::Viewport(const Area& zone); // create a viewport
 
-auto operator<=>(const Dim2d&) const noexcept = default; // full comparison
-Dim2d operator+(const Dim2d&, const Dim2d&) noexcept;    // addition
-Dim2d operator-(const Dim2d&, const Dim2d&) noexcept;    // subtraction
-Dim2d operator*(const Dim2d&, const Dim2d&) noexcept;    // multiplication
-Dim2d operator/(const Dim2d&, const Dim2d&) noexcept;    // division
-Dim2d operator%(const Dim2d&, const Dim2d&) noexcept;    // modulo (fmod)
+Camera& camera(void)             noexcept; // get viewport camera
+void area(const Area&)           noexcept; // set viewport area
+Area area(void)            const noexcept; // get viewport area
+const Camera& camera(void) const noexcept; // get const viewport camera
+
+void clear(Color = rmk::color::black) noexcept;   // clear viewport with solid color
+void draw(const Printable&) noexcept; // draw a drawable object on viewport
+void fill(const Printable&) noexcept; // draw filled a fillable object on viewport
 ```
+
+### Printable trait
 
 ```cpp
-// Fact2d — scaling factor, now f32-based (was u32)
-Fact2d(f32 X, f32 Y);  // construct from X and Y — negative values clamped to 0 at construction
-Fact2d(f32 XY);        // construct with same value for both axes , negative clamped to 0
+mutable bool filled{false}; // check if filled
+mutable bool drawn{false};  // check if drawn
 
-operator Vec2d(void);  // implicit conversion
+mutable bool overridden{false}; // check if inheriting from parent attributs
 
-auto operator<=>(const Fact2d&) const noexcept = default; // full comparison
-Fact2d operator+(const Fact2d&, const Fact2d&) noexcept;  // addition
-Fact2d operator-(const Fact2d&, const Fact2d&) noexcept;  // subtraction
-Fact2d operator*(const Fact2d&, const Fact2d&) noexcept;  // multiplication
-Fact2d operator/(const Fact2d&, const Fact2d&) noexcept;  // division
-Fact2d operator%(const Fact2d&, const Fact2d&) noexcept;  // modulo
+mutable bool is_fill_dirty{true}; // check if fill cache needs to be updated (can be manually set)
+mutable bool is_draw_dirty{true}; // check if draw cache needs to be updated (can be manually set)
+
+void  color(Color) noexcept;       // set print color
+void  layer(i16)   noexcept;       // set print layer
+Color color(void)  const noexcept; // get print color
+i16   layer(void)  const noexcept; // get print layer
+
+void from(const Printable& main) const noexcept; // inherit from parent attributs (ignored if overridden is true)
+virtual void draw(const Printable& main) const noexcept {}; // customize draw method
+virtual void fill(const Printable& main) const noexcept {}; // customize fill method
 ```
+
+### Global variables and enum
 
 ```cpp
-// Grid2d — id/index roles (usize-based)
-Grid2d(usize X, usize Y); // construct from X and Y
-Grid2d(usize XY);         // construct with same value for both axes
+namespace window {
 
-operator Vec2d(void);     // implicit conversion
+namespace pos {
+inline constexpr Vec2d centered  = { -1 };
+inline constexpr Vec2d undefined = { -2 };
+} //namespace pos
 
-auto operator<=>(const Grid2d&) const noexcept = default; // full comparison
-Grid2d operator+(const Grid2d&, const Grid2d&) noexcept;  // addition
-Grid2d operator-(const Grid2d&, const Grid2d&) noexcept;  // subtraction
-Grid2d operator*(const Grid2d&, const Grid2d&) noexcept;  // multiplication
-Grid2d operator/(const Grid2d&, const Grid2d&) noexcept;  // division
-Grid2d operator%(const Grid2d&, const Grid2d&) noexcept;  // modulo
+namespace size {
+inline constexpr Dim2d svga   = { 800,  600  };
+inline constexpr Dim2d vga    = { 640,  480  };
+inline constexpr Dim2d hd     = { 1280, 720  };
+inline constexpr Dim2d fullhd = { 1920, 1080 };
+inline constexpr Dim2d qhd    = { 2560, 1440 };
+inline constexpr Dim2d uhd    = { 3840, 2160 };
+} //namespace size
+
+enum class blendmode : u8 {
+    none,
+    normal,
+    add,
+    mod,
+    mul
+};
+
+} //namespace window
 ```
-
-!!! info
-    `Vec2d` converts implicitly to both `Fact2d` and `Grid2d`, so a `Vec2d` literal can be passed anywhere either type is expected.
 
 ---
 
-# Area
+## MainRenderLoop class (singleton loop)
 
 ```cpp
-// Area
-Area(i32 x, i32 y, i32 w, i32 h); // construct from position and size
-Area(const Vec2d& pos, const Dim2d& size); // construct from position + dimension
+void execute(Window& win, const std::function<void(void)>& body) noexcept; // loop while window is open
+void execute(const std::function<bool(void)>& cond, const std::function<void(void)>& body) noexcept; // loop with custom condition
 
-Vec2d pos(void)    const noexcept; // get area upper-left position
-Dim2d size(void)   const noexcept; // get area size
-Vec2d center(void) const noexcept; // get area center
-
-auto operator<=>(const Area&) const noexcept = default; // full comparison
-Area operator+(const Area&, const Area&) noexcept; // addition
-Area operator-(const Area&, const Area&) noexcept; // subtraction
-Area operator*(const Area&, const Area&) noexcept; // multiplication
-Area operator/(const Area&, const Area&) noexcept; // division
-Area operator%(const Area&, const Area&) noexcept; // modulo
+void update(void) noexcept;            // start the main loop (blocking)
+void clear(void)             noexcept; // forget the stored loop condition and body (a running loop is not interrupted)
+void interrupt(void)         noexcept; // end the running loop after the current frame, without waiting for its condition (no effect if not running)
+void add(Tracker<Updatable>) noexcept; // register an object updated once per frame, before windows are cleared and the body runs
+bool isRunning(void) const noexcept;   // check if loop is active
 ```
 
 ---
 
-## Geometry (abstract class)
+## Cameras & Followable objects
+
+### Camera class
 
 ```cpp
-u8                     points(void) const noexcept;           // number of vertices
-Dim2d                  size(void) const noexcept;             // bounding box size
-Vec2d                  center(void) const noexcept;           // center position
-const Vec2d*           pointsPos(void) const noexcept;        // raw vertex array
-template<IsShape S> S  as(void) const noexcept;               // cast to another shape type
-virtual void           move(const Vec2d&) noexcept = 0;       // translate shape
-virtual void           rotate(f32) noexcept = 0;              // rotate shape (radians)
-virtual void           scale(const Fact2d&) noexcept = 0;     // scale shape
-virtual void           resize(const Dim2d&) noexcept = 0;     // set new bounding box size
-virtual void           transform(const Vec2d&, f32, const Fact2d&) noexcept = 0; // translate + rotate + scale
-virtual bool           hasIntersected(const Geometry&) const noexcept = 0; // collision test (SAT)
+Camera(void);  // default camera
+Camera(const Vec2d& center, const Dim2d& size, const Dim2d& limit = nil); // camera with bounds
+
+void  zoom(f32)            noexcept;         // set zoom level
+void  move(const Vec2d&)   noexcept;         // move camera
+void  limit(const Dim2d&)  noexcept;         // set world boundaries
+void  resize(const Dim2d&) noexcept;         // set viewport size
+void  smoothing(f32)       noexcept;         // set smoothing factor (0.0 – 1.0)
+
+f32   zoom(void)       const noexcept;       // get zoom
+Dim2d size(void)       const noexcept;       // get viewport size
+Vec2d center(void)     const noexcept;       // get camera position
+Vec2d viewCenter(void) const noexcept;       // get the smoothed point the view is centered on (trails the followed point, clamped by limit)
+Dim2d limit(void)      const noexcept;       // get world boundaries
+Vec2d offset(void)     const noexcept;       // get last frame offset
+f32   smoothing(void)  const noexcept;       // get smoothing factor
+
+Vec2d followedPoint(void) const noexcept;    // get tracked point
+void  follow(const Followable&) noexcept;    // track a followable object
+void  unfollow(void)            noexcept;    // untrack followabled object
+
+Signal<> onMove;  // emitted when camera moves
+```
+
+### Followable trait
+
+```cpp
+virtual Vec2d center(void) const noexcept = 0;
 ```
 
 ---
 
-## Shape
+## Textures
+
+### TextureBase (abstract class)
 
 ```cpp
-Shape(const Vec2d& center, const Dim2d& size); // construct a regular polygon
-// All Geometry methods above are implemented here.
-// Triangulation for filled rendering is generated automatically.
+virtual void          move(const Vec2d&) noexcept = 0;                      // move texture (absolute move)
+virtual void          rotate(f32) noexcept = 0;                             // rotate texture (radians)
+virtual void          scale(const Fact2d&) noexcept = 0;                    // scale texture
+virtual void          resize(const Dim2d&) noexcept = 0;                    // resize texture
+virtual void          translate(const Vec2d&) noexcept = 0;                 // translate texture (relative move)
+virtual void          transform(const Vec2d&, f32, const Fact2d&) noexcept = 0; // translate + rotate + scale
+virtual Vec2d         center(void) const noexcept = 0;                      // get center position
+virtual Dim2d         size(void) const noexcept = 0;                        // get current size
+virtual Dim2d         realSize(void) const noexcept = 0;                    // get original image size
+virtual void          unclip(void) noexcept = 0;                            // remove clipping rectangle
+virtual void          clip(Area clip_area) noexcept = 0;                    // set clipping area
+virtual bool          hasIntersected(const Geometry&) const noexcept = 0;   // collision test
+virtual bool          hasIntersected(const TextureBase&) const noexcept;    // collision test (texture vs texture)
+virtual Area          clip(void) const noexcept = 0;                        // get current clip area
+virtual const Geometry& shape(void) const noexcept = 0;                     // get bounding shape
 ```
 
-### Custom Shapes
+### `Texture<T>` class
 
 ```cpp
-using Line      = Shape<2>;   // line segment
-using Diamond   = Shape<4>;   // diamond shape
-using Hexagon  = Shape<6>;   // hexagon
-using Ellipse   = Shape<36>;  // ellipse approximation
+Texture(ssv path, const S& shape); // load texture from file for a given shape
+// All TextureBase methods above are implemented here.
+```
 
-class Point     : public Shape<1>;  // single point
-class Triangle  : public Shape<3>;  // triangle
-class Rectangle : public Shape<4>;  // axis-aligned rectangle (optimized build)
-class Square    : public Rectangle; // uniform rectangle
-class Circle    : public Ellipse;   // circle (w == h enforced)
+### Texture alias
+
+```cpp
+template<typename S> using Image = Texture<S>;
+using Sprite = Texture<Rectangle>;
+```
+
+### Custom Textures
+
+#### Texts
+
+##### Text class
+
+```cpp
+Text(ssv font_name, Vec2d pos); // create text at position using a loaded font
+
+void anchorX(anchor::x) noexcept;      // set horizontal anchor (left, center, right)
+void anchorY(anchor::y) noexcept;      // set vertical anchor (top, middle, bottom)
+std::string text(void) const noexcept; // get current text content
+
+void write(ssv);   // set text content
+void append(ssv);  // append text to current content
+void append(fmt);  // append a formatting token (see below)
+void clear(void);  // clear text content
+
+void maxLength(u16) noexcept;         // set max wrap length (pixels)
+u16  maxLength(void) const noexcept;  // get max wrap length
+```
+
+##### Token enum
+
+```cpp
+// fmt tokens usable with Text::append(fmt)
+enum fmt : u8 {
+    nl,     // insert a newline
+    tab,    // insert a tab (4 spaces)
+    endl,   // mark next append() as a fresh write (erase current content first)
+    flush   // clear the text immediately
+};
+```
+##### Stream operators
+
+```cpp
+// Stream-style operators (remake2d/stream.hpp)
+Text& operator<<(Text&, Text&)     noexcept; // append another Text's content
+Text& operator<<(Text&, ssv)       noexcept; // append a string
+Text& operator<<(Text&, fmt)       noexcept; // append a fmt token
+template<IsBasicType T> Text& operator<<(Text&, const T&) noexcept; // append any basic/arithmetic type (stringified)
+```
+
+##### FontManager class (singleton font)
+
+```cpp
+void load(ssv tag, ssv path, u8 size); // load a font from file
+```
+
+#### Animation class
+
+```cpp
+Animation(ssv path, const Rectangle& shape,
+          u8 total_clips, Dim2d clip_size,
+          Vec2d start_pos = {0,0}, u8 spacing = 0); // create sprite sheet animation
+
+void play(i8 loop = 0, u8 fps = 12); // start animation (0=once, -1=infinite, n=n times)
+void pause(void) noexcept;           // pause animation
+void resume(void) noexcept;          // resume animation
+void stop(void) noexcept;            // stop and reset to first frame
+
+Signal<> onRepeat; // emit when animation remaining
+Signal<> onFinish; // emit when animation ended (in last remaining)
+```
+
+---
+
+## Physics
+
+### PhysicManager class (singleton `physics`)
+
+```cpp
+f32   gravitationalConstant(void) const noexcept;  // get gravity
+void  gravitationalConstant(f32) noexcept;         // set gravity
+f32   pixelsPerMeter(void) const noexcept;         // get pixel-to-meter ratio
+void  pixelsPerMeter(f32) noexcept;                // set pixel-to-meter ratio
+Area  world(void) const noexcept;                  // get world boundaries
+void  world(const Area&) noexcept;                 // set world boundaries (creates boundary walls)
+void  remove(PhysicBody&);                         // remove a body from the simulation
+
+std::vector<Tracker<PhysicBody>>& bodies(void)   const noexcept; // all physics bodies
+std::vector<Tracker<PhysicBody>>& statics(void)  const noexcept; // static bodies only
+std::vector<Tracker<PhysicBody>>& dynamics(void) const noexcept; // dynamic bodies only
+```
+
+### PhysicBody (base class)
+
+```cpp
+void        tag(ssv) noexcept;          // set identifying tag
+std::string tag(void) const noexcept;   // get tag
+u64         ID(void) const noexcept;    // get unique body ID
+
+void        isSolid(bool) noexcept;                  // set solid or sensor
+bool        isSolid(void) const noexcept;            // check if solid
+
+void        move(const Vec2d&) noexcept;             // move body (absolute move)
+void        rotate(f32) noexcept;                    // rotate body
+void        resize(const Dim2d&) noexcept;           // resize body
+void        scale(const Fact2d&) noexcept;           // scale body
+void        translate(const Vec2d&) noexcept;        // translate body (relative move)
+void        transform(const Vec2d&, f32, const Fact2d&) noexcept; // translate + rotate + scale
+
+Vec2d       center(void) const noexcept;    // get center position
+Dim2d       size(void) const noexcept;      // get size
+
+void        focusAnimation(ssv);            // focus an animation
+Animation&  animation(ssv);                 // get animation by name (use focused animation by default)
+void        linkAnimation(ssv, const Animation&); // attach an animation (first animation is automatically focused)
+
+// Parameter : Tracker<PhysicBody> self, Tracker<PhysicBody> other
+_PhysicSignal<Tracker<PhysicBody>, Tracker<PhysicBody>> onContact;       // emitted on contact persist
+_PhysicSignal<Tracker<PhysicBody>, Tracker<PhysicBody>> onContactStart;  // emitted on contact begin
+_PhysicSignal<Tracker<PhysicBody>, Tracker<PhysicBody>> onContactEnd;    // emitted on contact end
+```
+
+### StaticBody class
+
+```cpp
+explicit StaticBody(const Geometry& shape); // create and register a static physics body
+```
+
+### DynamicBody class
+
+```cpp
+explicit DynamicBody(const Geometry& shape); // create and register a dynamic physics body
+
+void mass(f32) noexcept;                    // set mass (kg)
+f32  mass(void) const noexcept;             // get mass (kg)
+
+void density(f32) noexcept;                 // set density (kg/m², independent of size)
+f32  density(void) const noexcept;          // get density (kg/m²)
+
+void bounce(f32) noexcept;                  // set restitution (0.0 – 1.0)
+f32  bounce(void) const noexcept;           // get restitution
+
+void bounceThreshold(f32) noexcept;         // set minimum velocity for bounce
+f32  bounceThreshold(void) const noexcept;  // get bounce threshold
+
+void infiniteBounce(bool) noexcept;         // enable or disable perfect bouncing
+bool infiniteBounce(void) const noexcept;   // check whether perfect bouncing is enabled
+
+void friction(f32) noexcept;                // set friction coefficient
+f32  friction(void) const noexcept;         // get friction coefficient
+
+void gravity(bool) noexcept;                // enable or disable gravity
+bool gravity(void) const noexcept;          // check whether gravity is enabled
+
+void isBullet(bool) noexcept;               // enable bullet (CCD) mode for fast objects
+bool isBullet(void) const noexcept;         // check whether bullet mode is enabled
+
+void warp(const Area&) noexcept;            // set screen-wrapping area
+Area warp(void) const noexcept;             // get screen-wrapping area
+
+void limit(const Area&) noexcept;           // set movement boundaries
+Area limit(void) const noexcept;            // get movement boundaries
+
+void velocity(const Vec2d&) noexcept;       // set linear velocity
+Vec2d velocity(void) const noexcept;        // get linear velocity
+
+void jump(f32) noexcept;                    // apply an upward impulse
+void push(const Vec2d&) noexcept;           // apply a continuous force
+
+// Parameter: Tracker<DynamicBody> self
+_PhysicSignal<Tracker<DynamicBody>> onMove;         // emitted while moving
+_PhysicSignal<Tracker<DynamicBody>> onMoveUp;       // emitted while moving upward
+_PhysicSignal<Tracker<DynamicBody>> onMoveDown;     // emitted while moving downward
+_PhysicSignal<Tracker<DynamicBody>> onMoveLeft;     // emitted while moving left
+_PhysicSignal<Tracker<DynamicBody>> onMoveRight;    // emitted while moving right
+```
+
+---
+
+## Delta time & Chronometer
+
+### Chronometer class
+
+```cpp
+void start(void) noexcept;   // start or restart the chronometer
+void stop(void) noexcept;    // stop and record final time
+void pause(void) noexcept;   // pause without resetting
+void resume(void) noexcept;  // resume after pause
+void reset(void) noexcept;   // reset all values to zero
+template <typename D = time::Second>
+fmax elapsedTime(void) noexcept; // get elapsed time in chosen unit
+```
+
+### DeltaTime class (singleton delta)
+
+```cpp
+fmax tick(void) const noexcept;    // delta time of current frame (seconds)
+fmax clock(void) const noexcept;   // get cumulated delta time since first frame (seconds)
+fmax FPS(void) const noexcept;     // current frames per second
+fmax maxFPS(void) const noexcept;  // get frame rate cap
+void maxFPS(fmax) noexcept;        // set frame rate cap (clamped 30–1440)
+void update(void);                 // advance delta and dispatch signals (called by loop)
+```
+
+---
+
+## Timers
+
+### Time unit
+
+```cpp
+namespace time {
+
+using Nanosecond  = std::chrono::duration<fmax, std::nano>;
+using Microsecond = std::chrono::duration<fmax, std::micro>;
+using Millisecond = std::chrono::duration<fmax, std::milli>;
+using Second      = std::chrono::duration<fmax, std::ratio<1>>;
+using Minute      = std::chrono::duration<fmax, std::ratio<60>>;
+using Hour        = std::chrono::duration<fmax, std::ratio<3600>>;
+using Day         = std::chrono::duration<fmax, std::ratio<86400>>;
+using Week        = std::chrono::duration<fmax, std::ratio<604800>>;
+using Month       = std::chrono::duration<fmax, std::ratio<2629800>>;   // 30.44 days
+using Year        = std::chrono::duration<fmax, std::ratio<31557600>>;  // 365.25 days
+
+void delay(time::Second) noexcept; // sleep for any time
+} // namespace time
+```
+
+### Timer class
+
+```cpp
+Timer(void);
+Timer(fmax limit);
+Timer(time::Second limit);
+
+void limit(fmax) noexcept;             // set limit (seconds)
+void limit(time::Second) noexcept;     // set limit
+fmax limit(void) const noexcept;       // get limit
+
+void start(void) noexcept;    // start / restart the timer
+void stop(void) noexcept;     // stop and reset
+void pause(void) noexcept;    // pause without resetting
+void resume(void) noexcept;   // resume after pause
+void repeat(bool) noexcept;   // auto-restart on timeout
+
+bool active(void)      const noexcept; // check if currently running
+bool elapsed(void)     const noexcept; // check if timeout occurred
+fmax elapsedTime(void) const noexcept; // current elapsed time
+
+_TimerSignal<> onTimeout; // emitted once when the timer elapses
+```
+
+---
+
+## Date & Clock
+
+### Date class
+
+```cpp
+Date(u8 day, u8 month, i32 year); // construct a date
+u8   day(void) const noexcept;    // get day
+u8   month(void) const noexcept;  // get month
+i32  year(void) const noexcept;   // get year
+char slice(void) const noexcept;  // get current separator character
+void day(u8) noexcept;            // set day
+void month(u8) noexcept;          // set month
+void year(i32) noexcept;          // set year
+void format(const ssv& fmt);      // set display format (e.g. "day/month/year")
+void date(const ssv& str);        // parse a date string
+std::string date(void) const;                 // format date to string
+bool dayIs(const Date& other) const noexcept; // compare with another date
+// Operators ==, !=, <, >, <=, >=
+```
+
+### Clock
+
+```cpp
+Clock(u8 hour, u8 minute, u8 second); // construct a time
+u8   hour(void) const noexcept;       // get hour
+u8   minute(void) const noexcept;     // get minute
+u8   second(void) const noexcept;     // get second
+char slice(void) const noexcept;      // get current separator
+void hour(const u8&) noexcept;        // set hour
+void minute(const u8&) noexcept;      // set minute
+void second(const u8&) noexcept;      // set second
+void format(const ssv& fmt);          // set display format (e.g. "hour:minute:second")
+void time(const ssv& str);            // parse a time string
+std::string time(void) const;         // format time to string
+bool timeIs(const Clock& other) const noexcept; // compare with another time
+// Operators ==, !=, <, >, <=, >=
 ```
 
 ---
@@ -282,14 +771,14 @@ void  reserve(usize size);  // pre-allocate internal storage
 
 ---
 
-## EventManager (singleton `event`)
+## EventManager class (singleton `event`)
 
 ```cpp
 void poll(void);                  // process all pending events (non-blocking)
 void wait(void);                  // wait indefinitely for an event
 void wait(time::Second);          // wait for an event with timeout
-void textInput(bool);			  // Enable/disable text read mode
-bool textInput(void);   		  // check text read mode stat
+void textInput(bool);              // Enable/disable text read mode
+bool textInput(void);             // check text read mode stat
 ```
 
 ### Keyboard
@@ -405,117 +894,378 @@ _EventSignal<>            onEventNone;        // no event occurred (idle)
 
 ---
 
-## Chronometer
+## Sounds
+
+### Sound (abstract class)
 
 ```cpp
-void start(void) noexcept;   // start or restart the chronometer
-void stop(void) noexcept;    // stop and record final time
-void pause(void) noexcept;   // pause without resetting
-void resume(void) noexcept;  // resume after pause
-void reset(void) noexcept;   // reset all values to zero
-template <typename D = time::Second>
-fmax elapsedTime(void) noexcept; // get elapsed time in chosen unit
+i8 playFor(void) const noexcept; // remaining loops
+u8 volume(void)  const noexcept; // current volume
+
+virtual void play(i8 = 0) = 0;                // start playback (0=once, -1=infinite, n=n times)
+virtual void stop(void) = 0;                  // stop playback
+virtual void pause(void) = 0;                 // pause playback
+virtual void resume(void) = 0;                // resume playback
+virtual void volume(u8) noexcept = 0;         // set volume (1–128)
+
+Signal<> onRepeat; // emit when sound remaining
+Signal<> onFinish; // emit when sound ended (in last remaining)
+```
+
+### Music class
+
+```cpp
+Music(ssv path, u8 volume = 64);    // load music file
+void play(i8 loop = 0) override;    // start music
+void stop(void) override;           // stop music
+void pause(void) override;          // pause music
+void resume(void) override;         // resume music
+void volume(u8) noexcept override;  // set music volume
+```
+
+### SFX class
+
+```cpp
+SFX(ssv path, u8 volume = 64);     // load sound effect file
+void play(i8 loop = 0) override;   // play sound
+void stop(void) override;          // stop sound on current channel
+void stopAll(void);                // stop all channels playing this SFX
+void pause(void) override;         // pause sound
+void resume(void) override;        // resume sound
+void volume(u8) noexcept override; // set sound volume
 ```
 
 ---
 
-## DeltaTime (singleton delta)
+## TileMaps
+
+### TileMapData struct
 
 ```cpp
-fmax tick(void) const noexcept;    // delta time of current frame (seconds)
-fmax FPS(void) const noexcept;     // current frames per second
-fmax maxFPS(void) const noexcept;  // frame rate cap
-void maxFPS(fmax) noexcept;        // set frame rate cap (clamped 30–1440)
-void update(void);                 // advance delta and dispatch signals (called by loop)
+Vec2d  center;
+Dim2d  size;
+Grid2d cut;
+Dim2d  clip_size;
+Vec2d  clip_start;
+Vec2d  margin;
+
+TileMapData (Vec2d center, Dim2d size, Grid2d cut, Dim2d clip_size, Vec2d clip_start = 0, Vec2d margin = 0);
+```
+
+### TileMap class
+
+```cpp
+TileMap(ssv tileset_path, TileMapData data); // create tile map
+
+using TileID       = u32;                          // tile identifier type
+using TileTemplate = std::vector<TileID>;          // tile layout type
+
+Vec2d  center(void)    const noexcept;             // get map position
+Dim2d  size(void)      const noexcept;             // get map size
+Dim2d  clip(void)      const noexcept;             // get tile clip size
+Grid2d cut(void)       const noexcept;             // get grid dimensions
+TileMapData data(void) const noexcept;             // get all grid data
+
+void rotate(f32)             noexcept;            // rotate map
+void move(const Vec2d&)      noexcept;            // move map (absolute move)
+void scale(const Fact2d&)    noexcept;            // scale map
+void resize(const Dim2d&)    noexcept;            // resize map
+void translate(const Vec2d&) noexcept;            // translate map (relative move)
+void transform(const Vec2d&, f32, const Fact2d&) noexcept; // translate + rotate + scale
+
+void   tag(ssv, TileID);              // assign a tag to a tile ID
+void   counterStart(i16) noexcept;    // set starting tile ID offset
+
+void   load(TileTemplate);            // load tile layout
+void   build(void) noexcept;          // build physics and animations (async)
+
+void        applyPhysic(TileID);      // apply physics to a tile type
+void        applyPhysic(ssv);         // apply physics to a tagged tile type
+PhysicBody& body(TileID);             // get physics body by tile ID
+PhysicBody& body(ssv);                // get physics body by tag
+
+u32  tileCount(void) const noexcept;        // total number of tiles
+u32  tileCount(TileID) const noexcept;      // count of a specific tile type
 ```
 
 ---
 
-## Timer / TimerManager (singleton `timer`)
+## TileGrid
 
 ```cpp
-// Time unit
-namespace time {
+TileGrid(const Vec2d& center, const Dim2d& size, const Grid2d& cut); // create a grid
 
-using Nanosecond  = std::chrono::duration<fmax, std::nano>;
-using Microsecond = std::chrono::duration<fmax, std::micro>;
-using Millisecond = std::chrono::duration<fmax, std::milli>;
-using Second      = std::chrono::duration<fmax, std::ratio<1>>;
-using Minute      = std::chrono::duration<fmax, std::ratio<60>>;
-using Hour        = std::chrono::duration<fmax, std::ratio<3600>>;
-using Day         = std::chrono::duration<fmax, std::ratio<86400>>;
-using Week        = std::chrono::duration<fmax, std::ratio<604800>>;
-using Month       = std::chrono::duration<fmax, std::ratio<2629800>>;   // 30.44 days
-using Year        = std::chrono::duration<fmax, std::ratio<31557600>>;  // 365.25 days
+void move(const Vec2d&)   noexcept;     // move grid center
+void cut(const Grid2d&)   noexcept;     // change grid divisions
+void resize(const Dim2d&) noexcept;     // resize grid
+void scale(const Fact2d&)  noexcept;    // scale grid
+void translate(const Vec2d&) noexcept;  // translate grid (relative move)
+void transform(const Vec2d&, const Fact2d&) noexcept; // translate + scale
 
-void delay(time::Second) noexcept; // sleep for any time
-}
+usize   count(void)         const noexcept;   // total number of cells
+Dim2d   size(void)          const noexcept;   // grid size
+Grid2d  cut(void)           const noexcept;   // current grid divisions
+Vec2d   center(void)        const noexcept;   // grid center
+Area    cell(const Grid2d&) const noexcept;   // get a specific cell area by (col, row)
 
-// Timer
-Timer(void);
-Timer(fmax limit);
-Timer(time::Second limit);
 
-void limit(fmax) noexcept;             // set limit (seconds)
-void limit(time::Second) noexcept;     // set limit
-fmax limit(void) const noexcept;       // get limit
-
-void start(void) noexcept;    // start / restart the timer
-void stop(void) noexcept;     // stop and reset
-void pause(void) noexcept;    // pause without resetting
-void resume(void) noexcept;   // resume after pause
-void repeat(bool) noexcept;   // auto-restart on timeout
-
-bool active(void)      const noexcept; // check if currently running
-bool elapsed(void)     const noexcept; // check if timeout occurred
-fmax elapsedTime(void) const noexcept; // current elapsed time
-
-_TimerSignal<> onTimeout; // emitted once when the timer elapses
+std::vector<Area>& cells(void)             noexcept; // get all cell areas
+const std::vector<Area>& cells(void) const noexcept; // get all cell areas (const)
 ```
 
 ---
 
-## Date
+## Parallax
 
 ```cpp
-Date(u8 day, u8 month, i32 year); // construct a date
-u8   day(void) const noexcept;    // get day
-u8   month(void) const noexcept;  // get month
-i32  year(void) const noexcept;   // get year
-char slice(void) const noexcept;  // get current separator character
-void day(u8) noexcept;            // set day
-void month(u8) noexcept;          // set month
-void year(i32) noexcept;          // set year
-void format(const ssv& fmt);      // set display format (e.g. "day/month/year")
-void date(const ssv& str);        // parse a date string
-std::string date(void) const;                 // format date to string
-bool dayIs(const Date& other) const noexcept; // compare with another date
-// Operators ==, !=, <, >, <=, >=
+Parallax(const Vec2d& center, const Dim2d& size, sav<Sprite> sprites, sav<u8> quotients); // create parallax background
+
+void scale(const Fact2d&)   noexcept;  // scale background
+void move(const Vec2d&)     noexcept;  // move background
+void resize(const Dim2d&)   noexcept;  // resize background
+void translate(const Vec2d&) noexcept; // translate background (relative move)
+void transform(const Vec2d&, const Fact2d&) noexcept; // translate + scale
+
+void  velocity(const Vec2d&) noexcept;  // set scroll speed
+Vec2d velocity(void)   const noexcept;  // get scroll speed
+Dim2d size(void)       const noexcept;  // get size
+Vec2d center(void)     const noexcept;  // get center
+void  linkCamera(const Camera&) noexcept; // scroll with a camera's movement
 ```
 
 ---
 
-## Clock
+## Save system
+
+### Data class
 
 ```cpp
-Clock(u8 hour, u8 minute, u8 second); // construct a time
-u8   hour(void) const noexcept;       // get hour
-u8   minute(void) const noexcept;     // get minute
-u8   second(void) const noexcept;     // get second
-char slice(void) const noexcept;      // get current separator
-void hour(const u8&) noexcept;        // set hour
-void minute(const u8&) noexcept;      // set minute
-void second(const u8&) noexcept;      // set second
-void format(const ssv& fmt);          // set display format (e.g. "hour:minute:second")
-void time(const ssv& str);            // parse a time string
-std::string time(void) const;         // format time to string
-bool timeIs(const Clock& other) const noexcept; // compare with another time
-// Operators ==, !=, <, >, <=, >=
+using Value = std::variant<
+    Nil,
+    byte,
+    rune,
+    imax,
+    fmax,
+    bool,
+    Vec2d,
+    Fact2d,
+    Grid2d,
+    Dim2d,
+    Color,
+    Area,
+    std::string,
+    std::vector<Data>,
+    std::map<std::string, Data>
+>;
+
+Value value;
+
+Data(byte);
+Data(rune);
+Data(int);
+Data(imax);
+Data(fmax);
+Data(bool);
+Data(Vec2d);
+Data(Fact2d);
+Data(Grid2d);
+Data(Dim2d);
+Data(Color);
+Data(Area);
+Data(ssv);
+Data(std::vector<Data>);
+Data(std::map<std::string, Data>);
+
+static Data list(sav<Data>);                              // create list
+static Data map(sav<std::pair<const std::string, Data>>); // create map
+
+const Data& operator[](ssv key) const;     // access map field by key
+const Data& operator[](usize idx) const;   // access list element by index
+
+template<typename T> T get(ssv key) const;    // typed field access
+template<typename T> operator T(void) const;  // implicit conversion
+```
+
+### Savable trait
+
+```cpp
+virtual Data sdata(void) const  = 0;  // serialize to Data
+virtual void ldata(const Data&) = 0;  // load from Data
+```
+
+### DataFile
+
+```cpp
+DataFile(ssv name);           // open or create a data file
+void save(const Data&);       // save raw Data
+void load(Data&);             // load raw Data
+void save(const ISavable&);   // save a savable object
+void load(ISavable&);         // load into a savable object
+
+void        remove(void)      noexcept;    // delete the file
+bool        exist(void) const noexcept;    // check if file exists
+std::string path(void)  const noexcept;    // get full file path
+std::string name(void)  const noexcept;    // get file name
+
+template<IsSavable T> friend DataFile& operator<<(DataFile&, const T&); // stream-save a savable object
+template<IsSavable T> friend DataFile& operator>>(DataFile&, T&);       // stream-load a savable object
+```
+
+### SaveManager (singleton data)
+
+```cpp
+void        root(ssv) noexcept;         // set root directory
+std::string root(void) const noexcept;  // get root directory
+
+bool        initialized(void) const noexcept; // check if initialized
 ```
 
 ---
 
-## System (singleton `system`)
+## Scene & Actor
+
+### Actor class
+
+```cpp
+virtual void update(void) = 0;     // update logic (override in derived)
+
+void addChild(Actor&)      noexcept;  // add child
+void removeChild(Actor&)   noexcept;  // remove child
+
+UnsafeTracker<Actor>& parent(void)             noexcept; // get current parent (mutable)
+const UnsafeTracker<Actor>& parent(void) const noexcept; // get current parent (constant)
+
+std::vector<UnsafeTracker<Actor>>& children(void)             noexcept; // get all children (mutable)
+const std::vector<UnsafeTracker<Actor>>& children(void) const noexcept; // get all children (constant)
+
+void active(bool)       noexcept; // enable/disable active
+bool active(void) const noexcept; // check if is active
+```
+
+### `PhysicActor<P>` class (inherit from Actor)
+
+```cpp
+PhysicActor(const Geometry&); // create actor with physics body
+P body; // public physics body member
+
+virtual void update(void) override {}; // update logic (override in derived)
+
+using StaticActor  = PhysicActor<StaticBody>;
+using DynamicActor = PhysicActor<DynamicBody>;
+```
+
+### Scene class
+
+```cpp
+void execute(const Frame&);               // set main update function
+void add(Actor&, i16 layer = 0);          // add actor to a layer
+void add(const Frame&, i16 layer = 0);    // add function to a layer
+void remove(Actor&);                      // remove actor from scene
+void update(void);                        // run one frame
+void active(bool)       noexcept;         // enable/disable active
+bool active(void) const noexcept;         // check if is active
+void setActorActive(Actor&, bool);        // enable/disable a specific actor
+void setLayerActive(i16 layer, bool);     // enable/disable all actors on a layer
+```
+
+### Act class
+
+```cpp
+void add(ssv name, Scene&);               // register a scene
+void link(ssv name, sav<ssv> scenes);     // group scenes under a tag
+void focus(ssv);                          // activate a scene or link
+void update(ssv) const;                   // update a specific scene or link
+void update(void) const;                  // update focused scene(s)
+void updates(void) const;                 // update all scenes
+
+Tracker<Scene>       scene(ssv);          // get scene by tag
+const Tracker<Scene> scene(ssv) const;    // get scene by tag (const)
+```
+
+---
+
+## C-Routine
+
+### `Croutine<Args...>` class
+
+```cpp
+template<typename F> void load(F&& function);  // attach a coroutine function
+void run(Args... args);                        // start with arguments
+void run(void);                                // start without arguments (Croutine<> only)
+void resume(void) noexcept;                    // resume after pause
+void stop(void) noexcept;                      // stop permanently
+void wait(void) noexcept;                      // block caller until coroutine finishes
+bool isRunning(void) noexcept;                 // check if currently running
+u64  ID(void) const noexcept;                  // get coroutine ID
+u64  majorID(void) const noexcept;             // get worker thread ID
+void priority(croutine::priority) noexcept;    // set scheduling priority (engine, heavy, user)
+void isEngine(bool) noexcept;                  // mark as engine priority
+void isHeavy(bool) noexcept;                   // mark as heavy priority
+auto operator co_await(void) noexcept;         // await completion from another coroutine
+```
+
+### Macros helpers
+
+```cpp
+rmk_pause();            // yield execution back to the scheduler
+rmk_await(coro);        // await another croutine
+rmk_lockedPause(lock);  // yield while releasing a PauseGuard lock
+```
+
+### Lock (coroutine-safe locks)
+
+#### PauseGuard
+
+```cpp
+explicit PauseGuard(std::mutex&); // lock mutex on construction
+void unlock(void) noexcept;       // manually unlock
+void relock(void) noexcept;       // manually re-lock
+```
+
+#### SharedPause
+
+```cpp
+explicit SharedPause(std::shared_mutex&); // shared lock on construction
+void unlock(void) noexcept;               // manually unlock
+void relock(void) noexcept;               // manually re-lock
+```
+
+#### Macro helper
+
+```cpp
+rmk_lockedPause(lock); // release lock, yield, re-acquire on resume
+```
+
+---
+
+## Random class (singleton random)
+
+```cpp
+u32  seed(void) noexcept;        // get current seed
+void seed(u32)  noexcept;        // set seed
+
+u32  randSeed(void) noexcept;    // generate a hardware random seed
+void rollSeed(void) noexcept;    // generate and apply a new random seed
+
+template<IsBasicType T = i32> T rand(const T& min, const T& max) noexcept;      // random integer/float
+template<> Vec2d  rand<Vec2d>(const Vec2d& min, const Vec2d& max) noexcept;     // random vector
+template<> Fact2d rand<Fact2d>(const Fact2d& min, const Fact2d& max) noexcept;  // random vector
+template<> Grid2d rand<Grid2d>(const Grid2d& min, const Grid2d& max) noexcept;  // random vector
+template<> Dim2d  rand<Dim2d>(const Dim2d& min, const Dim2d& max) noexcept;     // random dimensions
+template<> Color  rand<Color>(const Color& min, const Color& max) noexcept;     // random color in HSL range
+
+Color mixColor(f32 saturation = 1.0f, f32 lightness = 0.5f) noexcept;   // random vivid color (HSL)
+
+template<typename T> T choice(const sav<T>&) noexcept;            // random element from span
+std::string choice(const sav<ssv>&) noexcept;        // random string from span
+
+std::vector<u8> dice(u8 n, u8 faces) noexcept;  // roll n dice with given face count
+bool chance(f32 probability) noexcept;          // true with given probability (0.0–1.0)
+```
+
+---
+
+## System class (singleton `system`)
 
 ```cpp
 void init(void);    // initialize SDL and all subsystems (must be called before Window)
@@ -533,12 +1283,12 @@ struct Info {
 };
 
 struct Setup {
-    void allocateChannels(u16);                  // set number of audio channels
-    bool backend(ssv);              // set render backend
-    bool audioMode(ssv);            // set audio resampling mode
-    bool scalingMode(ssv);          // set render scaling quality
-    bool audioCategory(ssv);        // set audio category
-    bool mouseRelativeMode(ssv);    // set mouse relative mode
+    void allocateChannels(u16);       // set number of audio channels
+    bool backend(ssv);                // set render backend
+    bool audioMode(ssv);              // set audio resampling mode
+    bool scalingMode(ssv);            // set render scaling quality
+    bool audioCategory(ssv);          // set audio category
+    bool mouseRelativeMode(ssv);      // set mouse relative mode
     bool mobileOrientation(sav<ssv>); // set allowed orientations
 };
 
@@ -559,559 +1309,19 @@ Toggle toggle;  // system toggles (must be called before init)
 
 ---
 
-## PhysicManager (singleton `physics`)
-
-```cpp
-f32   gravitationalConstant(void) const noexcept;  // get gravity
-void  gravitationalConstant(f32) noexcept;         // set gravity
-f32   pixelsPerMeter(void) const noexcept;         // get pixel-to-meter ratio
-void  pixelsPerMeter(f32) noexcept;                // set pixel-to-meter ratio
-Area  world(void) const noexcept;                  // get world boundaries
-void  world(const Area&) noexcept;                 // set world boundaries (creates boundary walls)
-void  remove(PhysicBody&);                         // remove a body from the simulation
-
-std::vector<Tracker<PhysicBody>>& bodies(void)   const noexcept; // all physics bodies
-std::vector<Tracker<PhysicBody>>& statics(void)  const noexcept; // static bodies only
-std::vector<Tracker<PhysicBody>>& dynamics(void) const noexcept; // dynamic bodies only
-```
-
----
-
-## PhysicBody
-
-```cpp
-void        tag(ssv) noexcept;         // set identifying tag
-std::string tag(void) const noexcept;                // get tag
-u64         ID(void) const noexcept;                 // get unique body ID
-void        isSolid(bool) noexcept;                  // set solid or sensor
-bool        isSolid(void) const noexcept;            // check if solid
-void        move(const Vec2d&) noexcept;             // move body
-void        rotate(f32) noexcept;                    // rotate body
-void        scale(const Fact2d&) noexcept;           // scale body
-void        resize(const Dim2d&) noexcept;           // resize body
-Vec2d       center(void) const noexcept;             // get center position
-Dim2d       size(void) const noexcept;               // get size
-void        focusAnimation(ssv); 	     // focus an animation
-Animation&  animation(ssv);             // get animation by name (use focused animation by default)
-void        linkAnimation(ssv, const Animation&); // attach an animation (first animation is automatically focused)
-
-// Parameter : Tracker<PhysicBody> self, Tracker<PhysicBody> other
-_PhysicSignal<Tracker<PhysicBody>, Tracker<PhysicBody>> onContact;       // emitted on contact persist
-_PhysicSignal<Tracker<PhysicBody>, Tracker<PhysicBody>> onContactStart;  // emitted on contact begin
-_PhysicSignal<Tracker<PhysicBody>, Tracker<PhysicBody>> onContactEnd;    // emitted on contact end
-```
-
----
-
-## StaticBody
-
-```cpp
-explicit StaticBody(const Geometry& shape); // create and register a static physics body
-```
-
----
-
-## DynamicBody
-
-```cpp
-explicit DynamicBody(const Geometry& shape); // create and register a dynamic physics body
-void mass(f32) noexcept;                    // set mass (kg)
-f32  mass(void) const noexcept;             // get mass (kg)
-
-void density(f32) noexcept;                 // set density (kg/m², independent of size)
-f32  density(void) const noexcept;          // get density (kg/m²)
-
-void bounce(f32) noexcept;                  // set restitution (0.0 – 1.0)
-f32  bounce(void) const noexcept;           // get restitution
-
-void bounceThreshold(f32) noexcept;         // set minimum velocity for bounce
-f32  bounceThreshold(void) const noexcept;  // get bounce threshold
-
-void infiniteBounce(bool) noexcept;         // enable or disable perfect bouncing
-bool infiniteBounce(void) const noexcept;   // check whether perfect bouncing is enabled
-
-void friction(f32) noexcept;                // set friction coefficient
-f32  friction(void) const noexcept;         // get friction coefficient
-
-void gravity(bool) noexcept;                // enable or disable gravity
-bool gravity(void) const noexcept;          // check whether gravity is enabled
-
-void isBullet(bool) noexcept;               // enable bullet (CCD) mode for fast objects
-bool isBullet(void) const noexcept;         // check whether bullet mode is enabled
-
-void warp(const Area&) noexcept;            // set screen-wrapping area
-Area warp(void) const noexcept;             // get screen-wrapping area
-
-void limit(const Area&) noexcept;           // set movement boundaries
-Area limit(void) const noexcept;            // get movement boundaries
-
-void velocity(const Vec2d&) noexcept;       // set linear velocity
-Vec2d velocity(void) const noexcept;        // get linear velocity
-
-void jump(f32) noexcept;                    // apply an upward impulse
-void push(const Vec2d&) noexcept;           // apply a continuous force
-
-// Parameter: Tracker<DynamicBody> self
-_PhysicSignal<Tracker<DynamicBody>> onMove;         // emitted while moving
-_PhysicSignal<Tracker<DynamicBody>> onMoveUp;       // emitted while moving upward
-_PhysicSignal<Tracker<DynamicBody>> onMoveDown;     // emitted while moving downward
-_PhysicSignal<Tracker<DynamicBody>> onMoveLeft;     // emitted while moving left
-_PhysicSignal<Tracker<DynamicBody>> onMoveRight;    // emitted while moving right
-```
-
----
-
-## Sound / Music / SFX
-
-```cpp
-// Sound (abstract base)
-i8 playFor(void) const noexcept; // remaining loops
-u8 volume(void)  const noexcept; // current volume
-
-virtual void play(i8 = 0) = 0;                // start playback (0=once, -1=infinite, n=n times)
-virtual void stop(void) = 0;                  // stop playback
-virtual void pause(void) = 0;                 // pause playback
-virtual void resume(void) = 0;                // resume playback
-virtual void volume(u8) noexcept = 0;         // set volume (1–128)
-
-Signal<> onRepeat; // emit when sound remaining
-Signal<> onFinish; // emit when sound ended (in last remaining)
-
-// Music
-Music(ssv path, u8 volume = 64); // load music file
-void play(i8 loop = 0) override;              // start music
-void stop(void) override;                     // stop music
-void pause(void) override;                    // pause music
-void resume(void) override;                   // resume music
-void volume(u8) noexcept override;            // set music volume
-
-// SFX
-SFX(ssv path, u8 volume = 64);  // load sound effect file
-void play(i8 loop = 0) override;              // play sound
-void stop(void) override;                     // stop sound on current channel
-void stopAll(void);                           // stop all channels playing this SFX
-void pause(void) override;                    // pause sound
-void resume(void) override;                   // resume sound
-void volume(u8) noexcept override;            // set sound volume
-```
-
----
-
-## TextureBase (abstract)
-
-```cpp
-virtual void          move(const Vec2d&) noexcept = 0;                      // translate texture
-virtual void          rotate(f32) noexcept = 0;                             // rotate texture (radians)
-virtual void          scale(const Fact2d&) noexcept = 0;                    // scale texture
-virtual void          resize(const Dim2d&) noexcept = 0;                    // resize texture
-virtual void          transform(const Vec2d&, f32, const Fact2d&) noexcept = 0; // translate + rotate + scale
-virtual Vec2d         center(void) const noexcept = 0;                      // get center position
-virtual Dim2d         size(void) const noexcept = 0;                        // get current size
-virtual Dim2d         realSize(void) const noexcept = 0;                    // get original image size
-virtual void          unclip(void) noexcept = 0;                            // remove clipping rectangle
-virtual void          clip(Area clip_area) noexcept = 0;                    // set clipping area
-virtual bool          hasIntersected(const Geometry&) const noexcept = 0;   // collision test
-virtual bool          hasIntersected(const TextureBase&) const noexcept;    // collision test (texture vs texture)
-virtual Area          clip(void) const noexcept = 0;                        // get current clip area
-virtual const Geometry& shape(void) const noexcept = 0;                     // get bounding shape
-```
-
----
-
-## Texture / Sprite / Image
-
-```cpp
-Texture(ssv path, const S& shape); // load texture from file for a given shape
-// All TextureBase methods above are implemented here.
-
-// Sprite alias (Rectangle shape)
-Sprite(ssv path, const Rectangle&); // rectangular sprite
-```
-
----
-
-## Text
-
-```cpp
-Text(ssv font_name, Vec2d pos); // create text at position using a loaded font
-
-void anchorX(anchor::x) noexcept;      // set horizontal anchor (left, center, right)
-void anchorY(anchor::y) noexcept;      // set vertical anchor (top, middle, bottom)
-std::string text(void) const noexcept; // get current text content
-
-void write(ssv);   // set text content
-void append(ssv);  // append text to current content
-void append(fmt);  // append a formatting token (see below)
-void clear(void);  // clear text content
-
-void maxLength(u16) noexcept;         // set max wrap length (pixels)
-u16  maxLength(void) const noexcept;  // get max wrap length
-```
-
-```cpp
-// fmt tokens usable with Text::append(fmt)
-enum fmt : u8 {
-    nl,     // insert a newline
-    tab,    // insert a tab (4 spaces)
-    endl,   // mark next append() as a fresh write (erase current content first)
-    flush   // clear the text immediately
-};
-```
-
-```cpp
-// Stream-style operators (remake2d/stream.hpp)
-Text& operator<<(Text&, Text&)     noexcept; // append another Text's content
-Text& operator<<(Text&, ssv)       noexcept; // append a string
-Text& operator<<(Text&, fmt)       noexcept; // append a fmt token
-template<IsBasicType T> Text& operator<<(Text&, const T&) noexcept; // append any basic/arithmetic type (stringified)
-```
-
----
-
-## FontManager (singleton font)
-
-```cpp
-void load(ssv tag, ssv path, u8 size); // load a font from file
-```
-
----
-
-## Animation
-
-```cpp
-Animation(ssv path, const Rectangle& shape,
-          u8 total_clips, Dim2d clip_size,
-          Vec2d start_pos = {0,0}, u8 spacing = 0); // create sprite sheet animation
-
-void play(i8 loop = 0, u8 fps = 12); // start animation (0=once, -1=infinite, n=n times)
-void pause(void) noexcept;           // pause animation
-void resume(void) noexcept;          // resume animation
-void stop(void) noexcept;            // stop and reset to first frame
-
-Signal<> onRepeat; // emit when animation remaining
-Signal<> onFinish; // emit when animation ended (in last remaining)
-```
-
----
-
-## Camera
-
-```cpp
-Camera(void);  // default camera
-Camera(const Vec2d& center, const Dim2d& size, const Dim2d& limit = nil); // camera with bounds
-
-void  zoom(f32)            noexcept;         // set zoom level
-void  move(const Vec2d&)   noexcept;         // move camera
-void  limit(const Dim2d&)  noexcept;         // set world boundaries
-void  resize(const Dim2d&) noexcept;         // set viewport size
-void  smoothing(f32)       noexcept;         // set smoothing factor (0.0 – 1.0)
-
-f32   zoom(void)       const noexcept;       // get zoom
-Dim2d size(void)       const noexcept;       // get viewport size
-Vec2d center(void)     const noexcept;       // get camera position
-Vec2d viewCenter(void) const noexcept;       // get the smoothed point the view is centered on (trails the followed point, clamped by limit)
-Dim2d limit(void)      const noexcept;       // get world boundaries
-Vec2d offset(void)     const noexcept;       // get last frame offset
-f32   smoothing(void)  const noexcept;       // get smoothing factor
-
-Vec2d followedPoint(void) const noexcept;    // get tracked point
-void  follow(const Followable&) noexcept;    // track a followable object
-void  unfollow(void)            noexcept;    // track a followable object
-
-Signal<> onMove;  // emitted when camera moves
-```
-
-### Followable
-
-```cpp
-virtual Vec2d center(void) const noexcept = 0;
-```
-
----
-
-## TileMap
-
-```cpp
-
-struct TileMapData {
-    Vec2d  center;
-    Dim2d  size;
-    Grid2d cut;
-    Dim2d  clip_size;
-    Vec2d  clip_start;
-    Vec2d  margin;
-};
-
-// TileMapData constructor
-TileMapData (Vec2d center, Dim2d size, Grid2d cut, Dim2d clip_size, Vec2d clip_start = 0, Vec2d margin = 0);
-
-TileMap(ssv tileset_path, TileMapData data); // create tile map
-
-using TileID       = u32;                          // tile identifier type
-using TileTemplate = std::vector<TileID>;          // tile layout type
-
-Vec2d  center(void)    const noexcept;             // get map position
-Dim2d  size(void)      const noexcept;             // get map size
-Dim2d  clip(void)      const noexcept;             // get tile clip size
-Grid2d cut(void)       const noexcept;             // get grid dimensions
-TileMapData data(void) const noexcept;             // get all grid data
-
-void   move(Vec2d)       noexcept;                 // move map
-void   resize(Dim2d)     noexcept;                 // resize map
-void   counterStart(i16) noexcept;                 // set starting tile ID offset
-void   tag(ssv, TileID);              // assign a tag to a tile ID
-
-void   load(TileTemplate);            // load tile layout
-void   build(void) noexcept;          // build physics and animations (async)
-
-void        applyPhysic(TileID);      // apply physics to a tile type
-void        applyPhysic(ssv);         // apply physics to a tagged tile type
-PhysicBody& body(TileID);             // get physics body by tile ID
-PhysicBody& body(ssv);                // get physics body by tag
-
-u32  tileCount(void) const noexcept;        // total number of tiles
-u32  tileCount(TileID) const noexcept;      // count of a specific tile type
-```
-
----
-
-## TileGrid
-
-```cpp
-TileGrid(const Vec2d& center, const Dim2d& size, const Grid2d& cut); // create a grid
-void move(const Vec2d&)   noexcept;   // move grid center
-void cut(const Grid2d&)   noexcept;   // change grid divisions
-void resize(const Dim2d&) noexcept;   // resize grid
-
-usize         count(void)         const noexcept;   // total number of cells
-Dim2d         size(void)          const noexcept;   // grid size
-Grid2d        cut(void)           const noexcept;   // current grid divisions
-Vec2d         center(void)        const noexcept;   // grid center
-Area          cell(const Grid2d&) const noexcept;   // get a specific cell area by (col, row)
-
-std::vector<Area>& cells(void)             noexcept; // get all cell areas
-const std::vector<Area>& cells(void) const noexcept; // get all cell areas (const)
-```
-
----
-
-## Parallax
-
-```cpp
-Parallax(const Vec2d& center, const Dim2d& size, const std::vector<Sprite>& sprites, const std::vector<u8>& quotients); // create parallax background
-void  move(const Vec2d&)     noexcept;  // move background
-void  resize(const Dim2d&)   noexcept;  // resize background
-void  velocity(const Vec2d&) noexcept;  // set scroll speed
-Vec2d velocity(void)   const noexcept;  // get scroll speed
-Dim2d size(void)       const noexcept;  // get size
-Vec2d center(void)     const noexcept;  // get center
-void  linkCamera(const Camera&) noexcept; // scroll with a camera's movement
-```
-
----
-
-## Data / Save
-
-```cpp
-// Data (sum type)
-Data(byte);
-Data(rune);
-Data(int);
-Data(imax);
-Data(fmax);
-Data(bool);
-Data(Vec2d);
-Data(Fact2d);
-Data(Grid2d);
-Data(Dim2d);
-Data(Color);
-Data(Area);
-Data(ssv);
-Data(std::vector<Data>);
-Data(std::map<std::string, Data>);
-
-static Data list(sav<Data>);                              // create list
-static Data map(sav<std::pair<const std::string, Data>>); // create map
-
-const Data& operator[](usize idx) const;                // access list element by index
-const Data& operator[](ssv key) const;     // access map field by key
-
-template<typename T> operator T(void) const;            // implicit conversion
-template<typename T> T get(ssv key) const; // typed field access
-
-// Savable
-virtual Data sdata(void) const  = 0;  // serialize to Data
-virtual void ldata(const Data&) = 0;  // load from Data
-
-// DataFile
-DataFile(ssv name);           // open or create a data file
-void save(const Data&);                    // save raw Data
-void load(Data&);                          // load raw Data
-void save(const ISavable&);                // save a savable object
-void load(ISavable&);                      // load into a savable object
-
-void        remove(void)      noexcept;    // delete the file
-bool        exist(void) const noexcept;    // check if file exists
-std::string path(void)  const noexcept;    // get full file path
-std::string name(void)  const noexcept;    // get file name
-
-template<IsSavable T> friend DataFile& operator<<(DataFile&, const T&); // stream-save a savable object
-template<IsSavable T> friend DataFile& operator>>(DataFile&, T&);       // stream-load a savable object
-
-// SaveManager (singleton data)
-std::string root(void)       const noexcept;    // get root directory
-void        root(ssv) noexcept;    // set root directory
-
-bool        isInitialized(void) const noexcept; // check if initialized
-```
-
----
-
-## Scene & Actor
-
-```cpp
-// Actor
-virtual void update(void) = 0;     // update logic (override in derived)
-
-void addChild(Actor&)      noexcept;  // add child
-void removeChild(Actor&)   noexcept;  // remove child
-
-UnsafeTracker<Actor>& parent(void)             noexcept; // get current parent (mutable)
-const UnsafeTracker<Actor>& parent(void) const noexcept; // get current parent (constant)
-
-std::vector<UnsafeTracker<Actor>>& children(void)             noexcept; // get all children (mutable)
-const std::vector<UnsafeTracker<Actor>>& children(void) const noexcept; // get all children (constant)
-
-void active(bool)       noexcept; // enable/disable active
-bool active(void) const noexcept; // check if is active
-
-
-// template<IsPhysic P> PhysicActor<P> (inherit from Actor)
-PhysicActor(const Geometry&); // create actor with physics body
-P body; // public physics body member
-
-virtual void update(void) override {}; // update logic (override in derived)
-
-using StaticActor  = PhysicActor<StaticBody>;
-using DynamicActor = PhysicActor<DynamicBody>;
-
-// Scene
-void execute(const Frame&);               // set main update function
-void add(Actor&, i16 layer = 0);          // add actor to a layer
-void add(const Frame&, i16 layer = 0);    // add function to a layer
-void remove(Actor&);                      // remove actor from scene
-void update(void);                        // run one frame
-void active(bool)       noexcept;         // enable/disable active
-bool active(void) const noexcept;         // check if is active
-void setLayerActive(i16 layer, bool);     // enable/disable all actors on a layer
-void setActorActive(Actor&, bool);        // enable/disable a specific actor
-
-// Act
-void add(ssv name, Scene&);                     // register a scene
-void link(ssv name, sav<ssv> scenes);     // group scenes under a tag
-void focus(ssv);                                // activate a scene or link
-void update(ssv) const;                         // update a specific scene or link
-void update(void) const;                        // update focused scene(s)
-void updates(void) const;                       // update all scenes
-
-Tracker<Scene>       scene(ssv);                // get scene by tag
-const Tracker<Scene> scene(ssv) const;          // get scene by tag (const)
-```
-
----
-
-## Croutines
-
-```cpp
-// Croutine<Args...> and Croutine<>
-template<typename F> void load(F&& function);  // attach a coroutine function
-void run(Args... args);                        // start with arguments
-void run(void);                                // start without arguments (Croutine<> only)
-void resume(void) noexcept;                    // resume after pause
-void stop(void) noexcept;                      // stop permanently
-void wait(void) noexcept;                      // block caller until coroutine finishes
-bool isRunning(void) noexcept;                 // check if currently running
-u64  ID(void) const noexcept;                  // get coroutine ID
-u64  majorID(void) const noexcept;             // get worker thread ID
-void priority(croutine::priority) noexcept;    // set scheduling priority (engine, heavy, user)
-void isEngine(bool) noexcept;                  // mark as engine priority
-void isHeavy(bool) noexcept;                   // mark as heavy priority
-auto operator co_await(void) noexcept;         // await completion from another coroutine
-
-// Macros
-rmk_pause();            // yield execution back to the scheduler
-rmk_await(coro);        // await another croutine
-rmk_lockedPause(lock);  // yield while releasing a PauseGuard lock
-```
-
----
-
-## Lock (coroutine-safe locks)
-
-```cpp
-// PauseGuard — wraps a std::mutex for exclusive access across a rmk_pause()
-explicit PauseGuard(std::mutex&); // lock mutex on construction
-void unlock(void) noexcept;       // manually unlock
-void relock(void) noexcept;       // manually re-lock
-
-// SharedPause — wraps a std::shared_mutex for shared read access across a rmk_pause()
-explicit SharedPause(std::shared_mutex&); // shared lock on construction
-void unlock(void) noexcept;               // manually unlock
-void relock(void) noexcept;               // manually re-lock
-
-// Macro
-rmk_lockedPause(lock); // release lock, yield, re-acquire on resume
-```
-
----
-
-## MainRenderLoop (singleton loop)
-
-```cpp
-void execute(Window& win, const std::function<void(void)>& body) noexcept; // loop while window is open
-void execute(const std::function<bool(void)>& cond, const std::function<void(void)>& body) noexcept; // loop with custom condition
-void update(void) noexcept;                             // start the main loop (blocking)
-bool isRunning(void) const noexcept;                    // check if loop is active
-```
-
----
-
-## Random (singleton random)
-
-```cpp
-u32  seed(void) noexcept;                   // get current seed
-void seed(u32)  noexcept;                   // set seed
-
-u32  randSeed(void) noexcept;               // generate a hardware random seed
-void rollSeed(void) noexcept;               // generate and apply a new random seed
-
-template<IsBasicType T = i32> T rand(const T& min, const T& max) noexcept;      // random integer/float
-template<> Vec2d  rand<Vec2d>(const Vec2d& min, const Vec2d& max) noexcept;     // random vector
-template<> Fact2d rand<Fact2d>(const Fact2d& min, const Fact2d& max) noexcept;  // random vector
-template<> Grid2d rand<Grid2d>(const Grid2d& min, const Grid2d& max) noexcept;  // random vector
-template<> Dim2d  rand<Dim2d>(const Dim2d& min, const Dim2d& max) noexcept;     // random dimensions
-template<> Color  rand<Color>(const Color& min, const Color& max) noexcept;     // random color in HSL range
-
-Color mixColor(f32 saturation = 1.0f, f32 lightness = 0.5f) noexcept;   // random vivid color (HSL)
-
-template<typename T> T choice(const sav<T>&) noexcept;            // random element from span
-std::string choice(const sav<ssv>&) noexcept;        // random string from span
-
-std::vector<u8> dice(u8 n, u8 faces) noexcept;  // roll n dice with given face count
-bool chance(f32 probability) noexcept;          // true with given probability (0.0–1.0)
-```
-
----
-
 ## Miscellaneous Utilities
 
+### Nil class (singleton nil)
+
 ```cpp
-// Nil
-constexpr Nil nil; // universal null/zero placeholder
+constexpr Nil nil; // universal null/zero placeholder for default comstructible type
 // Operators: all types comparable to nil via == and !=
 // (nil == T{} evaluates to true)
+```
 
+### Enums
 
+```cpp
 enum class layer : i16 {
     min   = -50, // minimum layer
     max   = 249, // maximum layer
@@ -1126,8 +1336,11 @@ enum class layer : i16 {
 
     count = log + size * 2 - 1 // total layers count
 };
+```
 
-// Layer helpers (returns i16 layer value)
+### Helper functions
+
+```cpp
 namespace level {
     i16 ground(u8 wall) noexcept; // wall + layer::ground  (background elements)
     i16 world(u8 wall)  noexcept; // wall + layer::world   (game world objects)
@@ -1168,8 +1381,11 @@ namespace physic {
     Dim2d pixelToMeter(const Dim2d&) noexcept;
     Dim2d meterToPixel(const Dim2d&) noexcept;
 }
+```
 
-// Constants
+### Global variables
+
+```cpp
 inline constexpr fmax pi      = 3.14159265358979;
 inline constexpr bool on      = true,  off     = false;
 inline constexpr bool isTrue  = true,  isFalse = false;
@@ -1178,24 +1394,37 @@ inline constexpr u8   success = 0,     fail    = 1;
 
 ---
 
-## Script
+## Add-ons
+
+### Script
+
+#### SolState class (singleton script)
 
 ```cpp
-// SolState (singleton script)
-template<typename T, typename... Ctors>
-void registerType(ssv name, std::function<void(SolState::Type&)> init = nullptr); // register C++ type to Lua
+template<typename T, typename... Ctors, typename B = const std::tuple<>, typename... Fields>
+registerType(ssv name, std::function<void(SolState::Type&)> init = nullptr, B base = rmk::type::base<>, Fields... fields)  // register C++ type to Lua
 
 template<typename T> void loadVar(ssv id, T& data) noexcept; // expose C++ variable to Lua
 
-std::string loadedTypes(void) const noexcept;              // list all registered type names
+std::string loadedTypes(void) const noexcept; // list all registered type names
 bool        isLoadedType(ssv) const noexcept; // check if a type is registered
+```
 
-// Script
-Script(ssv lua_file);            // load a Lua script
+#### Script class
+
+```cpp
+Script(ssv path);                // load a Lua script
+void update(void);               // run the script
 template<typename T> T get(ssv); // get a Lua variable by name
-void update(void);                            // run the script
 
-Signal<> onFileChanged;                       // emitted when script file changes on disk
+Signal<> onFileChanged;          // emitted when script file changes on disk
+```
+
+#### Global helpers
+
+```cpp
+template<typename... Bases> inline constexpr auto base;
+template <typename... Args> inline auto overload(Args&&... args);
 ```
 
 !!! info

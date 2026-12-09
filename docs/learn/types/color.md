@@ -147,6 +147,8 @@ constexpr HSL(f32 H, f32 S, f32 L);
 
 ### Converting between RGB and HSL
 
+### Helper functions
+
 Conversion between the two representations goes through the `color` namespace, contained in the header **"remake2d/utility.hpp"**:
 
 ```cpp
@@ -157,8 +159,23 @@ Color HSLToRGB(const HSL&);
 ```
 
 ```cpp
-rmk::HSL hsl     = rmk::color::RGBToHSL(rmk::color::red);
+rmk::HSL hsl      = rmk::color::RGBToHSL(rmk::color::red);
 rmk::Color result = rmk::color::HSLToRGB(hsl);
+```
+
+### Conversion operators
+
+Since `v0.4.0`, you can directly use conversion operators to convert `Color` to `HSL` and vice-versa;
+which automatically calls the appropriate function:
+
+```cpp
+rmk::HSL hsl      = static_cast<rmk::HSL>(rmk::color::red);
+rmk::Color result = static_cast<rmk::Color>(hsl);
+
+// or via implicit conversions
+
+rmk::HSL hsl      = rmk::color::red;
+rmk::Color result = hsl;
 ```
 
 ---

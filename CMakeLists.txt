@@ -1,10 +1,10 @@
-cmake_minimum_required(VERSION 3.32)
+cmake_minimum_required(VERSION 3.22)
 
 project(
-	remake2d
-	VERSION 0.3.0
-	DESCRIPTION "A cross-plateform 2D game engine"
-	LANGUAGES CXX C
+    remake2d
+    VERSION 0.4.0
+    DESCRIPTION "A cross-plateform 2D game engine"
+    LANGUAGES CXX C
 )
 
 set(CMAKE_CXX_STANDARD 20)
@@ -44,7 +44,7 @@ endif()
 if(EXISTS "/data/data/com.termux")
     set(TERMUX_BUILD ON)
     set(CMAKE_SYSTEM_NAME Linux CACHE STRING "termux detected — System name changed" FORCE)
-	set(CMAKE_INSTALL_PREFIX "/data/data/com.termux/files/usr" CACHE PATH "Install prefix" FORCE)
+    set(CMAKE_INSTALL_PREFIX "/data/data/com.termux/files/usr" CACHE PATH "Install prefix" FORCE)
 else()
     set(TERMUX_BUILD OFF)
 endif()
@@ -99,7 +99,7 @@ else()
     set(SDL2MIXER_VENDORED ON CACHE BOOL "" FORCE)
     set(SDL2TTF_VENDORED   ON CACHE BOOL "" FORCE)
 
-	set(SDL2IMAGE_DEPS_SHARED OFF CACHE BOOL "" FORCE)
+    set(SDL2IMAGE_DEPS_SHARED OFF CACHE BOOL "" FORCE)
     set(SDL2MIXER_DEPS_SHARED OFF CACHE BOOL "" FORCE)
     set(SDL2TTF_DEPS_SHARED   OFF CACHE BOOL "" FORCE)
 
@@ -301,7 +301,7 @@ else()
 endif()
 
 if(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-	target_link_options(remake2d PRIVATE "-Wl,--exclude-libs,ALL")
+    target_link_options(remake2d PRIVATE "-Wl,--exclude-libs,ALL")
 endif()
 
 if(BUILD_REMAKE_SCRIPT)
@@ -336,7 +336,7 @@ install(EXPORT remake2dTargets
 
 install(
     FILES
-		${CMAKE_BINARY_DIR}/remake2dConfig.cmake
+        ${CMAKE_BINARY_DIR}/remake2dConfig.cmake
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/remake2d
 )
 

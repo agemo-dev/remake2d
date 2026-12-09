@@ -1,4 +1,5 @@
 #include <remake2d/script.hpp>
+#include <remake2d/loop.hpp>
 
 #include <iostream>
 #include <sstream>
@@ -6,7 +7,8 @@
 namespace rmk {
 
 SolState::SolState(void) {
-    m_state.open_libraries(sol::lib::base, sol::lib::math, sol::lib::string);
+    (void) MainRenderLoop::getInstance();
+    m_state.open_libraries(sol::lib::base, sol::lib::math, sol::lib::string, sol::lib::table, sol::lib::coroutine, sol::lib::package);
     m_table = m_state["rmk"].get_or_create<sol::table>();
 }
 
@@ -60,6 +62,10 @@ void SolState::_placeInTable(ssv path, SolState::Type ut) noexcept {
     m_state[std::string(path)] = sol::lua_nil;
 }
 
+SolState::~SolState(void) {
+    loop.clear();
+}
+
 Script::Script(ssv id) : m_file(id) {
 
     if (!std::filesystem::exists(m_file)) {
@@ -84,7 +90,7 @@ Script::Script(ssv id) : m_file(id) {
 }
 
 void Script::update(void) {
-	if (!script.m_is_init) config::solstat::initLua();
+    if (!script.m_is_init) SolStateConfig::initLua();
 
     try {
         script.m_state.script_file(m_file, m_env);

@@ -10,20 +10,19 @@ TileGrid::TileGrid(const Vec2d& center, const Dim2d& size, const Grid2d& cut)
 }
 
 void TileGrid::_build(void) noexcept {
-    m_cells.clear();
-
     if (m_cut == 0) return;
 
-    Dim2d cell = { m_size.w / m_cut.x, m_size.h / m_cut.y };
-    m_cells.reserve(m_cut.x * m_cut.y);
+    m_cells.resize(m_cut.x * m_cut.y);
+
+    Dim2d size = m_size / (Dim2d) m_cut;
 
     for (usize row = 0; row < m_cut.y; row++) {
         for (usize col = 0; col < m_cut.x; col++) {
-            Vec2d pos = {
-                m_center.x - m_size.w / 2 + col * cell.w,
-                m_center.y - m_size.h / 2 + row * cell.h
-            };
-            m_cells.push_back(Area(pos, cell));
+            auto& cell = m_cells[row * m_cut.x + col];
+            cell.x = m_center.x - m_size.w / 2 + col * size.w;
+            cell.y = m_center.y - m_size.h / 2 + row * size.h;
+            cell.w = size.w;
+            cell.h = size.h;
         }
     }
 
@@ -36,7 +35,7 @@ void TileGrid::move(const Vec2d& center) noexcept {
 }
 
 void TileGrid::resize(const Dim2d& size) noexcept {
-    transform({0}, { size.w / m_size.w, size.h / m_size.h });
+    transform({0}, (Fact2d)(size / m_size));
 }
 
 void TileGrid::translate(const Vec2d& delta) noexcept {
@@ -53,10 +52,10 @@ void TileGrid::cut(const Grid2d& c) noexcept {
 }
 
 void TileGrid::transform(const Vec2d& delta, const Fact2d& scaling) noexcept {
-    Fact2d clrscl = scaling.abs().eps();
+    Fact2d limit = (Fact2d)((Dim2d)(m_cut) / m_size);
 
     m_center += delta;
-    m_size   *= clrscl.as<Dim2d>();
+    m_size   *= (Dim2d) scaling.abs().max(limit);
 
     _build();
 }
@@ -78,7 +77,7 @@ Vec2d TileGrid::center(void) const noexcept {
 }
 
 Area TileGrid::cell(const Grid2d& pos) const noexcept {
-    if (m_cut.x == 0) return Area{0, 0, 0, 0};
+    if (m_cut == 0) return Area{0, 0, 0, 0};
     usize idx = pos.y * m_cut.x + pos.x;
     if (idx >= m_cells.size()) return Area{0, 0, 0, 0};
     return m_cells[idx];

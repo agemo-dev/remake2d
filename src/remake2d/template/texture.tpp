@@ -94,16 +94,6 @@ Dim2d Texture<S>::realSize(void) const noexcept {
 }
 
 template<IsShape S>
-void Texture<S>::_applyColor(SDL_Renderer* renderer, const Color& color) const noexcept {
-    auto it = m_textures.find(renderer);
-    if (it == m_textures.end()) return;
-    if (it->second.current_color == color) return;
-    sdl.setTextureColorMod(it->second.texture, color.r, color.g, color.b);
-    sdl.setTextureAlphaMod(it->second.texture, color.a);
-    it->second.current_color = color;
-}
-
-template<IsShape S>
 void Texture<S>::clip(const Area& area) noexcept {
     m_clip_pos  = area.pos();
     m_clip_size = area.size();
@@ -167,12 +157,12 @@ void Texture<S>::_copy(const Texture<S>& other) noexcept {
 
 template<IsShape S>
 void Texture<S>::_calculateVertices(const Tracker<Window>& win) const noexcept {
-    if (!m_verts_dirty) return;
+    if (!is_fill_dirty) return;
 
     if (m_uvs.size() != m_shape.pointCount()) _computeUVs();
     if (m_uvs.empty()) return;
 
-    const Vec2d* pts = m_shape.data();
+    const Vec2d * pts = m_shape.data();
     u8 n = m_shape.pointCount();
 
     auto [ uMin , vMin ]     = Vec2d(0);
@@ -195,14 +185,12 @@ void Texture<S>::_calculateVertices(const Tracker<Window>& win) const noexcept {
             f32 t  = m_flip_y ? 1.0f - m_uvs[k].y : m_uvs[k].y;
             batch.vertices.push_back(Vertex{
                 pts[k].x, pts[k].y,
-                rmk::color::white,
+                color(),
                 (uMin + uu * uRange) / m_real_size.w,
                 (vMin + t  * vRange) / m_real_size.h
             });
         }
     }
-
-    m_verts_dirty = false;
 }
 
 template<IsShape S>

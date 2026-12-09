@@ -81,7 +81,6 @@ private:
     template<typename T, typename... Ctors, typename B = const std::tuple<>, typename... Fields>
     void _registerEngineType(ssv, std::function<void(SolState::Type&)> = nullptr, B = rmk::type::base<>, Fields...);
 
-
 public:
     std::string version(void)     const noexcept;
     std::string loadedTypes(void) const noexcept;
@@ -90,20 +89,13 @@ public:
 public:
     static SolState& getInstance(void) noexcept;
 
+public:
+    ~SolState(void);
+
 private:
     friend class Script;
     friend class System;
-    friend void config::solstat::initLua(void)                 noexcept;
-    friend void config::solstat::initLuaType(void)             noexcept;
-    friend void config::solstat::initLuaTrait(void)            noexcept;
-    friend void config::solstat::initLuaClass(void)            noexcept;
-    friend void config::solstat::initLuaEntity(void)           noexcept;
-    friend void config::solstat::initLuaSignal(void)           noexcept;
-    friend void config::solstat::initLuaTracker(void)          noexcept;
-    friend void config::solstat::initLuaEvent(sol::table&)     noexcept;
-    friend void config::solstat::initLuaGlobal(sol::table&)    noexcept;
-    friend void config::solstat::initLuaUtility(sol::table&)   noexcept;
-    friend void config::solstat::initLuaSingleton(sol::table&) noexcept;
+    friend class SolStateConfig;
 };
 
 inline SolState& script = SolState::getInstance();

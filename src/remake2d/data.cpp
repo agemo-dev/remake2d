@@ -81,7 +81,7 @@ Data Data::_fromJson(const Json& j) {
 
 
 DataFile::DataFile(ssv name) : m_name(name) {
-    if (!data.isInitialized()) data._init();
+    if (!data.initialized()) data._init();
     std::filesystem::path p = data.root() + "/json";
     p /= std::string(name) + ".json";
 
@@ -121,7 +121,7 @@ std::string SaveManager::root(void) const noexcept {
     return m_root;
 }
 
-bool SaveManager::isInitialized(void) const noexcept {
+bool SaveManager::initialized(void) const noexcept {
     return m_initialized;
 }
 

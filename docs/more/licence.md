@@ -30,7 +30,7 @@ SOFTWARE.
 
 ## Dependancies
 
-licence of all **RE:MAKE 2D** dependancies :
+licence of all **RE:MAKE 2D** dependancies:
 
 | Librairy | License | Link |
 |---|---|---|
@@ -44,10 +44,13 @@ licence of all **RE:MAKE 2D** dependancies :
 | nlohmann/json | MIT | [github.com/nlohmann/json](https://github.com/nlohmann/json) |
 | skiptracer | MIT | [github.com/agemo-dev/skiptracer](https://github.com/agemo-dev/skiptracer) |
 
+---
+
 ## Add-ons
 
 licence and version of RE:MAKE 2D Add-ons:
 
-| Add-ons | License | Version |
-|---|---|---|
-| RE:MAKE-SCRIPT | MIT | 0.2 |
+| Add-ons | License | Version | Adding Version |
+|---|---|---|---|
+| RE:MAKE-SCRIPT | MIT | 0.3.0 | 0.1.0 |
+| RE:MAKE-CLI | MIT | 0.1.0 | 0.4.0 |

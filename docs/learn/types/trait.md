@@ -48,6 +48,7 @@ public:
 
 **RE:MAKE 2D** offers several traits, namely:
 
+- [Unit2d](vector.md#units)
 - [Printable](../graphics/draw.md)
 - [Followable](../graphics/camera.md#following)
 - [Updatable](../graphics/loop.md#updatable)
@@ -56,7 +57,7 @@ public:
 - [Actor](../scene/actor.md)
 
 Most of the time, their name will end with **-able**, but there can be
-exceptions (such as `Actor`).
+exceptions (such as `Unit2d` and `Actor`).
 
 ---
 

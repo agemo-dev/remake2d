@@ -1,14 +1,21 @@
-#include <remake2d/all/everything.hpp>
+#include <remake2d/script.hpp>
+#include <remake2d/data.hpp>
+#include <remake2d/time.hpp>
+#include <remake2d/loop.hpp>
+#include <remake2d/window.hpp>
+#include <remake2d/system.hpp>
+#include <remake2d/physic.hpp>
+#include <remake2d/random.hpp>
+#include <remake2d/texture.hpp>
 #include <remake2d/config/otracker.hpp>
 
 namespace rmk {
-namespace config {
-namespace solstat {
 
-void initLuaSingleton(sol::table& rmk) noexcept {
+void SolStateConfig::initLuaSingleton(sol::table& rmk) noexcept {
 
     script._registerEngineType<DeltaTime>("DeltaTime", [](SolState::Type& ut) {
         ut["tick"]   = &DeltaTime::tick;
+        ut["clock"]  = &DeltaTime::clock;
         ut["FPS"]    = &DeltaTime::FPS;
         ut["maxFPS"] = sol::overload(
             [](DeltaTime& self)   { return self.maxFPS(); },
@@ -67,8 +74,8 @@ void initLuaSingleton(sol::table& rmk) noexcept {
             [](Random& self, f32 s, f32 l) { return self.mixColor(s, l); }
         );
         ut["choice"] = [](Random& self, std::vector<sol::object> vec) -> sol::object {
-		    return self.choice<sol::object>(vec);
-		};
+            return self.choice<sol::object>(vec);
+        };
     });
     rmk["random"] = &random;
 
@@ -77,7 +84,7 @@ void initLuaSingleton(sol::table& rmk) noexcept {
             [](SaveManager& self) { return self.root(); },
             [](SaveManager& self, ssv p) { self.root(p); }
         );
-        ut["isInitialized"] = &SaveManager::isInitialized;
+        ut["initialized"] = &SaveManager::initialized;
     });
     rmk["data"] = &data;
 
@@ -88,7 +95,10 @@ void initLuaSingleton(sol::table& rmk) noexcept {
     rmk["script"] = &script;
 
     script._registerEngineType<MainRenderLoop>("MainRenderLoop", [](SolState::Type& ut) {
+        ut["add"]       = &MainRenderLoop::add;
+        ut["clear"]     = &MainRenderLoop::clear;
         ut["update"]    = &MainRenderLoop::update;
+        ut["interrupt"] = &MainRenderLoop::interrupt;
         ut["isRunning"] = &MainRenderLoop::isRunning;
         ut["execute"] = sol::overload(
             [](MainRenderLoop& self, Window& win, sol::function body) { self.execute(win, [body]() { body(); }); },
@@ -144,13 +154,11 @@ void initLuaSingleton(sol::table& rmk) noexcept {
         ut["audioCategory"]     = &System::Setup::audioCategory;
         ut["mouseRelativeMode"] = &System::Setup::mouseRelativeMode;
         ut["mobileOrientation"] = [](rmk::System::Setup& self, std::vector<ssv> views) {
-		    self.mobileOrientation(views);
-		};
+            self.mobileOrientation(views);
+        };
     });
 
     rmk["system"] = &rmk::system;
 }
 
-} // namespace solstat
-} // namespace config
 } // namespace rmk

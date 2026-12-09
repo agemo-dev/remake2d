@@ -34,7 +34,6 @@ protected:
     bool           m_flip_x{false};
     bool           m_flip_y{false};
     mutable bool   m_use_clip{false};
-    mutable bool   m_verts_dirty{true};
 
 public:
     TextureBase(void)                            = default;
@@ -46,7 +45,6 @@ public:
 protected:
     virtual void _computeUVs(void)                           const noexcept = 0;
     virtual SDL_Texture* _ownerTexture(SDL_Renderer*)        const noexcept = 0;
-    virtual void _applyColor(SDL_Renderer*, const Color&)    const noexcept = 0;
     virtual void _calculateVertices(const Tracker<Window>&)  const noexcept = 0;
 
 public:
@@ -126,7 +124,6 @@ protected:
     void _copy(const Texture<S>&)                          noexcept;
     void _computeUVs(void)                           const noexcept override;
     SDL_Texture* _ownerTexture(SDL_Renderer*)        const noexcept override;
-    void _applyColor(SDL_Renderer*, const Color&)    const noexcept override;
     void _calculateVertices(const Tracker<Window>&)  const noexcept override;
 
 public:

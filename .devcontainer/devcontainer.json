@@ -1,0 +1,36 @@
+{
+    "name"  : "RE:MAKE 2D Code Space",
+    "image" : "mcr.microsoft.com/devcontainers/cpp:ubuntu-24.04",
+
+    "features" : {
+        "ghcr.io/devcontainers/features/desktop-lite:1" : {
+            "password" : "rmk"
+        }
+    },
+
+    "remoteEnv" : {
+        "SDL_AUDIODRIVER" : "dummy"
+    },
+
+    "customizations" : {
+        "vscode" : {
+            "extensions" : [
+                "ms-vscode.cpptools",
+                "ms-vscode.cmake-tools",
+                "sumneko.lua",
+                "ms-python.python"
+            ]
+        }
+    },
+
+    "forwardPorts" : [6080],
+
+    "portsAttributes" : {
+        "6080" : {
+            "label"         : "RE:MAKE 2D Desktop",
+            "onAutoForward" : "openBrowser"
+        }
+    },
+
+    "postCreateCommand" : "sudo apt-get update && sudo apt-get install -y ninja-build python3 libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxkbcommon-dev libasound2-dev libpulse-dev libgl1-mesa-dev libegl1-mesa-dev libgbm-dev libdrm-dev libudev-dev"
+}

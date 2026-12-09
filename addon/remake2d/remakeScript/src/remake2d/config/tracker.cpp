@@ -1,15 +1,18 @@
-#include <remake2d/all/everything.hpp>
+#include <remake2d/script.hpp>
+#include <remake2d/camera.hpp>
+#include <remake2d/tracker.hpp>
+#include <remake2d/all/bases.hpp>
+#include <remake2d/all/entities.hpp>
 #include <remake2d/config/otracker.hpp>
 
 namespace rmk {
-namespace config {
-namespace solstat {
 
-void initLuaTracker(void) noexcept {
+void SolStateConfig::initLuaTracker(void) noexcept {
 
     script._registerEngineType<Tracker<Actor>>              ("Tracker::Actor");
     script._registerEngineType<Tracker<Window>>             ("Tracker::Window");
     script._registerEngineType<Tracker<Camera>>             ("Tracker::Camera");
+    script._registerEngineType<Tracker<Updatable>>          ("Tracker::Updatable");
     script._registerEngineType<Tracker<Trackable>>          ("Tracker::Trackable");
     script._registerEngineType<Tracker<Animation>>          ("Tracker::Animation");
     script._registerEngineType<Tracker<Followable>>         ("Tracker::Followable");
@@ -21,6 +24,7 @@ void initLuaTracker(void) noexcept {
     script._registerEngineType<UnsafeTracker<Actor>>              ("UnsafeTracker::Actor");
     script._registerEngineType<UnsafeTracker<Window>>             ("UnsafeTracker::Window");
     script._registerEngineType<UnsafeTracker<Camera>>             ("UnsafeTracker::Camera");
+    script._registerEngineType<UnsafeTracker<Updatable>>          ("UnsafeTracker::Updatable");
     script._registerEngineType<UnsafeTracker<Trackable>>          ("UnsafeTracker::Trackable");
     script._registerEngineType<UnsafeTracker<Animation>>          ("UnsafeTracker::Animation");
     script._registerEngineType<UnsafeTracker<Followable>>         ("UnsafeTracker::Followable");
@@ -31,6 +35,4 @@ void initLuaTracker(void) noexcept {
 
 }
 
-} // namespace solstat
-} // namespace config
 } // namespace rmk

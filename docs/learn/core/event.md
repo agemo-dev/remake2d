@@ -12,21 +12,21 @@ storing various **event signals** of type `_EventSignal`.
 `_EventSignal` inherits from all methods of the `Signal` class, but also has its own method:
 
 ```cpp
-bool isActive(void) const noexcept;
+bool active(void) const noexcept;
 ```
 
 Which allows checking if an event is active during the analysis of another one. This is particularly useful for key combinations:
 
 ```cpp
 rmk::event.onPressS.join([&](void) {
-    if(rmk::event.onPressCtrl.isActive()) save();
+    if(rmk::event.onPressCtrl.active()) save();
 });
 ```
 
 !!! warning
-    `isActive` is preferred for key combinations because `event` handles one SDL event at a time. Two keys pressed simultaneously will
+    `active` is preferred for key combinations because `event` handles one SDL event at a time. Two keys pressed simultaneously will
     be processed in separate calls, so a combination like Ctrl+S cannot be detected by connecting both events independently.
-    `isActive` work with keyboard scancode and console press events only .
+    `active` work with keyboard scancode and console press events only .
 
 ---
 

@@ -42,12 +42,14 @@
 
 ## Quick Start
 
+### On C++
+
 ```cpp
 #include <remake2d/all/bases.hpp>
 
 int main (void) {
     rmk::Window win;
-    rmk::Circle circle(win.center(), 100);
+    rmk::Circle circle(win.center(), 400);
 
     circle.color(rmk::color::cyan);
 
@@ -56,6 +58,21 @@ int main (void) {
     });
     rmk::loop.update();
 }
+```
+
+### On Lua
+
+```Lua
+local win = rmk.Window()
+local circle = rmk.Circle(win:center(), 400)
+
+circle:color(rmk.color.cyan)
+
+rmk.loop:execute(win, function()
+    win:fill(circle)
+end)
+
+rmk.loop:update()
 ```
 
 [GitHub :octicons-mark-github-24:](https://github.com/agemo-dev/remake2d){ .md-button }

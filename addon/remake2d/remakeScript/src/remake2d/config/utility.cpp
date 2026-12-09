@@ -1,13 +1,14 @@
-#include <remake2d/all/everything.hpp>
+#include <remake2d/script.hpp>
+#include <remake2d/math.hpp>
+#include <remake2d/time.hpp>
+#include <remake2d/utility.hpp>
 #include <remake2d/config/otracker.hpp>
 
 namespace rmk {
-namespace config {
-namespace solstat {
 
-void initLuaUtility(sol::table& rmk) noexcept {
+void SolStateConfig::initLuaUtility(sol::table& rmk) noexcept {
 
-	rmk["currentVersion"] = &currentVersion;
+    rmk["currentVersion"] = &currentVersion;
 
     rmk["pi"] = pi;
 
@@ -15,11 +16,11 @@ void initLuaUtility(sol::table& rmk) noexcept {
     rmk["angle"]["degToRad"] = &angle::degToRad;
     rmk["angle"]["radToDeg"] = &angle::radToDeg;
 
-	rmk["color"].get_or_create<sol::table>();
+    rmk["color"].get_or_create<sol::table>();
     rmk["color"]["RGBToHSL"] = &color::RGBToHSL;
     rmk["color"]["HSLToRGB"] = &color::HSLToRGB;
 
-	rmk["physic"].get_or_create<sol::table>();
+    rmk["physic"].get_or_create<sol::table>();
     rmk["physic"]["pixelToMeter"] = sol::overload(
         [](f32 pixels) { return physic::pixelToMeter(pixels); },
         [](const Vec2d& pixels) { return physic::pixelToMeter(pixels); },
@@ -41,11 +42,15 @@ void initLuaUtility(sol::table& rmk) noexcept {
 
     rmk["file"].get_or_create<sol::table>();
     rmk["file"]["jump"] = [](std::vector<ssv> views) -> std::string {
-    	return file::jump(views);
-	};
+        return file::jump(views);
+    };
     rmk["file"]["createParentPath"] = &file::createParentPath;
+
+    rmk["time"].get_or_create<sol::table>();
+    rmk["time"]["delay"] = sol::overload(
+        [](fmax s)         { time::delay(s); },
+        [](time::Second s) { time::delay(s); }
+    );
 }
 
-} // namespace solstat
-} // namespace config
 } // namespace rmk

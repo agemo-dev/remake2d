@@ -168,7 +168,7 @@ Jump applies an instant upward impulse, while velocity reads or sets the body's 
 ```cpp
 player.jump(400.0f);
 
-if (rmk::event.onPressSpace.isActive()) player.jump(400.0f);
+if (rmk::event.onPressSpace.active()) player.jump(400.0f);
 
 rmk::Vec2d v = player.velocity();
 player.velocity({v.x, 0}); // cancel vertical speed

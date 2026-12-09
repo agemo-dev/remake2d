@@ -1,11 +1,10 @@
-#include <remake2d/all/everything.hpp>
+#include <remake2d/script.hpp>
+#include <remake2d/all/entities.hpp>
 #include <remake2d/config/otracker.hpp>
 
 namespace rmk {
-namespace config {
-namespace solstat {
 
-void initLuaEntity(void) noexcept {
+void SolStateConfig::initLuaEntity(void) noexcept {
 
     script._registerEngineType<PhysicBody>("PhysicBody", [](SolState::Type& ut) {
         ut["tag"] = sol::overload(
@@ -28,7 +27,7 @@ void initLuaEntity(void) noexcept {
         ut["linkAnimation"]    = &PhysicBody::linkAnimation;
         ut["focusAnimation"]   = &PhysicBody::focusAnimation;
         ut["animation"]        = sol::overload(
-            [](PhysicBody& self)                     { return self.animation();  },
+            [](PhysicBody& self)        { return self.animation();  },
             [](PhysicBody& self, ssv t) { return self.animation(t); }
         );
     }, type::base<Trackable, Printable>,
@@ -96,6 +95,4 @@ void initLuaEntity(void) noexcept {
     );
 }
 
-} // namespace solstat
-} // namespace config
 } // namespace rmk

@@ -92,7 +92,7 @@ Window::Window(ssv name, Vec2d pos, Dim2d size)
         default: break;
     }
 
-    m_window = SDL_CreateWindow(std::string(name).c_str(), pos.x, pos.y, size.w, size.h, SDL_WINDOW_SHOWN);
+    m_window = SDL_CreateWindow(name.string().c_str(), pos.x, pos.y, size.w, size.h, SDL_WINDOW_SHOWN);
     rmk_dynamicAssertIf(!m_window, rmk::WindowError, (std::string(error::window::window_no_create) + " : " + SDL_GetError()));
 
     m_renderer = SDL_CreateRenderer(m_window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC | SDL_RENDERER_TARGETTEXTURE);

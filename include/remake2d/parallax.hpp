@@ -1,6 +1,7 @@
 #ifndef REMAKE2D_PARALLAX_
 #define REMAKE2D_PARALLAX_
 
+#include <remake2d/span.hpp>
 #include <remake2d/tracker.hpp>
 #include <remake2d/numeric.hpp>
 #include <remake2d/texture.hpp>
@@ -42,7 +43,7 @@ public:
     Parallax& operator=(Parallax&&)      = default;
     Parallax& operator=(const Parallax&) = default;
 
-    Parallax(const Vec2d&, const Dim2d&, const std::vector<Sprite>&, const std::vector<u8>&);
+    Parallax(const Vec2d&, const Dim2d&, sav<Sprite>, sav<u8>);
 
 public:
     void update(void)              noexcept;

@@ -1,15 +1,19 @@
-#include <remake2d/all/everything.hpp>
+#include <remake2d/script.hpp>
+#include <remake2d/sound.hpp>
+#include <remake2d/color.hpp>
+#include <remake2d/window.hpp>
+#include <remake2d/system.hpp>
+#include <remake2d/texture.hpp>
+#include <remake2d/utility.hpp>
 
 namespace rmk {
-namespace config {
-namespace solstat {
 
-void initLuaGlobal(sol::table& rmk) noexcept {
+void SolStateConfig::initLuaGlobal(sol::table& rmk) noexcept {
 
-	rmk["version"].get_or_create<sol::table>();
-	rmk["version"]["major"] = version::major;
-	rmk["version"]["minor"] = version::minor;
-	rmk["version"]["patch"] = version::patch;
+    rmk["version"].get_or_create<sol::table>();
+    rmk["version"]["major"] = version::major;
+    rmk["version"]["minor"] = version::minor;
+    rmk["version"]["patch"] = version::patch;
 
     rmk["window"].get_or_create<sol::table>();
     rmk["window"]["pos"].get_or_create<sol::table>();
@@ -130,6 +134,4 @@ void initLuaGlobal(sol::table& rmk) noexcept {
     rmk["relmode"]["warp"] = relmode::warp;
 }
 
-} // namespace solstat
-} // namespace config
 } // namespace rmk

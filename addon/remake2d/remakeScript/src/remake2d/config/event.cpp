@@ -1,10 +1,9 @@
-#include <remake2d/all/everything.hpp>
+#include <remake2d/script.hpp>
+#include <remake2d/event.hpp>
 
 namespace rmk {
-namespace config {
-namespace solstat {
 
-void initLuaEvent(sol::table& rmk) noexcept {
+void SolStateConfig::initLuaEvent(sol::table& rmk) noexcept {
 
     script._registerEngineType<EventManager>("EventManager", [&](SolState::Type& ut) {
         ut["poll"]      = &EventManager::poll;
@@ -356,6 +355,4 @@ void initLuaEvent(sol::table& rmk) noexcept {
     rmk["event"] = &event;
 }
 
-} // namespace solstat
-} // namespace config
 } // namespace rmk

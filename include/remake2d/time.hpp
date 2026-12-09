@@ -30,6 +30,7 @@ using Week        = std::chrono::duration<fmax, std::ratio<604800>>;
 using Month       = std::chrono::duration<fmax, std::ratio<2629800>>;   // 30.44 days
 using Year        = std::chrono::duration<fmax, std::ratio<31557600>>;  // 365.25 days
 
+void delay(fmax)         noexcept;
 void delay(time::Second) noexcept;
 } // namespace time
 

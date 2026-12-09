@@ -38,6 +38,12 @@ concept IsBasicError = std::derived_from<E, std::exception>;
 template<typename E>
 concept IsError = std::derived_from<E, class Error>;
 
+template<typename U>
+concept Is2DUnit = requires {
+    requires sizeof(U) > 1;
+    typename U::_rmk_unit2d_id_;
+};
+
 template<typename T>
 concept IsBasicType = std::same_as<std::remove_cvref_t<T>, struct Vec2d>          ||
                       std::same_as<std::remove_cvref_t<T>, struct Fact2d>         ||

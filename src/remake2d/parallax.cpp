@@ -10,10 +10,10 @@
 
 namespace rmk {
 
-Parallax::Parallax(const Vec2d& center, const Dim2d& size, const std::vector<Sprite>& sprites, const std::vector<u8>& quotients)
+Parallax::Parallax(const Vec2d& center, const Dim2d& size, sav<Sprite> sprites, sav<u8> quotients)
     : m_size(size), m_center(center) {
 
-    m_speed_quotients = std::vector<u8>(quotients.begin(), quotients.end());
+    m_speed_quotients = quotients.vector();
     u32 sprite_count  = sprites.size();
 
     if (m_speed_quotients.size() > sprite_count && sprite_count > 1) {
@@ -29,9 +29,9 @@ Parallax::Parallax(const Vec2d& center, const Dim2d& size, const std::vector<Spr
 
 	if (m_speed_quotients.empty()) m_speed_quotients.push_back(0);
     m_parse = std::max<u32>(1, sprite_count / m_speed_quotients.size());
-    m_sprite_list = sprites;
+    m_sprite_list = sprites.vector();
 
-    transform(center, { size.w, size.h });
+    transform(center, (Fact2d)(size));
     parallax._registerParallax(this);
 }
 
@@ -48,7 +48,7 @@ void Parallax::move(const Vec2d& center) noexcept {
 }
 
 void Parallax::resize(const Dim2d& size) noexcept {
-    transform({0}, { size.w / m_size.w, size.h / m_size.h });
+    transform({0}, (Fact2d)(size / m_size));
 }
 
 void Parallax::translate(const Vec2d& delta) noexcept {
@@ -132,8 +132,9 @@ void Parallax::draw(const Printable& main) const noexcept {
 }
 
 void Parallax::transform(const Vec2d& delta, const Fact2d& scaling) noexcept {
-    m_center += delta;
-    m_size   *= scaling.abs().as<Dim2d>();
+    m_center     += delta;
+    Fact2d limit  = (Fact2d)(1 / m_size);
+    m_size       *= (Dim2d) scaling.abs().max(limit);
 
     for (auto& sprite : m_sprite_list) sprite.transform(delta, 0, scaling);
 }
@@ -151,11 +152,11 @@ ParallaxManager& ParallaxManager::getInstance(void) noexcept {
     return instance;
 }
 
-void ParallaxManager::_registerParallax(const Parallax* para) noexcept {
+void ParallaxManager::_registerParallax(const Parallax * para) noexcept {
     m_parallaxs.push_back(para->tracker());
 }
 
-void ParallaxManager::_unregisterParallax(const Parallax* para) noexcept {
+void ParallaxManager::_unregisterParallax(const Parallax * para) noexcept {
     auto it = std::find(m_parallaxs.begin(), m_parallaxs.end(), para->tracker());
     if (it != m_parallaxs.end()) m_parallaxs.erase(it);
 }

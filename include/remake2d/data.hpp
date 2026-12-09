@@ -176,7 +176,7 @@ private:
 
 public:
     std::string root(void)          const noexcept;
-    bool isInitialized(void)        const noexcept;
+    bool initialized(void)          const noexcept;
     void root(ssv)                        noexcept;
     static SaveManager& getInstance(void) noexcept;
 

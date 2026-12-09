@@ -1,11 +1,11 @@
-#include <remake2d/all/everything.hpp>
+#include <remake2d/script.hpp>
+#include <remake2d/actor.hpp>
+#include <remake2d/all/traits.hpp>
 #include <remake2d/config/otracker.hpp>
 
 namespace rmk {
-namespace config {
-namespace solstat {
 
-void initLuaTrait(void) noexcept {
+void SolStateConfig::initLuaTrait(void) noexcept {
 
     script._registerEngineType<Trackable>      ("Trackable", [](SolState::Type& ut) {
         ut["tracker"] = &Trackable::tracker;
@@ -23,6 +23,11 @@ void initLuaTrait(void) noexcept {
         ut["sdata"] = &Savable::sdata;
         ut["ldata"] = &Savable::ldata;
     });
+
+    script._registerEngineType<Unit2d<Vec2d>>     ("Unit2d::Vec2d");
+    script._registerEngineType<Unit2d<Dim2d>>     ("Unit2d::Dim2d");
+    script._registerEngineType<Unit2d<Fact2d>>    ("Unit2d::Fact2d");
+    script._registerEngineType<Unit2d<Grid2d>>    ("Unit2d::Grid2d");
 
     script._registerEngineType<Printable>      ("Printable", [](SolState::Type& ut) {
         ut["color"] = sol::overload(
@@ -65,6 +70,4 @@ void initLuaTrait(void) noexcept {
     );
 }
 
-} // namespace solstat
-} // namespace config
 } // namespace rmk

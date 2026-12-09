@@ -197,7 +197,6 @@ void TextureBase::fill(const Printable& main) const noexcept {
 }
 
 void TextureBase::_dirty(bool stat) const noexcept {
-    m_verts_dirty = stat;
     is_fill_dirty = stat;
     is_draw_dirty = stat;
 }

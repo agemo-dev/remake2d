@@ -77,8 +77,8 @@ void SolState::registerType(ssv name, std::function<void(SolState::Type&)> init,
         }, std::forward<B>(base_tuple));
     }
 
-	SolState::Type ut = m_state[name.data()];
-	_placeInTable(name, ut);
+    SolState::Type ut = m_state[name.data()];
+    _placeInTable(name, ut);
 
     _generateOperator<T>(ut);
     _generateSpecialType<T>(ut);
@@ -91,7 +91,7 @@ void SolState::registerType(ssv name, std::function<void(SolState::Type&)> init,
 template<typename T>
 void SolState::_generateSpecialType(SolState::Type& ut) noexcept {
 
-	if constexpr (IsSignal<T>) {
+    if constexpr (IsSignal<T>) {
         ut["join"]        = detail::bindTo<T>(&T::join);
         ut["joinOnce"]    = detail::bindTo<T>(&T::joinOnce);
         ut["joinPriority"]= detail::bindTo<T>(&T::joinPriority);
@@ -104,9 +104,19 @@ void SolState::_generateSpecialType(SolState::Type& ut) noexcept {
         ut["stop"]        = detail::bindTo<T>(&T::stop);
         ut["count"]       = detail::bindTo<T>(&T::count);
         ut["reserve"]     = detail::bindTo<T>(&T::reserve);
+    } else if constexpr (Is2DUnit<T>) {
+        ut["min"]   = &T::min;
+        ut["max"]   = &T::max;
+        ut["clamp"] = &T::clamp;
+        ut["abs"]   = &T::abs;
+        ut["ceil"]  = &T::ceil;
+        ut["swap"]  = &T::swap;
+        ut["sign"]  = &T::sign;
+        ut["floor"] = &T::floor;
+        ut["round"] = &T::round;
     } else if constexpr (IsTracker<T>) {
-		ut["locate"] = [](T& self) { return self.locate(); };
-	}
+        ut["locate"] = [](T& self) { return self.locate(); };
+    }
 
 }
 
@@ -116,7 +126,7 @@ void SolState::_generateOperator(SolState::Type& ut) noexcept {
     if constexpr (type::_HasAddition<T>) {
         ut[sol::meta_function::addition] = [](const T& a, const T& b) -> T { return a + b; };
     }
-	if constexpr (type::_HasSubtraction<T>) {
+    if constexpr (type::_HasSubtraction<T>) {
         ut[sol::meta_function::subtraction] = [](const T& a, const T& b) -> T { return a - b; };
     }
     if constexpr (type::_HasMultiplication<T>) {
@@ -155,7 +165,7 @@ void SolState::_generateOperator(SolState::Type& ut) noexcept {
 
 template<typename T, typename... Ctors, typename B, typename... Fields>
 void SolState::_registerEngineType(ssv name, std::function<void(SolState::Type&)> init, B base_tuple, Fields... fields) {
-	registerType<T, Ctors...>(std::string("rmk::") + std::string(name), init, base_tuple, fields...);
+    registerType<T, Ctors...>(std::string("rmk::") + std::string(name), init, base_tuple, fields...);
 }
 
 template<typename T>

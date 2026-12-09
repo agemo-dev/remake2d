@@ -50,7 +50,7 @@ private:
     using _EngineSignal<Args...>::operator=;
 
 public:
-    bool isActive(void) const noexcept;
+    bool active(void) const noexcept;
 
 private:
     void _setButton(i32)   noexcept;

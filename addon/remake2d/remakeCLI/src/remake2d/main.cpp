@@ -61,7 +61,7 @@ HOW <script> IS RESOLVED
     2. <script>.rmk
     3. <script>.lua
 
-If a prefix is set:
+  If a prefix is set:
     4. <prefix>/<script>
     5. <prefix>/<script>.rmk
     6. <prefix>/<script>.lua
@@ -96,11 +96,28 @@ void printVersion (void) {
     });
 }
 
+[[nodiscard]] std::string homeDirectory (void) {
+    #ifdef _WIN32
+        char * home = nullptr;
+        size_t len = 0;
+        if (_dupenv_s(&home, &len, "USERPROFILE") == 0 && home != nullptr) {
+            std::string path(home);
+            free(home);
+            return path;
+        }
+    #else
+        const char * home = std::getenv("HOME");
+        if (home != nullptr) return std::string(home);
+    #endif
+
+    return std::string("");
+}
+
 [[nodiscard]] bool parsePrefix (std::string_view arg, rmk::DataFile& prefixes) {
     rmk::usize eq = arg.find('=');
 
     if (eq != std::string_view::npos && (arg.substr(0, eq) == "--prefix" || arg.substr(0, eq) == "-p")) {
-        std::string pfx(arg.substr(eq + 1));
+        std::string pfx = homeDirectory() + "/" + std::string(arg.substr(eq + 1));
 
         std::vector<rmk::Data> items;
 
@@ -123,14 +140,18 @@ void printVersion (void) {
 }
 
 void printPrefix (rmk::DataFile& prefixes) {
-    rmk::Data data;
-    prefixes.load(data);
-    const std::vector<rmk::Data>& opts = data;
 
+    if (!prefixes.exist()) {
+        std::cout << "any prefix set" << std::endl;
+    } else {
+        rmk::Data data;
+        prefixes.load(data);
+        const std::vector<rmk::Data>& opts = data;
         for (const auto& opt : opts) {
             std::string p = opt;
             std::cout << p << std::endl;
         }
+    }
 }
 
 [[nodiscard]] bool parseOption (std::string_view arg, rmk::DataFile& prefixes) {
@@ -146,26 +167,9 @@ void printPrefix (rmk::DataFile& prefixes) {
     return parsed ? parsed : parsePrefix(arg, prefixes);
 }
 
-[[nodiscard]] std::string homeDirectory (void) {
-    #ifdef _WIN32
-        char * home = nullptr;
-        size_t len = 0;
-        if (_dupenv_s(&home, &len, "USERPROFILE") == 0 && home != nullptr) {
-            std::string path(home);
-            free(home);
-            return path;
-        }
-    #else
-        const char * home = std::getenv("HOME");
-        if (home != nullptr) return std::string(home);
-    #endif
-
-    return std::string("");
-}
-
 void parseArg (std::string_view arg) {
 
-    rmk::data.root(homeDirectory() + "/.remakeCLI/" + data.root());
+    rmk::data.root(homeDirectory() + "/.remakeCLI/" + rmk::data.root());
     rmk::DataFile prefixes(PREFIX_FILE_PATH);
 
     if (parseOption(arg, prefixes)) return;

@@ -9,5 +9,4 @@
 #include <remake2d/utility.hpp>
 #include <remake2d/all/types.hpp>
 
-
 #endif

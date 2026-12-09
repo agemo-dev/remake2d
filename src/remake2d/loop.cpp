@@ -20,7 +20,7 @@ void MainRenderLoop::update(void) noexcept {
 
 	if(!cond || !exec) return;
 
-    while (cond()) {
+    while (cond() && !m_must_interrupt) {
         for (auto& update : m_updatables) if (update) update->update();
         for (auto& win : xwindow.m_windows) win->clear();
         exec();
@@ -32,6 +32,15 @@ void MainRenderLoop::update(void) noexcept {
 
 void MainRenderLoop::add(Tracker<Updatable> obj) noexcept {
     m_updatables.push_back(obj);
+}
+
+void MainRenderLoop::clear(void) noexcept {
+    m_condition = nullptr;
+    m_execute   = nullptr;
+}
+
+void MainRenderLoop::interrupt(void) noexcept {
+    m_must_interrupt = true;
 }
 
 void MainRenderLoop::execute(Window& win, const std::function<void(void)>& body) noexcept {

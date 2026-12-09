@@ -2,28 +2,27 @@
 #include <remake2d/script.hpp>
 
 namespace rmk {
-namespace config {
-namespace solstat {
 
-void initLua(void) noexcept {
+void SolStateConfig::initLua(void) noexcept {
     auto& table = script.m_table;
 
-    initLuaTrait();
-    initLuaTracker();
-    initLuaSignal();
+    SolStateConfig::initLuaTrait();
+    SolStateConfig::initLuaTracker();
+    SolStateConfig::initLuaSignal();
 
-    initLuaType();
-    initLuaClass();
-    initLuaEntity();
+    SolStateConfig::initLuaType();
+    SolStateConfig::initLuaGraphic();
+    SolStateConfig::initLuaTime();
+    SolStateConfig::initLuaAsset();
+    SolStateConfig::initLuaEntity();
+    SolStateConfig::initLuaMap();
 
-    initLuaEvent(table);
-    initLuaGlobal(table);
-    initLuaUtility(table);
-    initLuaSingleton(table);
+    SolStateConfig::initLuaEvent(table);
+    SolStateConfig::initLuaGlobal(table);
+    SolStateConfig::initLuaUtility(table);
+    SolStateConfig::initLuaSingleton(table);
 
     script.m_is_init = true;
 }
 
-} // namespace solstat
-} // namespace config
 } // namespace rmk

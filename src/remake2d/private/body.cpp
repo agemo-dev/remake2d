@@ -169,7 +169,7 @@ void PhysicBody::transform(const Vec2d& delta, f32 angle, const Fact2d& scaling)
     f32 sinA = std::sin(angle);
 
     Vec2d center  = m_shape_cache.center;
-    Fact2d clrscl = scaling.abs().eps();
+    Fact2d clrscl = scaling.abs();
 
     if (clrscl != 1) {
         constexpr f32 minSizeM = 0.01f;
@@ -222,10 +222,9 @@ void PhysicBody::scale(const Fact2d& scaling) noexcept {
 }
 
 void PhysicBody::resize(const Dim2d& newSize) noexcept {
-    Dim2d current = size();
-    // size cannot be zero, no need verification
-    transform({0}, 0, Fact2d{ newSize.w / current.w, newSize.h / current.h });
+    transform({0}, 0, (Fact2d)(newSize / size()));
 }
+
 void PhysicBody::linkAnimation(ssv tag, const Animation& anim) {
     std::string t(tag);
     if (m_animations.empty()) m_focused_anim = t;
@@ -837,7 +836,7 @@ void DynamicBody::velocity(const Vec2d& v) noexcept {
 void DynamicBody::push(const Vec2d& force) noexcept {
     if (b2Body_IsValid(m_body)) {
         Vec2d fm = physic::pixelToMeter(force);
-        b2Body_ApplyForceToCenter(m_body, {fm.x, fm.y}, true);
+        b2Body_ApplyForceToCenter(m_body, (b2Vec2)(fm), true);
         b2Body_SetAwake(m_body, true);
         m_needs_sync = true;
     }
