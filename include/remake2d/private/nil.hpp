@@ -5,15 +5,11 @@ namespace rmk {
 
 class Nil {
 public:
-    template<typename T> constexpr operator T(void) const noexcept;
+    template<typename T> inline constexpr operator T(void) const noexcept;
 
 public:
-    template<typename T> constexpr bool operator==(const T&) const noexcept;
-    template<typename T> constexpr bool operator!=(const T&) const noexcept;
-
-private:
-    template<typename T> friend constexpr bool operator==(const T&, const Nil&) noexcept;
-    template<typename T> friend constexpr bool operator!=(const T&, const Nil&) noexcept;
+    inline constexpr bool operator==(const Nil&) const noexcept;
+    template<typename T> inline constexpr bool operator==(const T&) const noexcept;
 };
 
 inline constexpr Nil nil;

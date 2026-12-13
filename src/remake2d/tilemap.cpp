@@ -43,10 +43,6 @@ Vec2d TileMap::_tilePos(usize idx) const noexcept {
     };
 }
 
-void TileMap::_waitBuild(void) const noexcept {
-    if (m_build_future.valid()) m_build_future.get();
-}
-
 void TileMap::_buildSprites(void) {
     m_tileset.clear();
     m_tileset.reserve(m_template.size());
@@ -121,11 +117,9 @@ void TileMap::load(TileTemplate map_template) {
 
 void TileMap::build(void) noexcept {
     m_is_built = false;
-    m_build_future = std::async(std::launch::async, [this]() {
-        _applyAttributes();
-        is_fill_dirty = true;
-        is_draw_dirty = true;
-    });
+    _applyAttributes();
+    is_fill_dirty = true;
+    is_draw_dirty = true;
 }
 
 void TileMap::_applyAttributes(void) noexcept {
@@ -148,8 +142,6 @@ void TileMap::_applyAttributes(void) noexcept {
 
 
 void TileMap::fill(const Printable& main) const noexcept {
-    _waitBuild();
-
     from(main);
 
     for (usize idx = 0; idx < m_template.size(); idx++) {
@@ -167,8 +159,6 @@ void TileMap::fill(const Printable& main) const noexcept {
 }
 
 void TileMap::draw(const Printable& main) const noexcept {
-    _waitBuild();
-
     from(main);
 
     for (const auto& tile : m_tileset) {

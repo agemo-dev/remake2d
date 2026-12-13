@@ -64,9 +64,11 @@ void SolStateConfig::initLuaSingleton(sol::table& rmk) noexcept {
         ut["rand"] = sol::overload(
             [](Random& self, f32 min, f32 max) { return self.rand(min, max); },
             [](Random& self, i32 min, i32 max) { return self.rand(min, max); },
-            [](Random& self, const Vec2d& min, const Vec2d& max) { return self.rand(min, max); },
-            [](Random& self, const Dim2d& min, const Dim2d& max) { return self.rand(min, max); },
-            [](Random& self, const Color& a,   const Color& b)   { return self.rand(a, b); }
+            [](Random& self, const Vec2d& min, const Vec2d& max)   { return self.rand(min, max); },
+            [](Random& self, const Dim2d& min, const Dim2d& max)   { return self.rand(min, max); },
+            [](Random& self, const Grid2d& min, const Grid2d& max) { return self.rand(min, max); },
+            [](Random& self, const Fact2d& min, const Fact2d& max) { return self.rand(min, max); },
+            [](Random& self, const Color& a,   const Color& b)     { return self.rand(a, b); }
         );
         ut["mixColor"] = sol::overload(
             [](Random& self)               { return self.mixColor(); },
@@ -91,6 +93,7 @@ void SolStateConfig::initLuaSingleton(sol::table& rmk) noexcept {
     script._registerEngineType<SolState>("SolState", [](SolState::Type& ut) {
         ut["version"]      = &SolState::version;
         ut["loadedTypes"]  = &SolState::loadedTypes;
+        ut["isLoadedType"] = &SolState::isLoadedType;
     });
     rmk["script"] = &script;
 

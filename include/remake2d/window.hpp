@@ -106,10 +106,9 @@ public:
     };
 
 private:
-    u32                              m_window_id;
+    u32                              m_window_id{0};
     SDL_Window*                      m_window{nullptr};
     SDL_Renderer*                    m_renderer{nullptr};
-    bool                             m_is_resizable{true};
     bool                             m_is_open{true};
     Vec2d                            m_pos{0.0f};
     Dim2d                            m_size{0.0f};
@@ -144,12 +143,12 @@ public:
     Vec2d pos(void)    const noexcept;
     Dim2d size(void)   const noexcept;
     Vec2d center(void) const noexcept;
-    SDL_Renderer* renderer(void) const noexcept;
 
 public:
     void move(Vec2d)              noexcept;
     void border(bool)             noexcept;
     void resize(Dim2d)            noexcept;
+    void minSize(Dim2d)           noexcept;
     void maxSize(Dim2d)           noexcept;
     void resizable(bool)          noexcept;
     void fullScreen(bool)         noexcept;
@@ -170,8 +169,11 @@ public:
     Camera& camera(void)              noexcept;
     const Camera& camera(void)  const noexcept;
     Area area(void)             const noexcept;
-    bool isOpen(void)           const noexcept;
-    bool isFocus(void)          const noexcept;
+
+public:
+    bool opened(void)           const noexcept;
+    bool focused(void)          const noexcept;
+    bool hovered(void)          const noexcept;
     bool resizable(void)        const noexcept;
     void blendMode(window::blendmode) noexcept;
 

@@ -5,6 +5,7 @@
 #include <remake2d/window.hpp>
 #include <remake2d/time.hpp>
 
+#include <cmath>
 #include <utility>
 #include <algorithm>
 
@@ -14,7 +15,8 @@ Parallax::Parallax(const Vec2d& center, const Dim2d& size, sav<Sprite> sprites, 
     : m_size(size), m_center(center) {
 
     m_speed_quotients = quotients.vector();
-    u32 sprite_count  = sprites.size();
+    std::vector<Sprite> list = sprites.vector();
+    u32 sprite_count  = list.size();
 
     if (m_speed_quotients.size() > sprite_count && sprite_count > 1) {
         u32 n = sprite_count;
@@ -27,12 +29,86 @@ Parallax::Parallax(const Vec2d& center, const Dim2d& size, sav<Sprite> sprites, 
         m_speed_quotients = std::move(temp);
     }
 
-	if (m_speed_quotients.empty()) m_speed_quotients.push_back(0);
+    if (m_speed_quotients.empty()) m_speed_quotients.push_back(0);
     m_parse = std::max<u32>(1, sprite_count / m_speed_quotients.size());
-    m_sprite_list = sprites.vector();
 
-    transform(center, (Fact2d)(size));
+    m_layers.reserve(sprite_count);
+    for (u32 i = 0; i < sprite_count; ++i) {
+        u32 q     = std::min<u32>(i / m_parse, (u32)m_speed_quotients.size() - 1);
+        f32 speed = 1.0f - (m_speed_quotients[q] / 100.0f);
+
+        Sprite a = std::move(list[i]);
+        a.resize(m_size);
+        a.move(m_center);
+
+        Sprite b = a;
+        b.move({ m_center.x - m_size.w, m_center.y });
+
+        m_layers.push_back(Layer{ std::move(a), std::move(b), speed, {0.0f, 0.0f} });
+    }
+
     parallax._registerParallax(this);
+}
+
+Parallax::Parallax(const Parallax& other)
+    : Printable(other)
+    , Trackable(other)
+    , m_layers(other.m_layers)
+    , m_speed_quotients(other.m_speed_quotients)
+    , m_velocity(other.m_velocity)
+    , m_size(other.m_size)
+    , m_center(other.m_center)
+    , m_parse(other.m_parse)
+    , m_sync_cam(other.m_sync_cam)
+{
+    parallax._registerParallax(this);
+}
+
+Parallax::Parallax(Parallax&& other) noexcept
+    : Printable(std::move(other))
+    , Trackable(std::move(other))
+    , m_layers(std::move(other.m_layers))
+    , m_speed_quotients(std::move(other.m_speed_quotients))
+    , m_velocity(other.m_velocity)
+    , m_size(other.m_size)
+    , m_center(other.m_center)
+    , m_parse(other.m_parse)
+    , m_sync_cam(other.m_sync_cam)
+{
+    parallax._registerParallax(this);
+}
+
+Parallax& Parallax::operator=(const Parallax& other) {
+    if (this != &other) {
+        Printable::operator=(other);
+        Trackable::operator=(other);
+        m_layers          = other.m_layers;
+        m_speed_quotients = other.m_speed_quotients;
+        m_velocity        = other.m_velocity;
+        m_size            = other.m_size;
+        m_center          = other.m_center;
+        m_parse           = other.m_parse;
+        m_sync_cam        = other.m_sync_cam;
+        parallax._registerParallax(this);
+    }
+    return *this;
+}
+
+Parallax& Parallax::operator=(Parallax&& other) noexcept {
+    if (this != &other) {
+        parallax._unregisterParallax(this);
+        Printable::operator=(std::move(other));
+        Trackable::operator=(std::move(other));
+        m_layers          = std::move(other.m_layers);
+        m_speed_quotients = std::move(other.m_speed_quotients);
+        m_velocity        = other.m_velocity;
+        m_size            = other.m_size;
+        m_center          = other.m_center;
+        m_parse           = other.m_parse;
+        m_sync_cam        = other.m_sync_cam;
+        parallax._registerParallax(this);
+    }
+    return *this;
 }
 
 void Parallax::velocity(const Vec2d& v) noexcept {
@@ -136,7 +212,11 @@ void Parallax::transform(const Vec2d& delta, const Fact2d& scaling) noexcept {
     Fact2d limit  = (Fact2d)(1 / m_size);
     m_size       *= (Dim2d) scaling.abs().max(limit);
 
-    for (auto& sprite : m_sprite_list) sprite.transform(delta, 0, scaling);
+    for (auto& l : m_layers) {
+        l.sprite_a.transform(delta, 0, scaling);
+        l.sprite_b.transform(delta, 0, scaling);
+        _tile(l);
+    }
 }
 
 Parallax::~Parallax(void) {
@@ -153,7 +233,9 @@ ParallaxManager& ParallaxManager::getInstance(void) noexcept {
 }
 
 void ParallaxManager::_registerParallax(const Parallax * para) noexcept {
-    m_parallaxs.push_back(para->tracker());
+    auto t  = para->tracker();
+    auto it = std::find(m_parallaxs.begin(), m_parallaxs.end(), t);
+    if (it == m_parallaxs.end()) m_parallaxs.push_back(t);
 }
 
 void ParallaxManager::_unregisterParallax(const Parallax * para) noexcept {

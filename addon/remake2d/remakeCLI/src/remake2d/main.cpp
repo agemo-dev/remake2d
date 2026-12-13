@@ -22,8 +22,9 @@ rmk_defineErrorType(BadArgumentError, RunTimeError);
 
 
 namespace error {
-constexpr const char * bad_arg_count      = "too many arguments given";
-constexpr const char * no_reference_found = "no reference found for";
+constexpr const char * bad_arg_count        = "too many arguments given";
+constexpr const char * prefix_path_no_found = "no path exist from";
+constexpr const char * no_reference_found   = "no reference found for";
 } // namespace error
 
 constexpr const char * PREFIX_FILE_PATH = "CLI/prefixes";
@@ -53,6 +54,7 @@ OPTIONS
   -h, --help        Show this help and exit
   -v, --version     Show the versions and exit
   -p, --prefix      Set a new prefix
+  -l, --list        List all registered prefixes
   -r, --reset       Delete all prefixes
 
 HOW <script> IS RESOLVED
@@ -119,6 +121,7 @@ void printVersion (void) {
     if (eq != std::string_view::npos && (arg.substr(0, eq) == "--prefix" || arg.substr(0, eq) == "-p")) {
         std::string pfx = homeDirectory() + "/" + std::string(arg.substr(eq + 1));
 
+        rmk_dynamicAssertIf((!std::filesystem::is_directory(pfx)), BadArgumentError, std::format("{} {}", error::prefix_path_no_found, pfx));
         std::vector<rmk::Data> items;
 
         if (prefixes.exist()) {
@@ -142,7 +145,7 @@ void printVersion (void) {
 void printPrefix (rmk::DataFile& prefixes) {
 
     if (!prefixes.exist()) {
-        std::cout << "any prefix set" << std::endl;
+        std::cout << "no prefix set" << std::endl;
     } else {
         rmk::Data data;
         prefixes.load(data);
@@ -169,9 +172,11 @@ void printPrefix (rmk::DataFile& prefixes) {
 
 void parseArg (std::string_view arg) {
 
-    rmk::data.root(homeDirectory() + "/.remakeCLI/" + rmk::data.root());
+    std::string root = rmk::data.root();
+    rmk::data.root(homeDirectory() + "/.remakeCLI/" + root);
     rmk::DataFile prefixes(PREFIX_FILE_PATH);
 
+    rmk::data.root(root);
     if (parseOption(arg, prefixes)) return;
 
     std::string found = foundFile(arg);

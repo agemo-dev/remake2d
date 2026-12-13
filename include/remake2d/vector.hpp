@@ -22,10 +22,6 @@ public:
     rmk_baseClass(Vec2d);
 
 public:
-    operator Fact2d(void) const noexcept;
-    operator Grid2d(void) const noexcept;
-
-public:
     constexpr Vec2d(f32 XY)       : x(XY), y(XY) {}
     constexpr Vec2d(f32 X, f32 Y) : x(X), y(Y)   {}
 

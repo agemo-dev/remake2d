@@ -4,8 +4,8 @@
 
 **RE:MAKE 2D** is a full code, object-oriented 2D game engine for
 C++20. It wraps SDL2, Box2D, and Lua into a single cohesive API, so
-that building a game doesn't mean stitching together several
-libraries by hand and hoping their setups don't conflict.
+that building a game or application doesn't mean stitching together
+several libraries by hand and hoping their setups don't conflict.
 
 The engine covers rendering, physics, sound, scripting, and save
 data out of the box, all designed to feel consistent with each other
@@ -83,7 +83,7 @@ cmake --build .
 cmake --install .
 ```
 
-**Requirements:** C++20 — CMake 3.32+
+**Requirements:** C++20 — CMake 3.22+
 
 All other dependencies are fetched automatically via CMake FetchContent if not already installed.
 
@@ -92,6 +92,8 @@ All other dependencies are fetched automatically via CMake FetchContent if not a
 ---
 
 ## 🎮 Quick start
+
+### With the natif C++
 
 ```cpp
 #include <remake2d/all/bases.hpp>
@@ -109,6 +111,21 @@ int main (void) {
 
     rmk::loop.update();
 }
+```
+
+### With Lua extension
+
+```Lua
+local win = rmk.Window()
+local circle = rmk.Circle(win:center(), 400)
+
+circle:color(rmk.color.cyan)
+
+rmk.loop:execute(win, function()
+    win:fill(circle)
+end)
+
+rmk.loop:update()
 ```
 
 ---

@@ -175,7 +175,7 @@ void Texture<S>::_calculateVertices(const Tracker<Window>& win) const noexcept {
 
     if (_fill_cache_.empty()) _fill_cache_.emplace_back();
     auto& batch    = _fill_cache_.front();
-    batch.texture  = _ownerTexture(win->renderer());
+    batch.texture  = _ownerTexture(win->m_renderer);
     batch.vertices.clear();
     batch.vertices.reserve((n - 2) * 3);
 

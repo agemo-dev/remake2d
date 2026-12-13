@@ -48,8 +48,13 @@ TileMapData data(void)   const noexcept; // get all grid data
 u32    tileCount(void)   const noexcept; // total number of tiles
 u32    tileCount(TileID) const noexcept; // count of a specific tile type
 
-void move(Vec2d)        noexcept;   // move map
-void resize(Dim2d)      noexcept;   // resize map
+void rotate(f32)             noexcept;            // rotate map
+void move(const Vec2d&)      noexcept;            // move map (absolute move)
+void scale(const Fact2d&)    noexcept;            // scale map
+void resize(const Dim2d&)    noexcept;            // resize map
+void translate(const Vec2d&) noexcept;            // translate map (relative move)
+void transform(const Vec2d&, f32, const Fact2d&) noexcept; // translate + rotate + scale
+
 void counterStart(i16)  noexcept;   // set starting tile ID offset
 void tag(ssv, TileID); // assign a tag to a tile ID
 

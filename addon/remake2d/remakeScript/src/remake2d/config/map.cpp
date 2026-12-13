@@ -89,9 +89,9 @@ void SolStateConfig::initLuaMap (void) noexcept {
     }, type::base<Printable, Trackable>);
 
     script._registerEngineType<Data,
-        Data(),       Data(byte),
-        Data(rune),   Data(imax),
-        Data(fmax),   Data(bool),
+        Data(),       Data(imax),
+        Data(fmax),   Data(byte),
+        Data(rune),   Data(bool),
         Data(Vec2d),  Data(Dim2d),
         Data(Grid2d), Data(Fact2d),
         Data(Color),  Data(int),

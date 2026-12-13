@@ -1,4 +1,5 @@
 #include <remake2d/time.hpp>
+#include <remake2d/sound.hpp>
 #include <remake2d/error.hpp>
 #include <remake2d/system.hpp>
 #include <remake2d/utility.hpp>
@@ -19,8 +20,14 @@ namespace rmk {
 constexpr usize RESERVED_TIMER = 4;
 
 Task _timerCounter(void) noexcept {
+    decltype(timer.m_timers) snapshot;
+
     while (timer.m_running.load(std::memory_order_relaxed)) {
-        for (auto& t : timer.m_timers) t->_evaluate();
+        {
+            std::lock_guard lock(timer.m_mtx);
+            snapshot = timer.m_timers;
+        }
+        for (auto& t : snapshot) if (t) t->_evaluate();
         rmk_pause();
     }
 }
@@ -130,21 +137,23 @@ void DeltaTime::maxFPS(fmax limit) noexcept {
 }
 
 void DeltaTime::update(void) {
+    _pollSound();
     signalManager.dispatch();
 
-    m_end_point = std::chrono::steady_clock::now();
+    auto now = std::chrono::steady_clock::now();
 
+    if (m_max_fps > 0) {
+        auto target = m_start_point + time::Nanosecond((i64)(1e9L / m_max_fps));
+        if (now < target) {
+            std::this_thread::sleep_until(target);
+            now = std::chrono::steady_clock::now();
+        }
+    }
+    m_end_point = now;
     fmax seconds = count<time::Second>();
     m_frame_time.store(seconds, std::memory_order_relaxed);
     m_self_clock.fetch_add(seconds, std::memory_order_relaxed);
-
-    m_start_point = std::chrono::steady_clock::now();
-
-    if (m_max_fps > 0) {
-        std::this_thread::sleep_until(
-            m_start_point + time::Nanosecond((1.0L / m_max_fps) * 1'000'000'000.0L)
-        );
-    }
+    m_start_point = now;
 
     dlink.resumeCroutines();
 }
@@ -176,6 +185,7 @@ Timer::Timer(Timer&& other) noexcept
     , m_pause_time(other.m_pause_time.load(std::memory_order_relaxed))
     , onTimeout(other.onTimeout)
 {
+    rmk::system._init();
     timer._registerTimer(this);
 }
 
@@ -189,6 +199,7 @@ Timer::Timer(const Timer& other)
     , m_pause_time(other.m_pause_time.load(std::memory_order_relaxed))
     , onTimeout(other.onTimeout)
 {
+    rmk::system._init();
     timer._registerTimer(this);
 }
 
@@ -303,12 +314,14 @@ TimerManager::TimerManager(void) {
 }
 
 void TimerManager::_registerTimer(Timer * t) noexcept {
+    std::lock_guard<std::mutex> lock(m_mtx);
     auto& vec = m_timers;
     auto it   = std::find(vec.begin(), vec.end(), t->tracker());
     if(it == m_timers.end()) m_timers.push_back(t->tracker());
 }
 
 void TimerManager::_unregisterTimer(Timer * t) noexcept {
+    std::lock_guard<std::mutex> lock(m_mtx);
     auto& vec = m_timers;
     auto it   = std::find(vec.begin(), vec.end(), t->tracker());
     if(it != vec.end()) vec.erase(it);

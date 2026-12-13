@@ -203,12 +203,6 @@ void TextureBase::_dirty(bool stat) const noexcept {
 
 Sprite::Sprite(ssv path, const Rectangle& shape) : Texture<Rectangle>(path, shape) {}
 
-GlyphAtlas::~GlyphAtlas(void) {
-    for (auto& [renderer, data] : textures) {
-        if (data.texture) sdl.destroyTexture(data.texture);
-    }
-}
-
 void FontManager::load(ssv tag, ssv path, u8 size) {
     std::string key(tag);
     if (m_fonts.count(key)) return;
@@ -218,92 +212,7 @@ void FontManager::load(ssv tag, ssv path, u8 size) {
         rmk_dynamicAssert(rmk::TextureError, (std::string(error::texture::font_no_load) + " : " + sdl.getFontError()));
     }
 
-    FontEntry entry;
-    entry.font = f;
-    m_fonts.emplace(key, std::move(entry));
-
-    for (auto& win : xwindow.m_windows) {
-        _buildAtlas(m_fonts.at(key), win->m_renderer);
-    }
-}
-
-void FontManager::_buildAtlas(FontEntry& entry, SDL_Renderer* renderer) {
-    const int firstChar = 32;
-    const int lastChar  = 126;
-    const int numChars  = lastChar - firstChar + 1;
-
-    TTF_Font* font = entry.font;
-
-    int maxWidth = 0;
-    std::vector<SDL_Surface*> surfaces;
-    surfaces.reserve(numChars);
-
-    for (int c = firstChar; c <= lastChar; ++c) {
-        char ch = static_cast<char>(c);
-        SDL_Surface* surf = nullptr;
-        int tryCount = 0;
-
-        do {
-            surf = sdl.renderGlyphBlended(font, ch, color::white);
-        } while (!surf && tryCount++ < 3);
-
-        if (!surf) {
-            rmk_dynamicAssert(rmk::TextureError, (std::string(error::texture::atlas_no_build) + " : " + sdl.getFontError()));
-        }
-
-        surfaces.push_back(surf);
-        maxWidth = std::max(maxWidth, surf->w);
-    }
-
-    int atlasHeight = 0;
-    for (auto* surf : surfaces) {
-        atlasHeight = std::max(atlasHeight, surf->h);
-    }
-
-    int atlasWidth = maxWidth * numChars;
-
-    SDL_Texture* atlasTex = sdl.createTexture(renderer, (u32)SDL_PIXELFORMAT_RGBA32, (i32)SDL_TEXTUREACCESS_TARGET, atlasWidth, atlasHeight);
-
-    if (!atlasTex) {
-        for (auto* s : surfaces) sdl.freeSurface(s);
-        return;
-    }
-
-    sdl.setTextureBlendMode(atlasTex, (i32)SDL_BLENDMODE_BLEND);
-    SDL_Texture* oldTarget = sdl.getRenderTarget(renderer);
-    sdl.setRenderTarget(renderer, atlasTex);
-    sdl.setRenderDrawColor(renderer, 0, 0, 0, 0);
-    sdl.renderClear(renderer);
-
-    int xOffset = 0;
-    for (size_t i = 0; i < surfaces.size(); ++i) {
-        SDL_Surface* surf = surfaces[i];
-        SDL_Texture* tempTex = sdl.createTextureFromSurface(renderer, surf);
-        if (tempTex) {
-            SDL_Rect dest = {xOffset, 0, surf->w, surf->h};
-            sdl.renderCopy(renderer, tempTex, nullptr, &dest);
-            sdl.destroyTexture(tempTex);
-        }
-        char ch = static_cast<char>(firstChar + i);
-        Area rect(xOffset, 0, surf->w, surf->h);
-        entry.atlas.glyphs[ch] = rect;
-        xOffset += surf->w;
-        sdl.freeSurface(surf);
-    }
-
-    sdl.setRenderTarget(renderer, oldTarget);
-
-    GlyphAtlas::AtlasData ad;
-    ad.texture = atlasTex;
-    entry.atlas.textures[renderer] = ad;
-    entry.atlas.glyph_height = atlasHeight;
-    entry.atlas.baseline = sdl.fontAscent(font);
-}
-
-const GlyphAtlas* FontManager::atlas(ssv tag) const noexcept {
-    auto it = m_fonts.find(std::string(tag));
-    if (it != m_fonts.end()) return &it->second.atlas;
-    return nullptr;
+    m_fonts.emplace(key, FontEntry{f});
 }
 
 FontManager& FontManager::getInstance(void) {
@@ -341,7 +250,7 @@ void Text::write(ssv text) {
 
     m_current_text  = txt;
 
-    m_surface = Surface(sdl.renderUTF8BlendedWrapped(m_font, txt, color::white, (u32)m_max_lengh));
+    m_surface = Surface(sdl.renderUTF8BlendedWrapped(m_font, txt, color::white, (u32)m_max_length));
     if (!m_surface.data) {
         rmk_dynamicAssert(rmk::TextureError, (std::string(error::texture::texture_no_load) + " : " + sdl.getFontError()));
     }
@@ -416,11 +325,11 @@ void Text::clear(void) {
 }
 
 void Text::maxLength(u16 l) noexcept {
-    m_max_lengh = l;
+    m_max_length = l;
 }
 
 u16 Text::maxLength(void) const noexcept {
-    return m_max_lengh;
+    return m_max_length;
 }
 
 Text::Text(const Text& other) : Texture<Rectangle>(other) {
@@ -438,14 +347,12 @@ Text& Text::operator=(const Text& other) {
 void Text::_textCopy(const Text& other) {
     m_font_name     = other.m_font_name;
     m_current_text  = other.m_current_text;
+    m_max_length    = other.m_max_length;
     m_anchor_pos    = other.m_anchor_pos;
     m_anchor_x      = other.m_anchor_x;
     m_anchor_y      = other.m_anchor_y;
+    m_erase         = other.m_erase;
     m_font          = other.m_font;
-}
-
-void Text::_updateWidth(const GlyphAtlas& atlas) noexcept {
-    (void)atlas;
 }
 
 Animation::Animation(const Animation& other) : Sprite(other) {

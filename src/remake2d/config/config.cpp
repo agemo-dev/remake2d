@@ -2,6 +2,7 @@
 #include <remake2d/all/everything.hpp>
 
 #include <atomic>
+#include <algorithm>
 
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
@@ -11,38 +12,48 @@
 namespace rmk {
 
 void _hookMusicFinished(void) {
-    if(!rmk::Music::m_current_music) return;
-
-    auto& mus = rmk::Music::m_current_music;
-
-    if(!mus) return;
-    if(mus->m_loops_remaining < 0) {
-        return;
-    } else if(mus->m_loops_remaining > 0) {
-        mus->m_loops_remaining -= 1;
-		mus->onRepeat.emit();
-    } else {
-        mus->stop();
-        mus->onFinish.emit();
-    }
+    rmk::Music::m_finished.store(true, std::memory_order_release);
 }
 
- void _channelFinished(int channel) {
-    if(channel >= (int)system.info.channelCount()) return;
+void _channelFinished(int channel) {
+    if (channel < 0 || channel >= (int)channel::max) return;
+    rmk::SFX::m_finished[channel].store(true, std::memory_order_release);
+}
 
-    auto& sfx = rmk::SFX::m_channel_owners[channel];
+void _pollSound(void) noexcept {
 
-    if(!sfx) return;
-    if(sfx->m_loops_remaining < 0) {
-        return;
-    } else if(sfx->m_loops_remaining > 0) {
-        sfx->m_loops_remaining -= 1;
-		sfx->onRepeat.emit();
-    } else {
-        sfx->m_is_playing = false;
-        sfx->onFinish.emit();
+    if (rmk::Music::m_finished.exchange(false, std::memory_order_acquire)) {
+        auto& mus = rmk::Music::m_current_music;
+
+        if (mus && mus->m_loops_remaining >= 0) {
+            if (mus->m_loops_remaining > 0) {
+                mus->m_loops_remaining -= 1;
+                mus->onRepeat.emit();
+            } else {
+                mus->stop();
+                mus->onFinish.emit();
+            }
+        }
     }
- }
+
+    u32 count = std::min<u32>(system.info.channelCount(), (u32)channel::max);
+
+    for (u32 i = 0; i < count; ++i) {
+        if (!rmk::SFX::m_finished[i].exchange(false, std::memory_order_acquire)) continue;
+
+        auto& sfx = rmk::SFX::m_channel_owners[i];
+
+        if (!sfx || sfx->m_loops_remaining < 0) continue;
+
+        if (sfx->m_loops_remaining > 0) {
+            sfx->m_loops_remaining -= 1;
+            sfx->onRepeat.emit();
+        } else {
+            sfx->m_is_playing = false;
+            sfx->onFinish.emit();
+        }
+    }
+}
 
 
 namespace config {

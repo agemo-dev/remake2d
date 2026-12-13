@@ -41,6 +41,24 @@ IVector<T, C>::IVector(InputIt first, InputIt last) {
 }
 
 template <typename T, usize C>
+IVector<T, C>& IVector<T, C>::operator=(IVector<T, C>&& o) {
+    if (this != &o) {
+        this->~IVector();
+        new (this) IVector(std::move(o));
+    }
+    return *this;
+}
+
+template <typename T, usize C>
+IVector<T, C>& IVector<T, C>::operator=(const IVector<T, C>& o) {
+    if (this != &o) {
+        this->~IVector();
+        new (this) IVector(o);
+    }
+    return *this;
+}
+
+template <typename T, usize C>
 IVector<T, C>::IVector(std::vector<T>&& other) {
     assign(std::make_move_iterator(other.begin()), std::make_move_iterator(other.end()));
 }

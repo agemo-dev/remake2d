@@ -113,7 +113,6 @@ Window::Window(Window&& other) noexcept
     , m_window_id(other.m_window_id)
     , m_window(other.m_window)
     , m_renderer(other.m_renderer)
-    , m_is_resizable(other.m_is_resizable)
     , m_is_open(other.m_is_open)
     , m_pos(other.m_pos)
     , m_size(other.m_size)
@@ -130,6 +129,7 @@ Window::Window(Window&& other) noexcept
     other.m_is_open  = false;
     other.m_window_id = 0;
 
+    rmk::system._init();
     relocate();
 }
 
@@ -142,7 +142,6 @@ Window& Window::operator=(Window&& other) noexcept {
         m_window_id         = other.m_window_id;
         m_window            = other.m_window;
         m_renderer          = other.m_renderer;
-        m_is_resizable      = other.m_is_resizable;
         m_is_open           = other.m_is_open;
         m_pos               = other.m_pos;
         m_size              = other.m_size;
@@ -180,10 +179,6 @@ Vec2d Window::center(void) const noexcept {
     return m_center;
 }
 
-SDL_Renderer* Window::renderer(void) const noexcept {
-    return m_renderer;
-}
-
 Area Window::area(void) const noexcept {
     return Area(Vec2d(0), m_size);
 }
@@ -195,11 +190,14 @@ void Window::move(Vec2d pos) noexcept {
 }
 
 void Window::resize(Dim2d size) noexcept {
-    resizable(true);
     m_size = size;
     m_camera.resize(size);
     _newCenter();
     SDL_SetWindowSize(m_window, (u32)size.w, (u32)size.h);
+}
+
+void Window::minSize(Dim2d size) noexcept {
+    SDL_SetWindowMinimumSize(m_window, (u32)size.w, (u32)size.h);
 }
 
 void Window::maxSize(Dim2d size) noexcept {
@@ -242,7 +240,6 @@ void Window::blendMode(window::blendmode mode) noexcept {
 }
 
 void Window::resizable(bool stat) noexcept {
-    m_is_resizable = stat;
     SDL_SetWindowResizable(m_window, stat ? SDL_TRUE : SDL_FALSE);
 }
 
@@ -307,8 +304,8 @@ void Window::_testLayer(i16 layer, UsedLayers& used, ActiveLayers& active) {
 }
 
 void Window::_pushDraw(const std::vector<DrawPack>& pack, i16 layer, const Camera& cam, Dim2d bounds, DrawLayers& layers) noexcept {
-    Vec2d origin = cam.viewCenter();
     f32   zoom   = cam.zoom();
+    Vec2d origin = cam.viewCenter() - (Vec2d)(cam.size()) / (2.0f * zoom);
 
     auto& dst = layers[_normalise(layer)];
 
@@ -342,8 +339,8 @@ void Window::_pushDraw(const std::vector<DrawPack>& pack, i16 layer, const Camer
 }
 
 void Window::_pushFill(const std::vector<VertexBatch>& batches, i16 layer, const Camera& cam, Dim2d bounds, FillLayers& layers) noexcept {
-    Vec2d origin = cam.viewCenter();
     f32   zoom   = cam.zoom();
+    Vec2d origin = cam.viewCenter() - (Vec2d)(cam.size()) / (2.0f * zoom);
     bool  isUi   = _isUI(layer);
 
     auto& dst = layers[_normalise(layer)];
@@ -467,18 +464,22 @@ void Window::screenshot(ssv path) noexcept {
 }
 
 bool Window::resizable(void) const noexcept {
-    return m_is_resizable;
+    return (SDL_GetWindowFlags(m_window) & SDL_WINDOW_RESIZABLE) != 0;
 }
 
 std::string Window::title(void) noexcept {
     return m_title;
 }
 
-bool Window::isOpen(void) const noexcept {
+bool Window::opened(void) const noexcept {
     return m_is_open;
 }
 
-bool Window::isFocus(void) const noexcept {
+bool Window::hovered(void) const noexcept {
+    return (SDL_GetWindowFlags(m_window) & SDL_WINDOW_MOUSE_FOCUS) != 0;
+}
+
+bool Window::focused(void) const noexcept {
     return (SDL_GetWindowFlags(m_window) & SDL_WINDOW_INPUT_FOCUS) != 0;
 }
 

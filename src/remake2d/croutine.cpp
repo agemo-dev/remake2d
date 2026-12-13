@@ -51,12 +51,13 @@ ThreadWorker::ThreadWorker(void) {
 }
 
 ThreadWorker::~ThreadWorker(void) {
-	m_running = false;
-	m_thread.request_stop();
-	m_cv.notify_all();
+    m_running = false;
+    m_thread.request_stop();
+    m_cv.notify_all();
 }
 
 void ThreadWorker::submit(_CroutineEntry entry) {
+    std::lock_guard lock(m_mtx);
     m_queue.push(entry);
     m_count.fetch_add(1);
     m_cv.notify_one();
@@ -68,10 +69,11 @@ void ThreadWorker::stop(void) {
         m_running = false;
     }
     m_cv.notify_all();
-	if (m_thread.joinable()) m_thread.join();
+    if (m_thread.joinable()) m_thread.join();
 }
 
 bool ThreadWorker::idle(void) {
+    std::lock_guard lock(m_mtx);
     return m_queue.empty();
 }
 
@@ -127,18 +129,18 @@ CroutinePool& CroutinePool::getInstance(void) {
 }
 
 void CroutinePool::start(void) {
-	if (m_is_init) return;
+    if (m_is_init) return;
 
-	m_engine   = std::make_unique<ThreadWorker>();
+    m_engine   = std::make_unique<ThreadWorker>();
     m_heavy    = std::make_unique<ThreadWorker>();
     m_max_user = std::max(1u, std::thread::hardware_concurrency());
 
     u32 initial = std::max(1u, m_max_user / 4u);
     for (u32 i = 0; i < initial; i++) {
         m_user.emplace_back(std::make_unique<ThreadWorker>());
-	}
+    }
 
-	m_is_init = true;
+    m_is_init = true;
 }
 
 void CroutinePool::submit(_CroutineEntry entry, croutine::priority p) {
@@ -188,6 +190,8 @@ void CroutinePool::stopAll(void) {
     for (auto& w : m_user) {
         if (w) w->stop();
     }
+
+    m_is_init = false;
 }
 
 } // namespace remake2d

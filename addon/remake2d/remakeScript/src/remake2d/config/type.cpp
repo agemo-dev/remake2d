@@ -76,6 +76,7 @@ void SolStateConfig::initLuaType(void) noexcept {
     script._registerEngineType<
         Color,
         Color(),
+        Color(byte, byte, byte),
         Color(byte, byte, byte, byte)
     >("Color", nullptr, type::base<>,
         "r", &Color::r,

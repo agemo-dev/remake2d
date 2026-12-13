@@ -1,6 +1,8 @@
 site_name: RE:MAKE 2D
+repo_name: agemo-dev/remake2d
 site_url: https://agemo-dev.github.io/remake2d/
-site_description: A cross-platform 2D engine
+repo_url: https://github.com/agemo-dev/remake2d/
+site_description: A simple, expressive, and complete C++20 2D engine
 site_author: agemo-dev
 
 theme:
@@ -123,4 +125,4 @@ extra:
     - icon: fontawesome/brands/discord
       link: https://discord.com/users/agemo405/
     - icon: fontawesome/solid/envelope
-      link: mailto:my.agemo.dev@email.com
+      link: mailto:my.agemo.dev@gmail.com

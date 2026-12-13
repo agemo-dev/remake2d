@@ -3,6 +3,7 @@
 
 #include <remake2d/numeric.hpp>
 
+#include <new>
 #include <vector>
 #include <iterator>
 #include <initializer_list>
@@ -103,9 +104,11 @@ public:
 public:
     IVector(IVector&&);
     IVector(const IVector&);
-    IVector(void)                       = default;
-    IVector& operator=(IVector&&)       = default;
-    IVector& operator=(const IVector&)  = default;
+    IVector& operator=(IVector&&);
+    IVector& operator=(const IVector&);
+
+public:
+    IVector(void) = default;
 
 public:
     IVector(std::vector<T>&&);

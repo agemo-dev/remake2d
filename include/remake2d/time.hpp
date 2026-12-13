@@ -1,6 +1,7 @@
 #ifndef REMAKE2D_TIME_
 #define REMAKE2D_TIME_
 
+#include <mutex>
 #include <remake2d/signal.hpp>
 #include <remake2d/tracker.hpp>
 #include <remake2d/numeric.hpp>
@@ -33,7 +34,6 @@ using Year        = std::chrono::duration<fmax, std::ratio<31557600>>;  // 365.2
 void delay(fmax)         noexcept;
 void delay(time::Second) noexcept;
 } // namespace time
-
 
 class ClockBase {
 
@@ -194,8 +194,9 @@ class TimerManager {
 private:
     std::atomic<bool>             m_routine_started{false};
     std::atomic<bool>             m_running{true};
-    _EngineCroutine               m_routine;
+    std::mutex                    m_mtx;
     std::vector<Tracker<Timer>>   m_timers;
+    _EngineCroutine               m_routine;
 
 private:
     TimerManager(void);

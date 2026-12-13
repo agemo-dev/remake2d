@@ -5,29 +5,17 @@ namespace rmk {
 
 template<typename T>
 constexpr Nil::operator T(void) const noexcept {
-    return T{};
+    return T();
+}
+
+constexpr bool Nil::operator==(const Nil&) const noexcept {
+    return true;
 }
 
 template<typename T>
 constexpr bool Nil::operator==(const T& other) const noexcept {
-    return other == T{};
+    return other == T();
 }
-
-template<typename T>
-constexpr bool Nil::operator!=(const T& other) const noexcept {
-    return other != T{};
-}
-
-template<typename T>
-constexpr bool operator==(const T& lhs, const Nil& rhs) noexcept {
-    return rhs == lhs;
-}
-
-template<typename T>
-constexpr bool operator!=(const T& lhs, const Nil& rhs) noexcept {
-    return rhs != lhs;
-}
-
 
 } //namespace rmk
 

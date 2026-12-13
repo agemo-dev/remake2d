@@ -20,6 +20,13 @@ void SolStateConfig::initLuaUtility(sol::table& rmk) noexcept {
     rmk["color"]["RGBToHSL"] = &color::RGBToHSL;
     rmk["color"]["HSLToRGB"] = &color::HSLToRGB;
 
+    rmk["level"].get_or_create<sol::table>();
+    rmk["level"]["ground"] = &level::ground;
+    rmk["level"]["world"]  = &level::world;
+    rmk["level"]["sky"]    = &level::sky;
+    rmk["level"]["ui"]     = &level::ui;
+    rmk["level"]["log"]    = &level::log;
+
     rmk["physic"].get_or_create<sol::table>();
     rmk["physic"]["pixelToMeter"] = sol::overload(
         [](f32 pixels) { return physic::pixelToMeter(pixels); },

@@ -7,40 +7,57 @@ Drawing a shape's outline only goes so far; sooner or later a game needs actual 
 ## Overview
 
 Textures are represented by `Texture<S>`, contained in the header **"remake2d/texture.hpp"**. It loads an image from disk and maps it onto a `Geometry`,
-following the exact contour of that shape rather than a plain rectangle. `TextureBase` is the abstract interface shared by every texture type, including
+following the contour of that shape rather than a plain rectangle. `TextureBase` is the abstract interface shared by every texture type, including
 `Text` and `Animation`.
 
 ```cpp
 template<IsShape S> class Texture;
 ```
 
-`S` can be any type satisfying `IsShape` (`Rectangle`, `Circle`, etc) .
-The image is triangulated and mapped onto that shape's actual points.
+`S` can be any convex type satisfying `IsShape` (`Rectangle`, `Circle`, etc.).
+The image is stretched over the bounding box of the shape, and only the part lying inside the shape's points is drawn.
+The shape is triangulated as a fan from its first point, so it must be **convex**.
+
+`Image<S>` is a simple alias of `Texture<S>`.
 
 !!! info
-    `Sprite` is simply an alias for the most common case, `Texture<Rectangle>`. It is **not** a separate texture system ; it behaves exactly like any
-    other `Texture<S>`, just permanently locked to a rectangular shape .
+    `Sprite` is the most common case: a small class derived from `Texture<Rectangle>`, with a constructor dedicated to rectangles. It is **not** a separate
+    texture system ; it behaves exactly like any other `Texture<S>`, just permanently locked to a rectangular shape.
 
 ---
 
 ## Methods
 
+`Texture<S>` inherits from the `TextureBase` class and implements all these virtual methods:
+
 ```cpp
-void move(const Vec2d&)     noexcept; // translate the texture
-void rotate(f32)            noexcept; // rotate the texture (radians)
-void scale(const Fact2d&)   noexcept; // scale the texture
-void resize(const Dim2d&)   noexcept; // resize the texture
-void transform(const Vec2d&, f32, const Fact2d&) noexcept; // move + rotate + scale
+// Common methods
+void flipX(bool) noexcept; // flip the image horizontally
+void flipY(bool) noexcept; // flip the image vertically
 
-void clip(const Vec2d&, const Dim2d&) noexcept; // restrict drawing to a sub-region of the image
-void unclip(void)                     noexcept; // remove that restriction
+bool isFlippedX(void) const noexcept; // check if flipped horizontally
+bool isFlippedY(void) const noexcept; // check if flipped vertically
 
-Vec2d center(void)   const noexcept; // get center position
-Dim2d size(void)     const noexcept; // get current size
-Dim2d realSize(void) const noexcept; // get original image size
-
-bool hasIntersected(const Geometry&)    const noexcept; // collision test
 bool hasIntersected(const TextureBase&) const noexcept; // collision test
+
+// Virtual methods
+virtual void move(const Vec2d&)     noexcept = 0; // translate the texture
+virtual void rotate(f32)            noexcept = 0; // rotate the texture (radians)
+virtual void scale(const Fact2d&)   noexcept = 0; // scale the texture
+virtual void resize(const Dim2d&)   noexcept = 0; // resize the texture
+virtual void transform(const Vec2d&, f32, const Fact2d&) noexcept = 0; // move + rotate + scale
+
+virtual Vec2d center(void)   const noexcept = 0; // get center position
+virtual Dim2d size(void)     const noexcept = 0; // get current size
+virtual Dim2d realSize(void) const noexcept = 0; // get original image size
+virtual const Geometry& shape(void) const noexcept = 0; // get display shape
+
+virtual void unclip(void)             noexcept = 0; // remove the clip zone
+virtual void clip(const Area&)        noexcept = 0; // restrict drawing to a sub-region of the image
+virtual bool clipped(void)      const noexcept = 0; // check if has a clip zone
+virtual Area clip(void)         const noexcept = 0; // get clip area
+
+virtual bool hasIntersected(const Geometry&) const noexcept = 0; // collision test
 ```
 
 ---
@@ -49,19 +66,19 @@ bool hasIntersected(const TextureBase&) const noexcept; // collision test
 
 ### Loading a sprite
 
-The most common texture is a `Sprite`, a `Texture<Rectangle>` derived, taking a path and a `Rectangle` describing its position and size:
+The most common texture is a `Sprite`, derived from `Texture<Rectangle>`, taking a path and a `Rectangle` describing its position and size:
 
 ```cpp
 Sprite(ssv path, const Rectangle&);
 ```
 
 ```cpp
-rmk::Sprite player("player.png", {{400, 300}, {64, 64}});
+rmk::Sprite player("player.png", rmk::Rectangle( {400, 300}, {64, 64} ));
 ```
 
 ### Loading a shaped texture
 
-Any other shape works the same way, just constructed directly through `Texture<S>` instead of the `Sprite` alias:
+Any other shape works the same way, just constructed directly through `Texture<S>` instead of the `Sprite` class:
 
 ```cpp
 Texture(ssv path, const S& shape);
@@ -83,7 +100,7 @@ win.draw(gem);
 win.fill(player);
 ```
 
-`draw` draws the **outline** and `fill` print the full image .
+`draw` draws the **outline** and `fill` prints the full image.
 
 ```cpp
 #include <remake2d/window.hpp>
@@ -104,8 +121,8 @@ int main(void) {
 
 ### Tinting and transparency
 
-A texture has no color of its own; tint and opacity are entirely driven by the `Color` passed to `TextureBase::color`, since the underlying image is generated
-white so color modulation applies correctly:
+Tint and opacity are driven by the `Color` set with `TextureBase::color`. The color is **multiplied** with the pixels of the image: white leaves the image
+unchanged, and any other color removes part of it (a red tint keeps only the red channel of the image):
 
 ```cpp
 player.color(rmk::color::red); // tinted red
@@ -117,12 +134,15 @@ win.fill(player);
 
 This applies the same way whether the texture is a `Sprite` or any other shaped `Texture<S>`.
 
+!!! info
+    Transparency needs an image with an alpha channel (a PNG, for example). An image without one may stay fully opaque.
+
 ### Clipping a sprite sheet
 
 Clip restricts drawing to a sub-rectangle of the source image, useful for picking a single frame out of a larger sheet without loading separate files:
 
 ```cpp
-player.clip({64, 0}, {64, 64}); // second frame of a 64x64 sheet
+player.clip({ {64, 0}, {64, 64} }); // second frame of a 64x64 sheet
 ```
 
 `unclip` removes that restriction, going back to drawing the full image. Clipping works on any `Texture<S>`, not just rectangular sprites: the
@@ -140,7 +160,7 @@ player.resize({96, 96});
 
 ### Collision
 
-hasIntersected checks overlap against a `Geometry` or another `TextureBase`, reusing the same separating-axis test as shapes. As noted above,
+`hasIntersected` checks overlap against a `Geometry` or another `TextureBase`, reusing the same separating-axis test as shapes. As noted above,
 this test follows the texture's actual shape (a `Sprite`'s rectangle, or a `Texture<S>`'s real contour for any other shape):
 
 ```cpp
@@ -152,11 +172,11 @@ if (gem.hasIntersected(playerHitbox))  { /* precise pentagon-shaped pickup */ }
 
 ## Sprite vs Image
 
-This is the part that trips people up: a `Sprite` and a `Image<Pentagon>` (or any other shape) are the **same class template**, `Image<S>`, just
+This is the part that trips people up: a `Sprite` and an `Image<Shape<5>>` (or any other shape) rely on the **same class template**, `Texture<S>`, just
 instantiated with a different `S`. The difference isn't in how the image is loaded or drawn — it's entirely in **which points the image gets mapped onto**.
 
 !!! info
-	`Image<S>` is a simple alias of `Texture<S>` .
+    `Image<S>` is a simple alias of `Texture<S>`.
 
 ### Sprite : a rectangle, always
 
@@ -167,7 +187,7 @@ public:
 };
 ```
 
-`Sprite` locks `S` to `Rectangle`. Whatever image you load, it gets stretched across exactly 4 points forming an axis-aligned box , the image's
+`Sprite` locks `S` to `Rectangle`. Whatever image you load, it gets stretched across exactly 4 points forming a rectangle. The image's
 own content might have transparent corners or an irregular silhouette, but the texture's *shape* (used for triangulation, collision, and rendering
 bounds) is always a plain rectangle.
 
@@ -182,14 +202,14 @@ win.fill(banner);
 ![sprite rectangle example](assets/texture1.png)
 
 Even if `banner.png` visually contains a diamond or a rounded icon, the underlying geometry driving rendering, rotation, and collision is a
-rectangle. This is what you want majority of the time — UI panels, tile textures, standard character sprites — since most source images are
+rectangle. This is what you want the majority of the time — UI panels, tile textures, standard character sprites — since most source images are
 naturally rectangular anyway.
 
-### Image : any shape, pixel-mapped onto its actual contour
+### Image : any shape, masked by its actual contour
 
-Pass any other shape as `S` and the exact same image gets triangulated and UV-mapped onto *that* shape's points instead. A `Image<Shape<5>>`
-(a pentagon) doesn't just clip a rectangular image into a pentagon-ish crop — it fits the image across the five actual vertices of the polygon,
-following its real contour for rendering **and** for collision detection.
+Pass any other shape as `S` and the same image is stretched over **that shape's bounding box**, and only the part of the image inside the shape's contour is
+drawn. An `Image<Shape<5>>` (a pentagon) therefore works like a pentagon-shaped window onto the image: rendering **and** collision detection both follow
+the five actual vertices of the polygon.
 
 ```cpp
 rmk::Shape<5> pentagon(win.center(), 500);
@@ -209,26 +229,24 @@ The same applies to any other shape alias:
 
 ```cpp
 rmk::Image<rmk::Circle>    coin("coin.png", rmk::Circle({400, 300}, 64));
-rmk::Image<rmk::Hexagon>  tile("hex_tile.png", rmk::Hexagon({400, 300}, {96, 96}));
+rmk::Image<rmk::Hexagon>   tile("hex_tile.png", rmk::Hexagon({400, 300}, {96, 96}));
 rmk::Image<rmk::Triangle>  flag("flag.png", rmk::Triangle({400, 300}, {80, 80}));
 ```
 
 !!! warning
-    Choosing a non-rectangular `S` only changes the geometry the image is mapped onto and tested against . It does **not** crop or mask the
-    source image file itself. If `gem.png` is a square PNG with a pentagon drawn inside it and transparent corners, using `Image<Shape<5>>`
-    additionally aligns the *collision and render triangulation* with the pentagon, rather than the surrounding transparent square that a
-    `Sprite` would have used.
+    Choosing a non-rectangular `S` never modifies the source image file. The image is first stretched over the shape's bounding box, then the shape
+    **masks** it: the parts of the image outside the contour are simply not drawn. To get a clean result with `gem.png`, draw the pentagon edge to edge in
+    the file, so that it lines up with the shape. The transparent pixels of the file stay transparent.
 
 ---
 
-## Property
+## Properties
 
-| Type | Copiable | Movable | Bases and Traits |
+| Type | Copyable | Movable | Bases and Traits |
 |---|---|---|---|
 | TextureBase | Yes | Yes | Printable and Trackable |
-| `Texture<T>` | Yes | Yes | TextureBase |
-| `Image<T>` | Yes | Yes | TextureBase |
-| Sprite | Yes | Yes | `Image<Rectangle>` |
+| `Texture<S>` | Yes | Yes | TextureBase |
+| Sprite | Yes | Yes | `Texture<Rectangle>` |
 
 ---
 

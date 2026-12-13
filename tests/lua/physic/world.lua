@@ -33,4 +33,12 @@ rmk.loop:execute(win, function()
     win:fill(body2)
 end)
 
+print([[
+COMMANDES:
+    - key 'UP'    : jump up
+    - key 'DOWN'  : jump down
+    - key 'LEFT'  : push left
+    - key 'RIGHT' : push right
+]])
+
 rmk.loop:update()

@@ -3,6 +3,7 @@
 
 #include <remake2d/lock.hpp>
 #include <remake2d/error.hpp>
+#include <remake2d/tracker.hpp>
 #include <remake2d/croutine.hpp>
 #include <remake2d/config/sdl.hpp>
 #include <remake2d/config/forward.hpp>
@@ -12,8 +13,9 @@
 #include <mutex>
 #include <vector>
 #include <atomic>
+#include <memory>
+#include <variant>
 #include <utility>
-#include <optional>
 #include <algorithm>
 #include <functional>
 #include <initializer_list>
@@ -21,52 +23,44 @@
 
 namespace rmk {
 
-SDL_GameController* _getOpenController(i32) noexcept;
+SDL_GameController * _getOpenController(i32) noexcept;
 
-enum class EdgeMode : u8 {
+namespace signal {
+
+enum class edgemode : u8 {
     level,
     rising,
     falling,
     both
 };
 
-
-class SignalManager {
-
-private:
-    std::vector<std::optional<std::function<void()>>>  m_slot_user;
-    _EngineCroutine                                    m_routine_user;
-    std::atomic<bool>                                  m_started_user{false};
-
-    std::vector<std::optional<std::function<void()>>>  m_all_dispatch;
-    mutable std::mutex                                 m_mtx;
-
-private:
-    SignalManager(void);
-    Task _runUser(void);
-
-    template<typename... Args>
-    usize _register(std::vector<std::optional<std::function<void()>>>&, _EngineCroutine&, std::atomic<bool>&, Signal<Args...>&, std::function<Task()>);
-
-public:
-    void dispatch(void);
-    static SignalManager& getInstance(void);
-    template<typename... Args> usize registerUser(Signal<Args...>&);
-    template<typename... Args> usize registerDispatchOnly(Signal<Args...>&);
-    void unregisterUser(usize) noexcept;
-    void unregisterDispatchOnly(usize) noexcept;
-
-public:
-    friend class DeltaThreadConnector;
+enum class priority : u8 {
+    low,      // for basic functions
+    medium,   // for functions called once
+    hight     // for prioritary functions
 };
 
-inline SignalManager& signalManager = SignalManager::getInstance();
+} // namespace signal
 
-class SignalBase {
+class SignalManager;
+
+class SignalBase : public Trackable {
 
 protected:
-    virtual void _dispatch(void)     = 0;
+    virtual void _dispatch(void)     = 0;    // emits the pending event       (main thread)
+    virtual void _poll(void)         = 0;    // evaluates the bound condition (engine croutine)
     virtual void _refreshState(void) = 0;
+
+protected:
+    // Expires every tracker on this signal. Waits for an evaluation / dispatch in progress on another thread ;
+    // when called from a slot running on THIS thread it goes through (recursive lock) : no deadlock.
+    void _expire(void) noexcept;
+
+    // Held while the engine runs a signal : protects what the engine reads (condition, default arguments).
+    std::unique_lock<std::recursive_mutex> _runLock(void) const;
+
+protected:
+    skip_FiveRule(SignalBase);
 
 private:
     friend class SignalManager;
@@ -74,37 +68,72 @@ private:
     template<typename...> friend class Croutine;
 };
 
+class SignalManager {
+
+private:
+    using TrackerList = std::vector<Tracker<SignalBase>>;
+    using ListPtr     = std::shared_ptr<const TrackerList>;
+
+private:
+    // Immutable lists (copy on write) : a round iterates on a snapshot, without holding m_list_mtx.
+    ListPtr              m_user_list     = std::make_shared<const TrackerList>();
+    ListPtr              m_dispatch_list = std::make_shared<const TrackerList>();
+    mutable std::mutex   m_list_mtx;
+
+    std::recursive_mutex m_run_mtx;
+
+    _EngineCroutine      m_routine_user;
+    std::atomic<bool>    m_started_user{false};
+
+private:
+    SignalManager(void);
+    Task _runUser(void);
+
+    void _purge(ListPtr&);
+    void _add(ListPtr&, SignalBase&);
+    void _runAll(ListPtr&, void (SignalBase::*)(void));
+
+public:
+    void dispatch(void);
+    static SignalManager& getInstance(void);
+
+    void registerUser(SignalBase&);
+    void registerDispatchOnly(SignalBase&);
+
+public:
+    friend class SignalBase;
+    friend class DeltaThreadConnector;
+};
+
+inline SignalManager& signalManager = SignalManager::getInstance();
+
 template<typename... Args>
 class Signal : public SignalBase {
 
 public:
-    using Slot      = std::function<void(Args...)>;
-    using Condition = std::function<bool(void)>;
+    using FunctionPointer = void (*) (Args...);
+    using Function        = std::function<void(Args...)>;
+    using Condition       = std::function<bool(void)>;
+
+public:
+    struct Slot {
+        std::variant<FunctionPointer, Function> m_data;
+        signal::priority                        m_priority{signal::priority::low};
+    };
 
 protected:
-    std::vector<void (*)(Args...)> m_once_funcs;
-    std::vector<void (*)(Args...)> m_connected_funcs;
-    std::vector<void (*)(Args...)> m_prioritary_funcs;
-    std::vector<Slot*>             m_once_slots;
-    std::vector<Slot*>             m_connected_slots;
-    std::vector<Slot*>             m_prioritary_slots;
-    std::vector<Slot>              m_joined_slots;
-    std::vector<Slot>              m_joined_once_slots;
-    std::vector<Slot>              m_joined_prioritary_slots;
-    i32                            m_count{0};
-
     Condition                            m_condition;
+    std::vector<Slot>                    m_functions;      // always sorted : hight, then medium, then low (insertion order inside each group)
     std::function<std::tuple<Args...>()> m_default_args;
     std::atomic<bool>                    m_active{false};
     std::atomic<bool>                    m_needs_emit{false};
     std::tuple<Args...>                  m_pending_args;
     std::atomic<bool>                    m_previous_cond{false};
-    EdgeMode                             m_edge_mode{EdgeMode::level};
+    signal::edgemode                     m_edge_mode{signal::edgemode::level};
+    mutable std::mutex                   m_pending_mtx;
 
-    usize m_slot_index{(usize)-1};
-    usize m_dispatch_index{(usize)-1};
-    bool  m_registered_user{false};
-    bool  m_registered_dispatch{false};
+    bool                                 m_user_registered{false};
+    bool                                 m_dispatch_registered{false};
 
 public:
     Signal(void) = default;
@@ -116,50 +145,42 @@ public:
     Signal& operator=(Signal&&) noexcept;
 
 public:
-    void connect(void (*)(Args...));
-    void disconnect(void (*)(Args...));
-    void connectOnce(void (*)(Args...));
-    void connect(Slot&);
-    void disconnect(Slot&);
-    void connectOnce(Slot&);
-    void connect(Slot&&)    = delete;
-    void disconnect(Slot&&) = delete;
+    void join(Function);
+    void joinOnce(Function);
+    void joinPriority(Function);
 
-    void join(Slot&&);
-    void joinOnce(Slot&&);
-    void joinPriority(Slot&&);
+    void connect(FunctionPointer);
+    void connectOnce(FunctionPointer);
+    void connectPriority(FunctionPointer);
 
-    void connectPriority(void    (*)(Args...));
-    void disconnectPriority(void (*)(Args...));
-    void connectPriority(Slot&);
-    void disconnectPriority(Slot&);
-    void connectPriority(Slot&&)    = delete;
-    void disconnectPriority(Slot&&) = delete;
+    void disconnect(FunctionPointer);
+    void enablePriority(FunctionPointer);
+    void disablePriority(FunctionPointer);
 
-    void enablePriority(void (*)(Args...));
-    void enablePriority(Slot&);
-    void disablePriority(void (*)(Args...));
-
-    void disablePriority(Slot&);
-    void enablePriority(Slot&&)  = delete;
-    void disablePriority(Slot&&) = delete;
-
+public:
     void emit(Args...);
 
+public:
     void bind(Condition, Args...);
     void bindRising(Condition, Args...);
     void bindFalling(Condition, Args...);
     void bindChange(Condition, Args...);
 
+public:
     void stop(void);
     void start(void);
-    usize count(void) const;
     void  reserve(usize);
+    usize count(void) const;
 
 protected:
     void _dispatch(void) override;
+    void _poll(void) override;
     virtual void _evaluate(Args...);
     virtual void _refreshState(void) override;
+
+    void _insert(Slot&&);
+    void _bind(Condition, signal::edgemode, Args...);
+    void _retarget(FunctionPointer, signal::priority, signal::priority);
 
 private:
     friend class SignalManager;

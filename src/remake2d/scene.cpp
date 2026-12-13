@@ -15,11 +15,11 @@ void Scene::_rebuildCache(void) const {
     m_actors_cache.reserve(m_actors_map.size());
     m_layers_cache.reserve(m_layers_map.size());
 
-    for (const auto& [layer, actor] : m_actors_map) {
+    for (const auto& [_, actor] : m_actors_map) {
         m_actors_cache.push_back(actor);
     }
 
-    for (const auto& [layer, frame] : m_layers_map) {
+    for (const auto& [_, frame] : m_layers_map) {
         m_layers_cache.push_back(frame);
     }
 
@@ -82,7 +82,7 @@ void Scene::update(void) const {
     if (m_cache_dirty)   _rebuildCache();
 
     for (auto& actor : m_actors_cache) {
-        if (!actor->active()) continue;
+        if (!actor || !actor->active()) continue;
         actor->update();
         actor->_updates();
     }
@@ -97,7 +97,7 @@ void Act::add(ssv tag, Scene& scene) {
     }
     m_scenes.emplace(key, scene.tracker());
 }
-    
+
 void Act::link(ssv tag, sav<ssv> scenes) {
     std::string key(tag);
     std::vector<std::string> list;
@@ -114,7 +114,7 @@ void Act::link(ssv tag, sav<ssv> scenes) {
 std::vector<std::string> Act::_resolveTag(ssv tag) const {
     std::string key(tag);
     std::vector<std::string> result;
-    
+
     if (m_links.count(key)) {
         result = m_links.at(key);
     } else if (m_scenes.count(key)) {
@@ -158,13 +158,13 @@ void Act::update(void) const {
     if (m_focus_dirty) _rebuildFocusCache();
 
     for (const auto& scene : m_focused_cache) {
-        scene->update();
+        if (scene) scene->update();
     }
 }
 
 void Act::updates(void) const {
-    for (const auto& [tag, scene] : m_scenes) {
-        scene->update();
+    for (const auto& [_, scene] : m_scenes) {
+        if (scene) scene->update();
     }
 }
 

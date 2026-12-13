@@ -15,7 +15,7 @@ condition is raised. This loop will allow us to:
 - launch engine module
 - display the frames
 
-**RE:MAKE 2D** has its own render loop usable via the global variable `loop`, of
+*RE:MAKE 2D* has its own render loop usable via the global variable `loop`, of
 type `MainRenderLoop`, contained in the header **"remake2d/loop.hpp"**.
 
 ---
@@ -25,12 +25,14 @@ type `MainRenderLoop`, contained in the header **"remake2d/loop.hpp"**.
 The methods of the `MainRenderLoop` class are as follows:
 
 ```cpp
-void execute(Window& win, const std::function<void(void)>& body) noexcept; 								  // loop while window is open
-void execute(const std::function<bool(void)>& condition, const std::function<void(void)>& body) noexcept; // loop with custom condition
+void execute(Window& win, const std::function<void(void)>& body) noexcept; // loop while window is open
+void execute(const std::function<bool(void)>& cond, const std::function<void(void)>& body) noexcept; // loop with custom condition
 
-void update(void)            noexcept;  // start the main loop (blocking)
-void add(Tracker<Updatable>) noexcept;  // add Updatable object
-bool isRunning(void)   const noexcept;  // check if loop is active
+void update(void)            noexcept; // start the main loop (blocking)
+void clear(void)             noexcept; // forget the stored loop condition and body (a running loop is not interrupted)
+void interrupt(void)         noexcept; // end the running loop after the current frame, without waiting for its condition (no effect if not running)
+void add(Tracker<Updatable>) noexcept; // register an object updated once per frame, before windows are cleared and the body runs
+bool isRunning(void) const   noexcept; // check if loop is active
 ```
 
 ---
@@ -52,16 +54,15 @@ void execute(const std::function<bool(void)>& condition, const std::function<voi
 
 Passing a **window** as the first argument keeps the program running as long as that window remains open.
 
-You can check whether a window is still open with the `isOpen` method and explicitly close it with the `close` function,
-and check whether it is hidden via `isHide`:
+You can check whether a window is still open with the `opened` method and explicitly close it with the `close` function:
 
 ```cpp
 // example
-if(win.isOpen()) win.close();
+if(win.opened()) win.close();
 ```
 
 !!! info
-    The `isOpen` method checks whether a window **is still valid**, not whether it **is still visible**.
+    The `opened` method checks whether a window **is still valid**, not whether it **is still visible**.
     The `close` method **releases the window's resources** and is implicitly called by the **Window** destructor or by
     an `onWindowClosed` event emitted when the user clicks the window's **red close button** or the **close key** on mobile. After
     it is called, the window becomes **"invalid"** within the program.
@@ -132,8 +133,8 @@ int main(void) {
 ```
 
 !!! warning
-	`loop` must be initialized and started, as several modules depend on it, namely: timers, delta time, signals, croutines, etc.
-	Failing to do so can cause these modules to malfunction.
+    `loop` must be initialized and started, as several modules depend on it, namely: timers, delta time, signals, croutines, etc.
+    Failing to do so can cause these modules to malfunction.
 
 ---
 

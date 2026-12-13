@@ -7,7 +7,6 @@ template<typename... Args>
 class _EngineSignal : public Signal<Args...> {
 
 protected:
-    bool    m_registered{false};
 
 protected:
     _EngineSignal(void) = default;
@@ -19,7 +18,7 @@ protected:
     void _refreshState(void) override;
 
 public:
-    virtual ~_EngineSignal(void) = default;
+    virtual ~_EngineSignal(void);
 };
 
 template<typename... Args>

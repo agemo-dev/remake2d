@@ -19,27 +19,26 @@ Signal<Args...> signal; // Args = types of arguments passed to connected functio
 The methods of the `Signal` class are the following:
 
 ```cpp
+// Type alias
+using FunctionPointer = void (*)(Args...);
+using Function        = std::function<void(Args...)>;
+using Condition       = std::function<bool(void)>;
+
 // Connection management
-void connect(void (*func)(Args... args));              // connect a free function (persistent)
-void disconnect(void (*func)(Args... args));           // disconnect a free function
-void connectOnce(void (*func)(Args... args));          // connect a free function (one shot)
-void connect(Slot& slot);                              // connect a std::function by reference
-void disconnect(Slot& slot);                          // disconnect a std::function
-void connectOnce(Slot& slot);                         // connect a std::function (one shot)
-void join(Slot&& slot);                               // move-connect a lambda (persistent)
-void joinOnce(Slot&& slot);                           // move-connect a lambda (one shot)
-void joinPriority(Slot&& slot);                       // move-connect with priority execution
-void connectPriority(void (*func)(Args... args));     // connect a free function with priority
-void disconnectPriority(void (*func)(Args... args));  // disconnect a priority free function
-void connectPriority(Slot& slot);                     // connect a std::function with priority
-void disconnectPriority(Slot& slot);                  // disconnect a priority std::function
-void enablePriority(void (*func)(Args... args));      // promote a normal function to priority
-void enablePriority(Slot& slot);                      // promote a normal slot to priority
-void disablePriority(void (*func)(Args... args));     // demote a priority function to normal
-void disablePriority(Slot& slot);                     // demote a priority slot to normal
+void connect(FunctionPointer);         // connect a free function (persistent)
+void disconnect(FunctionPointer);      // disconnect a free function
+void connectOnce(FunctionPointer);     // connect a free function (one shot)
+void connectPriority(FunctionPointer); // connect a free function with priority
+
+void join(Function);                   // move-connect a std::function (persistent)
+void joinOnce(Function);               // move-connect a std::function (one shot)
+void joinPriority(Function);           // move-connect with priority execution order
+
+void enablePriority(FunctionPointer);   // promote a normal function to priority
+void disablePriority(FunctionPointer);  // demote a priority function to normal
 
 // Emission
-void emit(Args... args);                              // manually trigger all connected callbacks
+void emit(Args... args);                // manually trigger all connected callbacks
 
 // Automatic emission (condition-based)
 void bind(Condition cond, Args... defaultArgs);        // emit every frame while condition is true
@@ -48,10 +47,10 @@ void bindFalling(Condition cond, Args... defaultArgs); // emit once when conditi
 void bindChange(Condition cond, Args... defaultArgs);  // emit on every condition change
 
 // Lifecycle
-void  start(void);         // activate the signal
-void  stop(void);          // deactivate the signal
-usize count(void) const;   // number of connected slots
-void  reserve(usize);      // pre-allocate internal storage
+void  start(void);          // activate the signal
+void  stop(void);           // deactivate the signal
+usize count(void) const;    // number of connected slots
+void  reserve(usize size);  // pre-allocate internal storage
 ```
 
 !!! info
@@ -80,10 +79,14 @@ onHealthChanged.emit(75.0f);
 Signals can be bound to a condition and emit automatically each frame:
 
 ```cpp
+void playWarningSound(void) {
+    // play sound
+}
+
 rmk::Signal<> onLowHealth;
 
 onLowHealth.bind([&]() { return hp < 20.0f; });
-onLowHealth.join([&]() { playWarningSound(); });
+onLowHealth.connect(playWarningSound);
 ```
 
 You can also control the edge detection:
@@ -100,7 +103,7 @@ Priority slots are called before regular ones, useful for engine-critical callba
 
 ```cpp
 onHealthChanged.joinPriority([&](f32 hp) { updateHUD(hp); }); // called first
-onHealthChanged.join([&](f32 hp) { checkDeath(hp); });         // called after
+onHealthChanged.join([&](f32 hp) { checkDeath(hp); });        // called after
 ```
 
 ### One-shot connection
@@ -117,6 +120,7 @@ onHealthChanged.joinOnce([](f32 hp) {
 
 | Type | Copiable | Movable | Bases and Traits |
 |---|---|---|---|
+| SignalBase | Yes | Yes | Trackable |
 | Signal | Yes | Yes | SignalBase |
 
 ---

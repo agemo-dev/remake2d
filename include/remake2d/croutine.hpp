@@ -29,8 +29,12 @@ inline u64 _croutine_id_counter{0};
 constexpr u32 CROUTINE_PER_THREAD = 15;
 
 namespace croutine {
-    enum class priority : u8 { engine, heavy, user };
-}
+enum class priority : u8 {
+    engine,
+    heavy,
+    user
+};
+} // namespace croutine
 
 struct _pause_t {};
 

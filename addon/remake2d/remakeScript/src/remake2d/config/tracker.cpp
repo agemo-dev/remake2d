@@ -10,6 +10,7 @@ namespace rmk {
 void SolStateConfig::initLuaTracker(void) noexcept {
 
     script._registerEngineType<Tracker<Actor>>              ("Tracker::Actor");
+    script._registerEngineType<Tracker<Scene>>              ("Tracker::Scene");
     script._registerEngineType<Tracker<Window>>             ("Tracker::Window");
     script._registerEngineType<Tracker<Camera>>             ("Tracker::Camera");
     script._registerEngineType<Tracker<Updatable>>          ("Tracker::Updatable");
@@ -22,6 +23,7 @@ void SolStateConfig::initLuaTracker(void) noexcept {
     script._registerEngineType<Tracker<Window::Viewport>>   ("Tracker::Window::Viewport");
 
     script._registerEngineType<UnsafeTracker<Actor>>              ("UnsafeTracker::Actor");
+    script._registerEngineType<UnsafeTracker<Scene>>              ("UnsafeTracker::Scene");
     script._registerEngineType<UnsafeTracker<Window>>             ("UnsafeTracker::Window");
     script._registerEngineType<UnsafeTracker<Camera>>             ("UnsafeTracker::Camera");
     script._registerEngineType<UnsafeTracker<Updatable>>          ("UnsafeTracker::Updatable");

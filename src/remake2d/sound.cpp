@@ -42,6 +42,7 @@ void Music::play(i8 loop) {
 
     m_current_music = tracker();
     Mix_HaltMusic();
+    m_finished.store(false, std::memory_order_relaxed);
     Mix_PlayMusic(m_music.data, loop < -1 ? -1 : loop);
     Mix_VolumeMusic(m_volume);
     m_loops_remaining = loop == 0 ? 0 : loop - 1;
@@ -51,6 +52,7 @@ void Music::play(i8 loop) {
 void Music::stop(void) {
     if(!m_is_playing) return;
     Mix_HaltMusic();
+    m_finished.store(false, std::memory_order_relaxed);
     m_loops_remaining = 0;
     m_is_playing = false;
 }
@@ -101,6 +103,7 @@ void SFX::play(i8 loop) {
 void SFX::stop(void) {
     if (m_is_playing) {
         Mix_HaltChannel(m_channel);
+        m_finished[m_channel].store(false, std::memory_order_relaxed);
         m_channel_owners[m_channel] = nil;
         m_free_channels.push(m_channel);
         m_is_playing = false;
@@ -111,6 +114,7 @@ void SFX::stopAll(void) {
     for (u32 i = 0; i < (u32)m_channel_owners.size(); i++) {
         if (m_channel_owners[i] != tracker()) continue;
         Mix_HaltChannel(i);
+        m_finished[i].store(false, std::memory_order_relaxed);
         m_channel_owners[i] = nil;
         m_free_channels.push(i);
     }

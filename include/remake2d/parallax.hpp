@@ -34,16 +34,16 @@ private:
     Vec2d                       m_center{0.0f};
     u32                         m_parse{0};
     UnsafeTracker<Camera>       m_sync_cam{nil};
-    std::vector<Sprite>         m_sprite_list;
 
 public:
-    Parallax(void)                       = delete;
-    Parallax(Parallax&&)                 = default;
-    Parallax(const Parallax&)            = default;
-    Parallax& operator=(Parallax&&)      = default;
-    Parallax& operator=(const Parallax&) = default;
-
+    Parallax(const Parallax&);
+    Parallax(Parallax&&) noexcept;
+    Parallax& operator=(const Parallax&);
+    Parallax& operator=(Parallax&&) noexcept;
     Parallax(const Vec2d&, const Dim2d&, sav<Sprite>, sav<u8>);
+
+public:
+    Parallax(void) = delete;
 
 public:
     void update(void)              noexcept;

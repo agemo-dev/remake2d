@@ -141,6 +141,9 @@ public:
 public:
     Point(const Vec2d&);
 
+private:
+    void _build(void) noexcept override;
+
 public:
     void transform(const Vec2d& , f32, const Fact2d&)  noexcept override;
 

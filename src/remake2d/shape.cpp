@@ -40,7 +40,12 @@ void Geometry::fill(const Printable& main) const noexcept {
         }
     }
 
-    if (is_fill_dirty) {
+    if (pointCount() < 3) {
+        is_fill_dirty = false;
+        return;
+    }
+
+    else if (is_fill_dirty) {
         if (cache.empty()) cache.emplace_back();
         auto& batch = cache.front();
         batch.vertices.clear();
@@ -174,10 +179,16 @@ template<> Square Geometry::as(void) const noexcept {
     return Square(m_center, m_size.w);
 }
 
-Point::Point(const Vec2d& pos) : Shape<1>(pos, 1) {}
+Point::Point(const Vec2d& pos) : Shape<1>(pos, 1) {
+    _build();
+}
 
 void Point::transform(const Vec2d& delta, f32 angle, const Fact2d& scaling) noexcept {
     Shape<1>::transform(delta, angle * 0 * scaling.x, 1);
+}
+
+void Point::_build(void) noexcept {
+    m_points[0] = m_center;
 }
 
 Circle::Circle(const Vec2d& center, f32 diameter) : Shape<36>(center, diameter) {}

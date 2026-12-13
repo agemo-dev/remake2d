@@ -15,9 +15,13 @@ given a center, a size, and a number of divisions, without carrying any texture 
 ## Methods
 
 ```cpp
-void move(const Vec2d&)   noexcept; // move grid center
-void cut(const Grid2d&)   noexcept; // change grid divisions
-void resize(const Dim2d&) noexcept; // resize grid
+
+void move(const Vec2d&)   noexcept;     // move grid center
+void cut(const Grid2d&)   noexcept;     // change grid divisions
+void resize(const Dim2d&) noexcept;     // resize grid
+void scale(const Fact2d&)  noexcept;    // scale grid
+void translate(const Vec2d&) noexcept;  // translate grid (relative move)
+void transform(const Vec2d&, const Fact2d&) noexcept; // translate + scale
 
 usize  count(void)              const noexcept; // total number of cells
 Dim2d  size(void)               const noexcept; // grid size

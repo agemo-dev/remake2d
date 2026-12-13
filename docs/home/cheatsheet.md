@@ -256,23 +256,30 @@ auto operator<=>(const Color&) const noexcept = default; // full comparison supp
 
 ```cpp
 Window(ssv title, Vec2d pos = rmk::window::pos::undefined, Dim2d size = rmk::window::size::hd);   // create a new window
+
 u32      ID(void) const noexcept;           // get the unique window identifier
 Vec2d    pos(void) const noexcept;          // get window position (upper-left corner)
 Dim2d    size(void) const noexcept;         // get window dimensions
 Vec2d    center(void) const noexcept;       // get window center coordinates
 Area     area(void) const noexcept;         // get window area
+
 void     move(Vec2d) noexcept;              // move window to a new position
 void     resize(Dim2d) noexcept;            // resize window
+void     minSize(Dim2d) noexcept;           // set minimum window size
 void     maxSize(Dim2d) noexcept;           // set maximum window size
 void     rename(ssv) noexcept;              // change window title
 void     icon(ssv);                         // set window icon from an image file
+
 void     resizable(bool) noexcept;          // allow or forbid user resizing
 void     fullScreen(bool) noexcept;         // toggle fullscreen mode
 void     border(bool) noexcept;             // show or hide window decorations
 void     close(void) noexcept;              // close and destroy the window
+
 bool     resizable(void) const noexcept;    // check if window is resizable
-bool     isOpen(void) const noexcept;       // check if window is still open
-bool     isFocus(void) const noexcept;      // check if window has input focus
+bool     opened(void) const noexcept;       // check if window is still open
+bool     focused(void) const noexcept;      // check if window has input focus
+bool     hovered(void) const noexcept;      // check if window has hovered by mouse
+
 std::string title(void) noexcept;           // get current window title
 void     blendMode(window::blendmode) noexcept; // set window blend mode
 
@@ -734,27 +741,26 @@ bool timeIs(const Clock& other) const noexcept; // compare with another time
 ## Signal
 
 ```cpp
+// Type alias
+using FunctionPointer = void (*)(Args...);
+using Function        = std::function<void(Args...)>;
+using Condition       = std::function<bool(void)>;
+
 // Connection management
-void connect(void (*func)(Args...));             // connect a free function (persistent)
-void disconnect(void (*func)(Args...));          // disconnect a free function
-void connectOnce(void (*func)(Args...));         // connect a free function (one shot)
-void connect(Slot& slot);                        // connect a std::function by reference
-void disconnect(Slot& slot);                     // disconnect a std::function
-void connectOnce(Slot& slot);                    // connect a std::function (one shot)
-void join(Slot&& slot);                          // move-connect a std::function (persistent)
-void joinOnce(Slot&& slot);                      // move-connect a std::function (one shot)
-void joinPriority(Slot&& slot);                  // move-connect with priority execution order
-void connectPriority(void (*func)(Args...));     // connect a free function with priority
-void disconnectPriority(void (*func)(Args...));  // disconnect a priority free function
-void connectPriority(Slot& slot);                // connect a std::function with priority
-void disconnectPriority(Slot& slot);             // disconnect a priority std::function
-void enablePriority(void (*func)(Args...));      // promote a normal function to priority
-void enablePriority(Slot& slot);                 // promote a normal slot to priority
-void disablePriority(void (*func)(Args...));     // demote a priority function to normal
-void disablePriority(Slot& slot);                // demote a priority slot to normal
+void connect(FunctionPointer);         // connect a free function (persistent)
+void disconnect(FunctionPointer);      // disconnect a free function
+void connectOnce(FunctionPointer);     // connect a free function (one shot)
+void connectPriority(FunctionPointer); // connect a free function with priority
+
+void join(Function);                   // move-connect a std::function (persistent)
+void joinOnce(Function);               // move-connect a std::function (one shot)
+void joinPriority(Function);           // move-connect with priority execution order
+
+void enablePriority(FunctionPointer);   // promote a normal function to priority
+void disablePriority(FunctionPointer);  // demote a priority function to normal
 
 // Emission
-void emit(Args... args);                         // manually trigger all connected callbacks
+void emit(Args... args);                // manually trigger all connected callbacks
 
 // Automatic emission (condition-based)
 void bind(Condition cond, Args... defaultArgs);        // emit every frame while condition is true
@@ -1199,9 +1205,19 @@ bool isRunning(void) noexcept;                 // check if currently running
 u64  ID(void) const noexcept;                  // get coroutine ID
 u64  majorID(void) const noexcept;             // get worker thread ID
 void priority(croutine::priority) noexcept;    // set scheduling priority (engine, heavy, user)
-void isEngine(bool) noexcept;                  // mark as engine priority
-void isHeavy(bool) noexcept;                   // mark as heavy priority
 auto operator co_await(void) noexcept;         // await completion from another coroutine
+```
+
+### Priority enum
+
+```cpp
+namespace croutine {
+enum class priority : u8 {
+    engine, // For internal engine C-Routines (not to be used by users)
+    heavy,  // For heavy user tasks (loading assets, build map, ...)
+    user    // For basic uses
+};
+} // namespace croutine
 ```
 
 ### Macros helpers
@@ -1314,9 +1330,9 @@ Toggle toggle;  // system toggles (must be called before init)
 ### Nil class (singleton nil)
 
 ```cpp
-constexpr Nil nil; // universal null/zero placeholder for default comstructible type
+constexpr Nil nil; // universal null/zero placeholder for default constructible type
 // Operators: all types comparable to nil via == and !=
-// (nil == T{} evaluates to true)
+// (nil == T() evaluates to true)
 ```
 
 ### Enums
@@ -1383,6 +1399,25 @@ namespace physic {
 }
 ```
 
+### Version helpers
+
+```cpp
+// version macros
+#define REMAKE2D_VERSION_MAJOR 0
+#define REMAKE2D_VERSION_MINOR 4
+#define REMAKE2D_VERSION_PATCH 0
+
+// version enum
+enum class version : u8 {
+    major = REMAKE2D_VERSION_MAJOR,
+    minor = REMAKE2D_VERSION_MINOR,
+    patch = REMAKE2D_VERSION_PATCH
+};
+
+// Helper function
+std::string currentVersion(void) noexcept; // full current version (x.y.z)
+```
+
 ### Global variables
 
 ```cpp
@@ -1406,6 +1441,7 @@ registerType(ssv name, std::function<void(SolState::Type&)> init = nullptr, B ba
 
 template<typename T> void loadVar(ssv id, T& data) noexcept; // expose C++ variable to Lua
 
+std::string version(void) const noexcept;     // get current remakeScript version
 std::string loadedTypes(void) const noexcept; // list all registered type names
 bool        isLoadedType(ssv) const noexcept; // check if a type is registered
 ```
@@ -1418,6 +1454,14 @@ void update(void);               // run the script
 template<typename T> T get(ssv); // get a Lua variable by name
 
 Signal<> onFileChanged;          // emitted when script file changes on disk
+```
+
+#### Version macros
+
+```cpp
+#define REMAKE2D_SCRIPT_VERSION_MAJOR 0
+#define REMAKE2D_SCRIPT_VERSION_MINOR 3
+#define REMAKE2D_SCRIPT_VERSION_PATCH 0
 ```
 
 #### Global helpers

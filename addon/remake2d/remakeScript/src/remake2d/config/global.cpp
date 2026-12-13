@@ -44,11 +44,11 @@ void SolStateConfig::initLuaGlobal(sol::table& rmk) noexcept {
     rmk["fps"]["min"] = fps::min;
     rmk["fps"]["max"] = fps::max;
 
-    rmk["edge"].get_or_create<sol::table>();
-    rmk["edge"]["level"]   = EdgeMode::level;
-    rmk["edge"]["rising"]  = EdgeMode::rising;
-    rmk["edge"]["falling"] = EdgeMode::falling;
-    rmk["edge"]["both"]    = EdgeMode::both;
+    rmk["fmt"].get_or_create<sol::table>();
+    rmk["fmt"]["nl"]    = fmt::nl;
+    rmk["fmt"]["tab"]   = fmt::tab;
+    rmk["fmt"]["endl"]  = fmt::endl;
+    rmk["fmt"]["flush"] = fmt::flush;
 
     rmk["anchor"].get_or_create<sol::table>();
     rmk["anchor"]["x"].get_or_create<sol::table>();

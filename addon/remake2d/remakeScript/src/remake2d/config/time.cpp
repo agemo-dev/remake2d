@@ -1,4 +1,5 @@
 #include <remake2d/script.hpp>
+#include <remake2d/math.hpp>
 #include <remake2d/all/times.hpp>
 #include <remake2d/config/otracker.hpp>
 
@@ -75,21 +76,6 @@ void SolStateConfig::initLuaTime (void) noexcept {
     }, rmk::type::base<Trackable>,
         "onTimeout" , &Timer::onTimeout
     );
-
-    /*
-    script._registerEngineType<time::Second, time::Second(), time::Second(fmax)>("time::Second", [](SolState::Type& ut){
-        ut["count"] = &time::Second::count;
-    });
-    script._registerEngineType<time::Nanosecond, time::Nanosecond(), time::Nanosecond(fmax)>("time::Nanosecond", nullptr, rmk::type::base<time::Second>);
-    script._registerEngineType<time::Microsecond, time::Microsecond(), time::Microsecond(fmax)>("time::Microsecond", nullptr, rmk::type::base<time::Second>);
-    script._registerEngineType<time::Millisecond, time::Millisecond(), time::Millisecond(fmax)>("time::Millisecond", nullptr, rmk::type::base<time::Second>);
-    script._registerEngineType<time::Minute, time::Minute(), time::Minute(fmax)>("time::Minute", nullptr, rmk::type::base<time::Second>);
-    script._registerEngineType<time::Hour, time::Hour(), time::Hour(fmax)>("time::Hour", nullptr, rmk::type::base<time::Second>);
-    script._registerEngineType<time::Day, time::Day(), time::Day(fmax)>("time::Day", nullptr, rmk::type::base<time::Second>);
-    script._registerEngineType<time::Week, time::Week(), time::Week(fmax)>("time::Week", nullptr, rmk::type::base<time::Second>);
-    script._registerEngineType<time::Month, time::Month(), time::Month(fmax)>("time::Month", nullptr, rmk::type::base<time::Second>);
-    script._registerEngineType<time::Year, time::Year(), time::Year(fmax)>("time::Year", nullptr, rmk::type::base<time::Second>);
-    */
 }
 
 } // namespace rmk

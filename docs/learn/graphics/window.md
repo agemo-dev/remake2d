@@ -34,26 +34,33 @@ Vec2d    pos(void) const noexcept;          // get window position (upper-left c
 Dim2d    size(void) const noexcept;         // get window dimensions
 Vec2d    center(void) const noexcept;       // get window center coordinates
 Area     area(void) const noexcept;         // get window area
+
 void     move(Vec2d) noexcept;              // move window to a new position
 void     resize(Dim2d) noexcept;            // resize window
+void     minSize(Dim2d) noexcept;           // set minimum window size
 void     maxSize(Dim2d) noexcept;           // set maximum window size
-void     rename(ssv) noexcept; // change window title
-void     icon(ssv);            // set window icon from an image file
+void     rename(ssv) noexcept;              // change window title
+void     icon(ssv);                         // set window icon from an image file
+
 void     resizable(bool) noexcept;          // allow or forbid user resizing
 void     fullScreen(bool) noexcept;         // toggle fullscreen mode
 void     border(bool) noexcept;             // show or hide window decorations
 void     close(void) noexcept;              // close and destroy the window
-bool     isOpen(void) const noexcept;       // check if window is still open
-bool     isFocus(void) const noexcept;      // check if window has input focus
+
+bool     resizable(void) const noexcept;    // check if window is resizable
+bool     opened(void) const noexcept;       // check if window is still open
+bool     focused(void) const noexcept;      // check if window has input focus
+bool     hovered(void) const noexcept;      // check if window has hovered by mouse
+
 std::string title(void) noexcept;           // get current window title
 void     blendMode(window::blendmode) noexcept; // set window blend mode
 
 void     present(void);                      // present current frame
-void     screenshot(ssv path);  // take a screenshot of current frame
+void     screenshot(ssv path);               // take a screenshot of current frame (.png)
 void     clear(Color = rmk::color::black) noexcept; // clear window with a solid color
 
-void     draw(const Printable&) noexcept; // draw a drawable object
-void     fill(const Printable&) noexcept; // draw filled a fillable object
+void     draw(const Printable&) noexcept; // draw a printable object
+void     fill(const Printable&) noexcept; // draw filled a printable object
 
 void     connectViewport(Viewport&)    noexcept;  // register viewport
 void     disconnectViewport(Viewport&) noexcept;  // unregister viewport
@@ -70,7 +77,7 @@ void     disconnectViewport(Viewport&) noexcept;  // unregister viewport
 ```cpp
 #include <remake2d/window.hpp>
 
-int main(void) {
+int main (void) {
     rmk::Window win("window", 0, {1200, 600});
 
     rmk::Vec2d  center = win.center();
@@ -113,6 +120,10 @@ inline constexpr Dim2d uhd    = { 3840, 2160 };
     By default, windows are constructed with the title `"RE:MAKE 2D"`,
     the position `window::pos::undefined` and the size `window::size::hd`,
     if these values are not explicitly provided.
+
+```cpp
+Window(ssv title, Vec2d pos = rmk::window::pos::undefined, Dim2d size = rmk::window::size::hd); // full signature of the window constructor
+```
 
 ---
 

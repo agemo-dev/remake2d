@@ -57,6 +57,7 @@ auto CroutineImpl<Derived>::operator co_await(void) noexcept {
 template<typename Derived>
 CroutineImpl<Derived>::~CroutineImpl(void) {
     stop();
+    wait();
     static_cast<Derived*>(this)->_destruct();
 }
 

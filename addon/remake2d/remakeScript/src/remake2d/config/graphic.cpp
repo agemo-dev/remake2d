@@ -23,9 +23,11 @@ void SolStateConfig::initLuaGraphic (void) noexcept {
         ut["close"]              = &Window::close;
         ut["title"]              = &Window::title;
         ut["border"]             = &Window::border;
-        ut["isOpen"]             = &Window::isOpen;
-        ut["isFocus"]            = &Window::isFocus;
+        ut["opened"]             = &Window::opened;
+        ut["focused"]            = &Window::focused;
+        ut["hovered"]            = &Window::hovered;
         ut["present"]            = &Window::present;
+        ut["minSize"]            = &Window::minSize;
         ut["maxSize"]            = &Window::maxSize;
         ut["screenshot"]         = &Window::screenshot;
         ut["fullScreen"]         = &Window::fullScreen;
@@ -147,8 +149,10 @@ void SolStateConfig::initLuaGraphic (void) noexcept {
         ut["update"]          = &Scene::update;
         ut["execute"]         = &Scene::execute;
         ut["add"]             = sol::overload(
-            [](Scene& s, Actor& a, int l) { s.add(a, (i16)l); },
-            [](Scene& s, const Scene::Frame& f, int l) { s.add(f, (i16)l); }
+            [](Scene& s, Actor& a)        { s.add(a); },
+            [](Scene& s, Actor& a, i16 l) { s.add(a, l); },
+            [](Scene& s, const Scene::Frame& f)        { s.add(f); },
+            [](Scene& s, const Scene::Frame& f, i16 l) { s.add(f, l); }
         );
         ut["remove"]          = &Scene::remove;
         ut["active"]          = sol::overload(

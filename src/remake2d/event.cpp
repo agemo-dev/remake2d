@@ -486,26 +486,26 @@ void EventManager::_process(SDL_Event& e) {
         }
 
 
-		case SDL_CONTROLLERDEVICEADDED: {
-		    SDL_GameController* ctrl = SDL_GameControllerOpen(e.cdevice.which);
-		    if (ctrl) {
-		        SDL_Joystick* joy = SDL_GameControllerGetJoystick(ctrl);
-		        SDL_JoystickID instanceId = SDL_JoystickInstanceID(joy);
-		        event.m_controllers[instanceId] = ctrl;
-		        onControllerAdded._evaluate(instanceId);
-		    }
-		    break;
-		}
+        case SDL_CONTROLLERDEVICEADDED: {
+            SDL_GameController* ctrl = SDL_GameControllerOpen(e.cdevice.which);
+            if (ctrl) {
+                SDL_Joystick* joy = SDL_GameControllerGetJoystick(ctrl);
+                SDL_JoystickID instanceId = SDL_JoystickInstanceID(joy);
+                event.m_controllers[instanceId] = ctrl;
+                onControllerAdded._evaluate(instanceId);
+            }
+            break;
+        }
 
-		case SDL_CONTROLLERDEVICEREMOVED: {
-		    auto it = event.m_controllers.find(e.cdevice.which);
-		    if (it != event.m_controllers.end()) {
-		        SDL_GameControllerClose(it->second);
-		        event.m_controllers.erase(it);
-		    }
-		    onControllerRemoved._evaluate(e.cdevice.which);
-		    break;
-		}
+        case SDL_CONTROLLERDEVICEREMOVED: {
+            auto it = event.m_controllers.find(e.cdevice.which);
+            if (it != event.m_controllers.end()) {
+                SDL_GameControllerClose(it->second);
+                event.m_controllers.erase(it);
+            }
+            onControllerRemoved._evaluate(e.cdevice.which);
+            break;
+        }
 
 
         case SDL_FINGERDOWN:
@@ -604,6 +604,7 @@ void EventManager::poll(void) {
         _process(*m_event);
     }
     if (!m_has_event) onEventNone._evaluate();
+    m_has_event = false;
 }
 
 void EventManager::wait(void) {
@@ -611,18 +612,18 @@ void EventManager::wait(void) {
 }
 
 void EventManager::wait(time::Second timeout) {
-    if (SDL_WaitEventTimeout(m_event.get(), (int)timeout.count())) _process(*m_event);
+    if (SDL_WaitEventTimeout(m_event.get(), std::chrono::duration_cast<time::Millisecond>(timeout).count())) _process(*m_event);
     else onEventNone._evaluate();
 }
 
 void EventManager::textInput(bool stat) {
-	m_text_input = stat;
-	if(stat) SDL_StartTextInput();
-	else     SDL_StopTextInput();
+    m_text_input = stat;
+    if(stat) SDL_StartTextInput();
+    else     SDL_StopTextInput();
 }
 
 bool EventManager::textInput(void) {
-	return m_text_input;
+    return m_text_input;
 }
 
 EventManager::~EventManager(void) = default;

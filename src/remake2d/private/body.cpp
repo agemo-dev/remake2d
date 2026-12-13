@@ -662,6 +662,7 @@ DynamicBody::DynamicBody(const Geometry& shape) : PhysicBody(shape) {
 DynamicBody::DynamicBody(const DynamicBody& other) : PhysicBody(other) {
     m_mass             = other.m_mass;
     m_bounce           = other.m_bounce;
+    m_density          = other.m_density;
     m_bounce_threshold = other.m_bounce_threshold;
     m_infinite_bounce  = other.m_infinite_bounce;
     m_is_bullet        = other.m_is_bullet;
@@ -678,6 +679,7 @@ DynamicBody& DynamicBody::operator=(const DynamicBody& other) {
         PhysicBody::operator=(other);
         m_mass             = other.m_mass;
         m_bounce           = other.m_bounce;
+        m_density          = other.m_density;
         m_bounce_threshold = other.m_bounce_threshold;
         m_infinite_bounce  = other.m_infinite_bounce;
         m_is_bullet        = other.m_is_bullet;
@@ -694,6 +696,7 @@ DynamicBody& DynamicBody::operator=(const DynamicBody& other) {
 DynamicBody::DynamicBody(DynamicBody&& other) noexcept
     : PhysicBody(std::move(other))
     , m_mass(other.m_mass)
+    , m_density(other.m_density)
     , m_bounce(other.m_bounce)
     , m_bounce_threshold(other.m_bounce_threshold)
     , m_infinite_bounce(other.m_infinite_bounce)
@@ -717,6 +720,7 @@ DynamicBody& DynamicBody::operator=(DynamicBody&& other) noexcept {
 
         m_mass             = other.m_mass;
         m_bounce           = other.m_bounce;
+        m_density          = other.m_density;
         m_bounce_threshold = other.m_bounce_threshold;
         m_infinite_bounce  = other.m_infinite_bounce;
         m_is_bullet        = other.m_is_bullet;
@@ -942,7 +946,7 @@ void DynamicBody::_syncAndUpdate(void) {
     _applyWarp();
     _applyLimit();
 
-    bool moved = true;
+    bool moved = false;
 
          if (m_cached_velocity.y < -0.01f) { onMoveUp._evaluate(tracker());   moved = true; }
     else if (m_cached_velocity.y >  0.01f) { onMoveDown._evaluate(tracker()); moved = true; }

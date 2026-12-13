@@ -51,19 +51,19 @@ The `Geometry` class has several **pure virtual methods** that `Shape` inherits 
 Among these, we have:
 
 ```cpp
-virtual u8 points(void)              const noexcept = 0; // number of points
-virtual Dim2d size(void)             const noexcept = 0; // shape size
-virtual Vec2d center(void)           const noexcept = 0; // center position
-virtual const Vec2d* pointsPos(void) const noexcept = 0; // raw points array
+Dim2d                  size(void) const noexcept;             // bounding box size
+Vec2d                  center(void) const noexcept;           // center position
+const Vec2d*           data(void) const noexcept;             // raw vertex array
+template<IsShape S> S  as(void) const noexcept;               // cast to another shape type
 
-virtual void move(const Vec2d& center) noexcept = 0;     // translate shape
-virtual void rotate(f32 angle) noexcept = 0;             // rotate shape (radians)
-virtual void scale(const Fact2d& scaling) noexcept = 0;  // scale shape
-virtual void resize(const Dim2d& size) noexcept = 0;     // resize shape
-virtual void transform(const Vec2d& center, f32 angle, const Fact2d& scaling) noexcept = 0; // translate + rotate + scale
-
-template<IsShape S> S  as(void) const noexcept;                    // cast to another shape type
-virtual bool           hasIntersected(const Geometry& other) const noexcept = 0; // collision test
+virtual u8             pointCount(void) const noexcept = 0;   // number of point
+virtual void           rotate(f32) noexcept = 0;              // rotate shape (radians)
+virtual void           move(const Vec2d&) noexcept = 0;       // move shape (absolute move)
+virtual void           scale(const Fact2d&) noexcept = 0;     // scale shape
+virtual void           resize(const Dim2d&) noexcept = 0;     // set new bounding box size
+virtual void           translate(const Vec2d&) noexcept = 0;  // translate shape (relative move)
+virtual void           transform(const Vec2d&, f32, const Fact2d&) noexcept = 0; // translate + rotate + scale
+virtual bool           hasIntersected(const Geometry&) const noexcept = 0; // collision test (SAT)
 ```
 
 ---
@@ -203,10 +203,10 @@ win.fill(triangle);
 
 ```cpp
 // Alias
-using Line      = Shape<2>;   // line segment
-using Diamond   = Shape<4>;   // diamond shape
+using Line      = Shape<2>;  // line segment
+using Diamond   = Shape<4>;  // diamond shape
 using Hexagon  = Shape<6>;   // hexagon
-using Ellipse   = Shape<36>;  // ellipse approximation
+using Ellipse   = Shape<36>; // ellipse approximation
 
 // Derived types
 class Point     : public Shape<1>;  // single point

@@ -8,23 +8,24 @@
 #include <remake2d/string.hpp>
 
 #define rmk_dynamicAssert(type, msg) \
-    do {\
-        static_assert(rmk::IsError<type>,  "your type must be inherit from 'std::exception' to be used by macro error"); \
-        type err(msg); \
-        err.info = std::source_location::current(); \
-        std::cerr   << "\033[31m[!] error generate : "\
-                    << "\n\033[34m> file     : \033[0m" << err.info.file_name() \
-                    << "\n\033[34m> line     : \033[0m" << err.info.line() \
-                    << "\n\033[34m> function : \033[0m" << err.info.function_name() \
-                    << "\n\033[34m> type     : \033[0m" << #type \
-                    << "\n\033[34m> info     : \033[0m" << err.what() << "\n"; \
-        std::exit(1); \
-    } while(0)
+do {\
+    static_assert(rmk::IsError<type>,  "your type must be inherit from 'std::exception' to be used by macro error"); \
+    type err(msg); \
+    err.info = std::source_location::current(); \
+    std::cerr   << "\033[31m[!] error generate : "\
+                << "\n\033[34m> file     : \033[0m" << err.info.file_name() \
+                << "\n\033[34m> line     : \033[0m" << err.info.line() \
+                << "\n\033[34m> function : \033[0m" << err.info.function_name() \
+                << "\n\033[34m> type     : \033[0m" << #type \
+                << "\n\033[34m> info     : \033[0m" << err.what() \
+    << std::endl; \
+    std::exit(1); \
+} while(0)
 
 #define rmk_dynamicAssertIf(cond, type, msg) \
-    if (cond) [[unlikely]] {\
-        rmk_dynamicAssert(type, msg); \
-    }
+if (cond) [[unlikely]] {\
+    rmk_dynamicAssert(type, msg); \
+}
 
 #define rmk_defineErrorType(type, from) \
 static_assert(rmk::IsError<from>, "your type must be inherit from 'std::exception' to be used by macro error"); \

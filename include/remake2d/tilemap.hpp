@@ -14,7 +14,6 @@
 #include <vector>
 #include <string>
 #include <memory>
-#include <future>
 #include <utility>
 #include <algorithm>
 
@@ -68,7 +67,6 @@ private:
     Dim2d                     m_image_size{0};
     std::vector<Sprite>       m_tileset;
     std::vector<u32>          m_sprite_slot;
-    mutable std::future<void> m_build_future;
 
 public:
     TileMap(TileMap&&) noexcept;
@@ -116,7 +114,6 @@ private:
     void _applyAttributes(void)      noexcept;
     void _buildClipPositions(void)   noexcept;
     Vec2d _tilePos(usize)      const noexcept;
-    void _waitBuild(void)      const noexcept;
     StaticBody* _bodyAt(usize) const noexcept;
 
 public:

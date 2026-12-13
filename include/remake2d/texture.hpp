@@ -166,37 +166,11 @@ public:
     ~Sprite (void) override = default;
 };
 
-
-struct GlyphAtlas {
-
-public:
-    struct AtlasData {
-        SDL_Texture* texture{nullptr};
-    };
-
-public:
-    i32                                   glyph_height{0};
-    i32                                   baseline{0};
-    std::map<char, Area>                  glyphs;
-    std::map<SDL_Renderer*, AtlasData>    textures;
-
-public:
-    GlyphAtlas(void)                            = default;
-    GlyphAtlas(const GlyphAtlas&)               = delete;
-    GlyphAtlas& operator=(const GlyphAtlas&)    = delete;
-    GlyphAtlas(GlyphAtlas&&)                    = default;
-    GlyphAtlas& operator=(GlyphAtlas&&)         = default;
-
-public:
-    ~GlyphAtlas(void);
-};
-
 class FontManager {
 
 private:
     struct FontEntry {
         TTF_Font*   font{nullptr};
-        GlyphAtlas  atlas;
     };
 
 private:
@@ -211,13 +185,9 @@ private:
 
 public:
     void load(ssv, ssv, u8);
-    const GlyphAtlas* atlas(ssv) const noexcept;
 
 public:
     static FontManager& getInstance(void);
-
-private:
-    void _buildAtlas(FontEntry&, SDL_Renderer*);
 
 public:
     ~FontManager(void);
@@ -225,7 +195,6 @@ public:
 private:
     friend class Text;
 };
-
 
 inline FontManager& font = FontManager::getInstance();
 
@@ -251,7 +220,7 @@ private:
     Vec2d                   m_anchor_pos{0};
     anchor::x               m_anchor_x{anchor::x::left};
     anchor::y               m_anchor_y{anchor::y::top};
-    u16                     m_max_lengh{0};
+    u16                     m_max_length{0};
     bool                    m_erase{false};
 
 public:
@@ -282,7 +251,6 @@ public:
 
 private:
     void _textCopy(const Text&);
-    void _updateWidth(const GlyphAtlas&) noexcept;
 
 public:
     virtual ~Text(void) = default;
@@ -295,7 +263,7 @@ class Animation : public Sprite {
 
 private:
     i8        m_current_clip{0};
-    u8        m_loops_remaining{0};
+    i8        m_loops_remaining{0};
     u8        m_spacing{0};
     u8        m_total_clips{0};
     bool      m_is_playing{false};

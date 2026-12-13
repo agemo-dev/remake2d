@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://agemo-dev.github.io/remake2d/latest/sitemap.xml

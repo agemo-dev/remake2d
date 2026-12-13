@@ -9,9 +9,12 @@
 
 #include <queue>
 #include <array>
+#include <atomic>
 #include <memory>
 
 namespace rmk {
+
+void _pollSound(void) noexcept;
 
 class Sound : public Trackable {
 
@@ -57,6 +60,7 @@ private:
 
 private:
     inline static UnsafeTracker<Music> m_current_music;
+    inline static std::atomic<bool>    m_finished{false};
 
 public:
     Music(ssv, u8 = 64);
@@ -79,6 +83,7 @@ public:
 private:
     friend class System;
     friend void _hookMusicFinished(void);
+    friend void _pollSound(void) noexcept;
 };
 
 class SFX : public Sound {
@@ -87,8 +92,9 @@ private:
     u32       m_channel{0};
 
 private:
-    inline static std::queue<u32>                               m_free_channels;
+    inline static std::queue<u32>                                     m_free_channels;
     inline static std::array<UnsafeTracker<SFX>, (usize)channel::max> m_channel_owners;
+    inline static std::array<std::atomic<bool>, (usize)channel::max>  m_finished{};
 
 public:
     SFX(ssv, u8 = 64);
@@ -114,6 +120,7 @@ public:
 private:
     friend class System;
     friend void _channelFinished(int);
+    friend void _pollSound(void) noexcept;
     friend void config::sound::initQueue(void) noexcept;
 };
 

@@ -44,7 +44,7 @@ void MainRenderLoop::interrupt(void) noexcept {
 }
 
 void MainRenderLoop::execute(Window& win, const std::function<void(void)>& body) noexcept {
-    const auto func = [&win](void) { return win.isOpen(); };
+    const auto func = [&win](void) { return win.opened(); };
     m_condition = func;
     m_execute   = body;
     config::loop::init();

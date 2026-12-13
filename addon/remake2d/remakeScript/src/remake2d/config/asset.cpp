@@ -12,6 +12,11 @@ void SolStateConfig::initLuaAsset(void) noexcept {
         ut["resize"]     = &TextureBase::resize;
         ut["scale"]      = &TextureBase::scale;
         ut["translate"]  = &TextureBase::translate;
+        ut["transform"]  = &TextureBase::transform;
+        ut["flipX"]      = &TextureBase::flipX;
+        ut["flipY"]      = &TextureBase::flipY;
+        ut["isFlippedX"] = &TextureBase::isFlippedX;
+        ut["isFlippedY"] = &TextureBase::isFlippedY;
         ut["clipped"]    = &TextureBase::clipped;
         ut["unclip"]     = &TextureBase::unclip;
         ut["center"]     = &TextureBase::center;
@@ -29,7 +34,7 @@ void SolStateConfig::initLuaAsset(void) noexcept {
 
     script._registerEngineType<Sprite, Sprite(ssv, Rectangle)>("Sprite", nullptr, type::base<TextureBase, Printable, Trackable>);
 
-    script._registerEngineType<Animation, Animation(ssv, Rectangle, u8, Dim2d, Vec2d, u8)>("Animation", [](SolState::Type& ut) {
+    script._registerEngineType<Animation, Animation(ssv, Rectangle, u8, Dim2d), Animation(ssv, Rectangle, u8, Dim2d, Vec2d), Animation(ssv, Rectangle, u8, Dim2d, Vec2d, u8)>("Animation", [](SolState::Type& ut) {
         ut["play"]      = sol::overload(
             [](Animation& a)                  { a.play(); },
             [](Animation& a, i8 loop)         { a.play(loop); },
@@ -106,10 +111,10 @@ void SolStateConfig::initLuaAsset(void) noexcept {
         "onRepeat" , &Sound::onRepeat
     );
 
-    script._registerEngineType<Music, Music(ssv, u8)>("Music", nullptr, type::base<Sound, Trackable>);
+    script._registerEngineType<Music, Music(ssv), Music(ssv, u8)>("Music", nullptr, type::base<Sound, Trackable>);
 
-    script._registerEngineType<SFX, SFX(ssv, u8)>("SFX", [](SolState::Type& ut) {
-        ut["stopAll"]    = &SFX::stopAll;
+    script._registerEngineType<SFX, SFX(ssv), SFX(ssv, u8)>("SFX", [](SolState::Type& ut) {
+        ut["stopAll"] = &SFX::stopAll;
     }, type::base<Sound, Trackable>);
 }
 

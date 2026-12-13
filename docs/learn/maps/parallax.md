@@ -15,8 +15,12 @@ of speed quotients, one per layer, expressed as a percentage speed reduction rel
 ## Methods
 
 ```cpp
-void move(const Vec2d&)     noexcept; // move background
-void resize(const Dim2d&)   noexcept; // resize background
+void scale(const Fact2d&)   noexcept;  // scale background
+void move(const Vec2d&)     noexcept;  // move background
+void resize(const Dim2d&)   noexcept;  // resize background
+void translate(const Vec2d&) noexcept; // translate background (relative move)
+void transform(const Vec2d&, const Fact2d&) noexcept; // translate + scale
+
 void velocity(const Vec2d&) noexcept; // set scroll speed
 void linkCamera(const Camera&) noexcept; // scroll with a camera's movement
 void update(void)           noexcept; // advance the scrolling by one frame
@@ -64,7 +68,7 @@ Velocity sets a constant scroll speed applied every frame, scaled by each layer'
 bg.velocity({-150, 0});
 ```
 
-Each layer tiles itself automatically once it scrolls off-screen, giving an endless scrolling effect 
+Each layer tiles itself automatically once it scrolls off-screen, giving an endless scrolling effect
 without ever having to reposition anything manually.
 
 !!! info

@@ -170,15 +170,19 @@ rmk::Color color = rmk::color::HSLToRGB(hsl);
 
 ## Version
 
-This header also contains enumeration and a function to find out the current version of the engine being used:
+This header also contains macros, enumeration and a function to find out the current version of the engine being used:
 
 ```cpp
-// version enum
+// version macros
+#define REMAKE2D_VERSION_MAJOR 0
+#define REMAKE2D_VERSION_MINOR 4
+#define REMAKE2D_VERSION_PATCH 0
 
+// version enum
 enum class version : u8 {
-	major = 0,
-	minor = 3,
-	patch = 0
+    major = REMAKE2D_VERSION_MAJOR,
+    minor = REMAKE2D_VERSION_MINOR,
+    patch = REMAKE2D_VERSION_PATCH
 };
 
 // Helper function

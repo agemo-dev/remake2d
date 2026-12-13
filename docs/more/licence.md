@@ -30,7 +30,7 @@ SOFTWARE.
 
 ## Dependancies
 
-licence of all **RE:MAKE 2D** dependancies:
+licence of all **RE:MAKE 2D** dependencies:
 
 | Librairy | License | Link |
 |---|---|---|

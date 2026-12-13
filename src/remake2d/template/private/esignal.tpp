@@ -5,19 +5,26 @@ namespace rmk {
 
 template<typename... Args>
 void _EngineSignal<Args...>::_evaluate(Args... args) {
-    this->m_pending_args = std::make_tuple(args...);
+    {
+        std::lock_guard lock(this->m_pending_mtx);
+        this->m_pending_args = std::make_tuple(args...);
+    }
     this->m_needs_emit.store(true);
 }
 
 template<typename... Args>
 void _EngineSignal<Args...>::_refreshState(void) {
-    bool ready = this->m_count > 0;
+    bool ready = !this->m_functions.empty();
     this->m_active.store(ready);
-    if (ready && !m_registered) {
-        this->m_dispatch_index = signalManager.registerDispatchOnly(*this);
-        this->m_registered_dispatch = true;
-        m_registered = true;
+    if (ready && !this->m_dispatch_registered) {
+        signalManager.registerDispatchOnly(*this);
+        this->m_dispatch_registered = true;
     }
+}
+
+template<typename... Args>
+_EngineSignal<Args...>::~_EngineSignal(void) {
+    this->_expire();
 }
 
 template<typename... Args>

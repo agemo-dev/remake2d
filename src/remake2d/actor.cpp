@@ -60,7 +60,7 @@ void Actor::_updates(void) {
 }
 
 Actor::~Actor(void) {
-    for (auto& child : m_children) child->m_parent = nil;
+    for (auto& child : m_children) if (child) child->m_parent = nil;
 }
 
 } // namespace rmk
