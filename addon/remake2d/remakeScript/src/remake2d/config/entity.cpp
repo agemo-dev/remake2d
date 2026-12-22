@@ -30,13 +30,13 @@ void SolStateConfig::initLuaEntity(void) noexcept {
             [](PhysicBody& self)        { return self.animation();  },
             [](PhysicBody& self, ssv t) { return self.animation(t); }
         );
-    }, type::base<Trackable, Printable>,
+    }, type::base<Trackable, Printable, Followable>,
         "onContact"       , &PhysicBody::onContact,
         "onContactEnd"    , &PhysicBody::onContactEnd,
         "onContactStart"  , &PhysicBody::onContactStart
     );
 
-    script._registerEngineType<StaticBody, StaticBody(Geometry&)>("StaticBody", nullptr, type::base<PhysicBody, Trackable, Printable>);
+    script._registerEngineType<StaticBody, StaticBody(Geometry&)>("StaticBody", nullptr, type::base<PhysicBody, Trackable, Printable, Followable>);
 
     script._registerEngineType<DynamicBody, DynamicBody(Geometry&)>("DynamicBody", [](SolState::Type& ut) {
         ut["mass"]             = sol::overload(
@@ -86,7 +86,7 @@ void SolStateConfig::initLuaEntity(void) noexcept {
             [](DynamicBody& self) { return self.velocity(); },
             [](DynamicBody& self, const Vec2d& v) { self.velocity(v); }
         );
-    }, type::base<PhysicBody, Trackable, Printable>,
+    }, type::base<PhysicBody, Trackable, Printable, Followable>,
         "onMove"      , &DynamicBody::onMove,
         "onMoveUp"    , &DynamicBody::onMoveUp,
         "onMoveDown"  , &DynamicBody::onMoveDown,

@@ -102,7 +102,7 @@ std::vector<std::string>Date::_parseOrder(const std::string& fmt, char sep) {
         if (token == "Month" || token == "Mon")
             order.push_back(token);
         else {
-            std::transform(token.begin(), token.end(), token.begin(), ::tolower);
+            std::transform(token.begin(), token.end(), token.begin(), [](byte c) { return (char)std::tolower(c); });
             order.push_back(token);
         }
     }
@@ -111,7 +111,7 @@ std::vector<std::string>Date::_parseOrder(const std::string& fmt, char sep) {
 }
 
 u8 Date::_parse_month(std::string token) {
-    std::transform(token.begin(), token.end(), token.begin(), ::tolower);
+    std::transform(token.begin(), token.end(), token.begin(), [](byte c) { return (char)std::tolower(c); });
     auto it = m_month_map.find(token);
     return (it != m_month_map.end()) ? it->second : 0;
 }
@@ -194,7 +194,7 @@ std::vector<std::string> Clock::_parseOrder(const std::string& fmt, char sep) {
     std::istringstream iss(fmt);
     std::string token;
     while (std::getline(iss, token, sep)) {
-        std::transform(token.begin(), token.end(), token.begin(), ::tolower);
+        std::transform(token.begin(), token.end(), token.begin(), [](byte c) { return (char)std::tolower(c); });
         order.push_back(token);
     }
     if (order.size() != 3) return {"hour", "minute", "second"};

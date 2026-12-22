@@ -18,7 +18,7 @@
 
 namespace rmk {
 
-Window::Viewport::Viewport(const Area& z) : m_zone(z), m_camera(Vec2d(0), z.size()) {}
+Window::Viewport::Viewport(const Area& z) : m_zone(z), m_camera(z.center(), z.size()) {}
 
 Camera& Window::Viewport::camera(void) noexcept {
     return m_camera;
@@ -80,7 +80,7 @@ void Window::Viewport::_present(SDL_Renderer* renderer) noexcept {
 
 Window::Window(void) : Window("RE:MAKE 2D") {}
 Window::Window(ssv name, Vec2d pos, Dim2d size)
-    : m_size(size), m_title(name), m_camera({0, 0}, size) {
+    : m_size(size), m_title(name), m_camera((Vec2d)(size / 2), size) {
     int x, y;
 
     rmk::system._init();

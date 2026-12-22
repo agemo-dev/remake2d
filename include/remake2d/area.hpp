@@ -41,7 +41,7 @@ public:
 
 public:
     Area(i32 X, i32 Y, i32 W, i32 H)     : x(X), y(Y), w(W), h(H)         {}
-    Area(const Vec2d& p, const Dim2d& s) : x(p.x), y(p.y), w(s.w), h(s.h) {}
+    Area(const Vec2d& p, const Dim2d& s) : x((i32)p.x), y((i32)p.y), w((i32)s.w), h((i32)s.h) {}
 
 public:
     Vec2d pos(void)    const noexcept;

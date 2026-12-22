@@ -166,7 +166,7 @@ template<usize PointCount> requires IsValidPointCount<PointCount>
 void Shape<PointCount>::_build(void) noexcept {
 
     for(u16 i = 0; i < PointCount; i++) {
-        f32 angle = 2.0f * pi * i / PointCount;
+        f32 angle = 2.0f * (f32)(pi) * i / PointCount;
 
         f32 cosA = std::cos(angle);
         f32 sinA = std::sin(angle);

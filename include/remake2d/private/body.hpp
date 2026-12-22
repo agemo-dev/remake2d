@@ -5,6 +5,7 @@
 #include <remake2d/error.hpp>
 #include <remake2d/signal.hpp>
 #include <remake2d/string.hpp>
+#include <remake2d/camera.hpp>
 #include <remake2d/tracker.hpp>
 #include <remake2d/texture.hpp>
 #include <remake2d/numeric.hpp>
@@ -31,7 +32,7 @@ enum class id : u8 {
 };
 } // namespace physic
 
-class PhysicBody : public Trackable, public Printable {
+class PhysicBody :  public Printable, public Followable {
 public:
     using AnimMap      = std::map<std::string,  Animation>;
     using Slot         = std::unique_ptr<UnsafeTracker<PhysicBody>>;
@@ -84,14 +85,14 @@ public:
     void translate(const Vec2d&) noexcept;
     void transform(const Vec2d&, f32, const Fact2d&) noexcept;
 
-    bool        isSolid(void)   const noexcept;
     u64         ID(void)        const noexcept;
-    Vec2d       center(void)    const noexcept;
-    Dim2d       size(void)      const noexcept;
     std::string tag(void)       const noexcept;
+    Dim2d       size(void)      const noexcept;
+    bool        isSolid(void)   const noexcept;
+    Vec2d       center(void)    const noexcept override;
 
 public:
-	void             focusAnimation(ssv);
+    void             focusAnimation(ssv);
     Animation&       animation(ssv = "");
     const Animation& animation(ssv = "") const;
     void             linkAnimation(ssv, const Animation&);
@@ -110,15 +111,13 @@ public:
     void fill(const Printable&) const noexcept override;
 
 protected:
-	b2Circle  _makeB2Circle(const PhysicBody::ShapeCache&);
-	b2Polygon _makeB2Polygon(const PhysicBody::ShapeCache&);
+    b2Circle  _makeB2Circle(const PhysicBody::ShapeCache&);
+    b2Polygon _makeB2Polygon(const PhysicBody::ShapeCache&);
 
 public:
     virtual ~PhysicBody(void);
 
 private:
-    friend class Window;
-    friend class Camera;
     friend class PhysicManager;
 };
 
@@ -141,13 +140,13 @@ protected:
     using PhysicBody::_build;
 
 private:
-    friend class Window;
     friend class TileMap;
     friend class PhysicManager;
 };
 
 
 class DynamicBody : public PhysicBody {
+
 protected:
     f32  m_mass{1.0f};
     f32  m_density{1.0f};
@@ -217,7 +216,6 @@ protected:
     void _build(b2WorldId) override;
 
 private:
-    friend class Window;
     friend class PhysicManager;
 };
 

@@ -6,20 +6,23 @@
 namespace rmk {
 
 Camera::Camera(void) {
-    onMove.bind([this](void) { return _hasMove(); });
-    onMove.joinPriority([this](void) { _offset();  });
-    onMove.joinPriority([this](void) { _replace(); });
+    Tracker<Camera> track = this->tracker();
+    onMove.bind([track](void) { return track->_hasMove(); });
+    onMove.joinPriority([track](void) mutable { track->_offset();  });
+    onMove.joinPriority([track](void) mutable { track->_replace(); });
 }
 
 Camera::Camera(const Vec2d& center, const Dim2d& size, const Dim2d& limit)
  :  m_center(center), m_size(size), m_limit(limit), m_ghost(center), m_last_point(center) {
-    onMove.bind([this](void) { return _hasMove(); });
-    onMove.joinPriority([this](void) { _offset();  });
-    onMove.joinPriority([this](void) { _replace(); });
-}
+    Tracker<Camera> track = tracker();
+    onMove.bind([track](void) { return track->_hasMove(); });
+    onMove.joinPriority([track](void) mutable { track->_offset();  });
+    onMove.joinPriority([track](void) mutable { track->_replace(); });
+ }
 
 void Camera::move(const Vec2d& center) noexcept {
     m_center = center;
+    m_ghost  = center;
 }
 
 void Camera::limit(const Dim2d& limit) noexcept {
@@ -28,6 +31,14 @@ void Camera::limit(const Dim2d& limit) noexcept {
 
 void Camera::resize(const Dim2d& size) noexcept {
     m_size = size;
+}
+
+void Camera::scale(const Fact2d& scaling) noexcept {
+    m_size *= (Dim2d) scaling;
+}
+
+void Camera::translate(const Vec2d& dist) noexcept {
+    m_center += dist;
 }
 
 void Camera::smoothing(f32 s) noexcept {
@@ -63,11 +74,11 @@ Vec2d Camera::offset(void) const noexcept {
 }
 
 void Camera::follow(const Followable& obj) noexcept {
-	m_tracker = obj.tracker();
+    m_tracker = obj.tracker();
 }
 
 void Camera::unfollow(void) noexcept {
-	m_tracker = Tracker<Followable>();
+    m_tracker = Tracker<Followable>();
 }
 
 Vec2d Camera::viewCenter(void) const noexcept {
@@ -79,20 +90,20 @@ Vec2d Camera::followedPoint(void) const noexcept {
 }
 
 bool Camera::_hasMove(void) const noexcept {
-    if(!m_tracker.locate()) return false;
+    if(!m_tracker) return false;
     Vec2d followed = m_tracker->center();
     Vec2d lasted   = m_last_point;
 
-    return followed.x != lasted.x || followed.y != lasted.y;
+    return followed != lasted;
 }
 
 void Camera::_offset(void) noexcept {
-    if(!m_tracker.locate()) return;
+    if(!m_tracker) return;
     const Vec2d followed = m_tracker->center();
 
     if (m_smoothing > 0.0f) {
         Vec2d ghost = m_ghost;
-        f32   t     = m_smoothing * delta.tick();
+        f32   t     = m_smoothing * (f32) delta.tick();
         ghost.x     = ghost.x + (followed.x - ghost.x) * t;
         ghost.y     = ghost.y + (followed.y - ghost.y) * t;
         m_ghost = ghost;
@@ -100,17 +111,17 @@ void Camera::_offset(void) noexcept {
         m_ghost = followed;
     }
 
-	if (m_limit != nil) {
-	    m_ghost.x = std::clamp(m_ghost.x, 0.0f, std::max<f32>(0.0f, m_limit.w - m_size.w));
-	    m_ghost.y = std::clamp(m_ghost.y, 0.0f, std::max<f32>(0.0f, m_limit.h - m_size.h));
-	}
+    if (m_limit != nil) {
+        auto [ hw , hh ] = m_size / (2.0f * m_zoom);
+        m_ghost.x = std::clamp(m_ghost.x, hw, std::max(hw, m_limit.w - hw));
+        m_ghost.y = std::clamp(m_ghost.y, hh, std::max(hh, m_limit.h - hh));
+    }
 
-    Vec2d& last = m_last_point;
-    m_offset = {m_ghost.x - last.x, m_ghost.y - last.y};
+    m_offset = m_ghost - m_last_point;
 }
 
 void Camera::_replace(void) noexcept {
-    if(m_tracker.locate()) m_last_point = m_tracker->center();
+    if(m_tracker) m_last_point = m_tracker->center();
 }
 
 }//namespace rmk

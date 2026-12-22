@@ -30,16 +30,18 @@ void  limit(const Dim2d&)  noexcept;   // change the world boundaries
 void  zoom(f32)            noexcept;   // set the zoom factor
 void  smoothing(f32)       noexcept;   // set how smoothly the camera catches up to what it follows
 
-f32   zoom(void)       const noexcept;       // get zoom
-Dim2d size(void)       const noexcept;       // get viewport size
-Vec2d center(void)     const noexcept;       // get camera position
-Vec2d viewCenter(void) const noexcept;       // get the smoothed point the view is centered on (trails the followed point, clamped by limit)
-Dim2d limit(void)      const noexcept;       // get world boundaries
-Vec2d offset(void)     const noexcept;       // get last frame offset
-f32   smoothing(void)  const noexcept;       // get smoothing factor
+f32   zoom(void)       const noexcept; // get zoom
+Dim2d size(void)       const noexcept; // get viewport size
+Vec2d center(void)     const noexcept; // get camera position
+Vec2d viewCenter(void) const noexcept; // get the smoothed point the view is centered on (trails the followed point, clamped by limit)
+Dim2d limit(void)      const noexcept; // get world boundaries
+Vec2d offset(void)     const noexcept; // get last frame offset
+f32   smoothing(void)  const noexcept; // get smoothing factor
 
-void follow(const Followable&) noexcept; // start tracking an object
-void unfollow(void)            noexcept; // stop tracking, hold position
+
+Vec2d followedPoint(void) const noexcept; // get tracked point
+void follow(const Followable&) noexcept;  // start tracking an object
+void unfollow(void)            noexcept;  // stop tracking, hold position
 ```
 
 ---
@@ -80,7 +82,7 @@ public:
 A `Followable` is any object that can report its own center, and that can be tracked safely even if it moves in memory or gets destroyed
 later (that's what `Trackable` provides.
 
-`Geometry` (and therefore every shape built on top of it, like `Rectangle` or `Circle`) already implements `Followable`. It's a convenient
+`Geometry` (and therefore every shape built on top of it, like `Rectangle` or `Circle`) and physic bodies already implements `Followable`. It's a convenient
 default when a camera just needs to follow a position without any custom behavior attached to it:
 
 ```cpp
@@ -89,7 +91,7 @@ rmk::Rectangle playerShape(100, 32);
 cam.follow(playerShape);
 ```
 
-Nothing else in the engine implements `Followable` by default, including `PhysicBody`. That's intentional: rather than picking one built-in
+Nothing else in the engine implements `Followable` by default . That's intentional: rather than picking one built-in
 type to special-case, `Camera` leaves it to the person to define what "the thing being followed" means for their own game, the same way
 `Actor` is meant to be inherited from rather than used directly. A player character, for instance, can implement `Followable` itself and
 decide exactly what its center should be:

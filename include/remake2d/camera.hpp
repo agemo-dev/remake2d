@@ -21,6 +21,7 @@ public:
 };
 
 class Camera : public Trackable {
+
 private:
     Tracker<Followable>        m_tracker;
     Vec2d                      m_center;
@@ -46,11 +47,14 @@ public:
     Camera& operator=(Camera&&) noexcept  = default;
 
 public:
-    void  zoom(f32)            noexcept;
-    void  move(const Vec2d&)   noexcept;
-    void  limit(const Dim2d&)  noexcept;
-    void  resize(const Dim2d&) noexcept;
-    void  smoothing(f32)       noexcept;
+    void  move(const Vec2d&)      noexcept;
+    void  scale(const Fact2d&)    noexcept;
+    void  resize(const Dim2d&)    noexcept;
+    void  translate(const Vec2d&) noexcept;
+
+    void  zoom(f32)               noexcept;
+    void  smoothing(f32)          noexcept;
+    void  limit(const Dim2d&)     noexcept;
 
 public:
     f32  zoom(void)           const noexcept;

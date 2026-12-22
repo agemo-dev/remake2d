@@ -62,8 +62,8 @@ void SolStateConfig::initLuaSingleton(sol::table& rmk) noexcept {
         ut["chance"]   = &Random::chance;
         ut["dice"]     = &Random::dice;
         ut["rand"] = sol::overload(
-            [](Random& self, f32 min, f32 max) { return self.rand(min, max); },
             [](Random& self, i32 min, i32 max) { return self.rand(min, max); },
+            [](Random& self, f32 min, f32 max) { return self.rand(min, max); },
             [](Random& self, const Vec2d& min, const Vec2d& max)   { return self.rand(min, max); },
             [](Random& self, const Dim2d& min, const Dim2d& max)   { return self.rand(min, max); },
             [](Random& self, const Grid2d& min, const Grid2d& max) { return self.rand(min, max); },

@@ -386,23 +386,23 @@ bool isRunning(void) const noexcept;   // check if loop is active
 Camera(void);  // default camera
 Camera(const Vec2d& center, const Dim2d& size, const Dim2d& limit = nil); // camera with bounds
 
-void  zoom(f32)            noexcept;         // set zoom level
-void  move(const Vec2d&)   noexcept;         // move camera
-void  limit(const Dim2d&)  noexcept;         // set world boundaries
-void  resize(const Dim2d&) noexcept;         // set viewport size
-void  smoothing(f32)       noexcept;         // set smoothing factor (0.0 – 1.0)
+void  move(const Vec2d&)   noexcept;   // set the camera's center directly
+void  resize(const Dim2d&) noexcept;   // change the camera's size
+void  limit(const Dim2d&)  noexcept;   // change the world boundaries
+void  zoom(f32)            noexcept;   // set the zoom factor
+void  smoothing(f32)       noexcept;   // set how smoothly the camera catches up to what it follows
 
-f32   zoom(void)       const noexcept;       // get zoom
-Dim2d size(void)       const noexcept;       // get viewport size
-Vec2d center(void)     const noexcept;       // get camera position
-Vec2d viewCenter(void) const noexcept;       // get the smoothed point the view is centered on (trails the followed point, clamped by limit)
-Dim2d limit(void)      const noexcept;       // get world boundaries
-Vec2d offset(void)     const noexcept;       // get last frame offset
-f32   smoothing(void)  const noexcept;       // get smoothing factor
+f32   zoom(void)       const noexcept; // get zoom
+Dim2d size(void)       const noexcept; // get viewport size
+Vec2d center(void)     const noexcept; // get camera position
+Vec2d viewCenter(void) const noexcept; // get the smoothed point the view is centered on (trails the followed point, clamped by limit)
+Dim2d limit(void)      const noexcept; // get world boundaries
+Vec2d offset(void)     const noexcept; // get last frame offset
+f32   smoothing(void)  const noexcept; // get smoothing factor
 
-Vec2d followedPoint(void) const noexcept;    // get tracked point
-void  follow(const Followable&) noexcept;    // track a followable object
-void  unfollow(void)            noexcept;    // untrack followabled object
+Vec2d followedPoint(void) const noexcept; // get tracked point
+void follow(const Followable&)  noexcept; // start tracking an object
+void unfollow(void)             noexcept; // stop tracking, hold position
 
 Signal<> onMove;  // emitted when camera moves
 ```
@@ -531,9 +531,9 @@ Area  world(void) const noexcept;                  // get world boundaries
 void  world(const Area&) noexcept;                 // set world boundaries (creates boundary walls)
 void  remove(PhysicBody&);                         // remove a body from the simulation
 
-std::vector<Tracker<PhysicBody>>& bodies(void)   const noexcept; // all physics bodies
-std::vector<Tracker<PhysicBody>>& statics(void)  const noexcept; // static bodies only
-std::vector<Tracker<PhysicBody>>& dynamics(void) const noexcept; // dynamic bodies only
+std::vector<Tracker<PhysicBody>>&  bodies(void)   const noexcept; // all physics bodies
+std::vector<Tracker<StaticBody>>&  statics(void)  const noexcept; // static bodies only
+std::vector<Tracker<DynamicBody>>& dynamics(void) const noexcept; // dynamic bodies only
 ```
 
 ### PhysicBody (base class)

@@ -68,14 +68,17 @@ void SolStateConfig::initLuaGraphic (void) noexcept {
 
     script._registerEngineType<Camera,
         Camera(),
+        Camera(const Vec2d&, const Dim2d&),
         Camera(const Vec2d&, const Dim2d&, const Dim2d&)
     >("Camera", [](SolState::Type& ut) {
         ut["move"]      = &Camera::move;
+        ut["scale"]     = &Camera::scale;
+        ut["resize"]    = &Camera::resize;
+        ut["translate"] = &Camera::translate;
         ut["zoom"]      = sol::overload(
             [](Camera& self) { return self.zoom(); },
             [](Camera& self, f32 z) { self.zoom(z); }
         );
-        ut["resize"]    = &Camera::resize;
         ut["limit"]     = sol::overload(
             [](Camera& self) { return self.limit(); },
             [](Camera& self, const Dim2d& l) { self.limit(l); }

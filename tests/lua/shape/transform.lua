@@ -16,23 +16,23 @@ rmk.event.onPressS:join(function()
 end)
 
 rmk.event.onPressRight:join(function()
-        tri:translate(rmk.Vec2d(100, 0))
+    tri:translate(rmk.Vec2d(100, 0))
 end)
 
 rmk.event.onPressLeft:join(function()
-        tri:translate(rmk.Vec2d(-100, 0))
+    tri:translate(rmk.Vec2d(-100, 0))
 end)
 
 rmk.event.onPressUp:join(function()
-        tri:translate(rmk.Vec2d(0, -100))
+    tri:translate(rmk.Vec2d(0, -100))
 end)
 
 rmk.event.onPressDown:join(function()
-        tri:translate(rmk.Vec2d(0, 100))
+    tri:translate(rmk.Vec2d(0, 100))
 end)
 
 print([[
-COMMAMDES :
+COMMAMDS :
     - key 'R'     : rotate form 45°
     - key 'G'     : grown form 50 %
     - key 'S'     : shrank form 50 %

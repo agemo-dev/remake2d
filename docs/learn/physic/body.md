@@ -29,7 +29,7 @@ void               resize(const Dim2d&)   noexcept;
 Vec2d              center(void)     const noexcept;
 Dim2d              size(void)       const noexcept;
 
-void        focusAnimation(ssv); 	     // focus an animation
+void        focusAnimation(ssv);        // focus an animation
 Animation&  animation(ssv);             // get animation by name (use focused animation by default)
 void        linkAnimation(ssv, const Animation&); // attach an animation (first animation is automatically focused
 
@@ -210,7 +210,7 @@ if you want a simple sprite, you can use animation too . just don't play it .
 
 | Type | Copiable | Movable | Bases and Traits |
 |---|---|---|---|
-| PhysicBody | Yes | Yes | Trackable and Printable |
+| PhysicBody | Yes | Yes | Followable and Printable |
 | StaticBody | Yes | Yes | PhysicBody |
 | DynamicBody | Yes | Yes | PhysicBody |
 

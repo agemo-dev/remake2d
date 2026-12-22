@@ -32,7 +32,7 @@ PhysicBody::PhysicBody(const Geometry& shape) : m_needs_sync(true), m_id(_nextId
 }
 
 PhysicBody::PhysicBody(const PhysicBody& other)
-    : Trackable(other)
+    : Followable(other)
     , m_type_id(other.m_type_id)
     , m_shape_cache(other.m_shape_cache)
     , m_animations(other.m_animations)
@@ -64,7 +64,7 @@ PhysicBody& PhysicBody::operator=(const PhysicBody& other) {
 }
 
 PhysicBody::PhysicBody(PhysicBody&& other) noexcept
-    : Trackable(std::move(other))
+    : Followable(std::move(other))
     , m_body(other.m_body)
     , m_shape_id(other.m_shape_id)
     , m_type_id(other.m_type_id)
@@ -94,7 +94,7 @@ PhysicBody& PhysicBody::operator=(PhysicBody&& other) noexcept {
     if (this != &other) {
         _detachFromWorld();
 
-        Trackable::operator=(std::move(other));
+        Followable::operator=(std::move(other));
 
         m_type_id         = other.m_type_id;
         m_body            = other.m_body;
@@ -948,10 +948,10 @@ void DynamicBody::_syncAndUpdate(void) {
 
     bool moved = false;
 
-         if (m_cached_velocity.y < -0.01f) { onMoveUp._evaluate(tracker());   moved = true; }
+    if      (m_cached_velocity.y < -0.01f) { onMoveUp._evaluate(tracker());   moved = true; }
     else if (m_cached_velocity.y >  0.01f) { onMoveDown._evaluate(tracker()); moved = true; }
 
-         if (m_cached_velocity.x < -0.01f) { onMoveLeft._evaluate(tracker());  moved = true; }
+    if      (m_cached_velocity.x < -0.01f) { onMoveLeft._evaluate(tracker());  moved = true; }
     else if (m_cached_velocity.x >  0.01f) { onMoveRight._evaluate(tracker()); moved = true; }
 
     if (moved) onMove._evaluate(tracker());
