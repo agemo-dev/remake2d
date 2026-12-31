@@ -25,30 +25,30 @@ private:
     inline static constexpr const char m_date_separators[] = { '-', '/', ' ', '.', '\0' };
 
     inline static const std::map<std::string, u8> m_month_map = {
-        {"01",1},{"02",2},{"03",3},{"04",4},{"05",5},{"06",6},
-        {"07",7},{"08",8},{"09",9},{"10",10},{"11",11},{"12",12},
-        {"1",1},{"2",2},{"3",3},{"4",4},{"5",5},{"6",6},
-        {"7",7},{"8",8},{"9",9},
+        {"01",u8{1}},{"02",u8{2}},{"03",u8{3}},{"04",u8{4}},{"05",u8{5}},{"06",u8{6}},
+        {"07",u8{7}},{"08",u8{8}},{"09",u8{9}},{"10",u8{10}},{"11",u8{11}},{"12",u8{12}},
+        {"1",u8{1}},{"2",u8{2}},{"3",u8{3}},{"4",u8{4}},{"5",u8{5}},{"6",u8{6}},
+        {"7",u8{7}},{"8",u8{8}},{"9",u8{9}},
 
-        {"january",1},{"february",2},{"march",3},{"april",4},
-        {"may",5},{"june",6},{"july",7},{"august",8},
-        {"september",9},{"october",10},{"november",11},{"december",12},
+        {"january",u8{1}},{"february",u8{2}},{"march",u8{3}},{"april",u8{4}},
+        {"may",u8{5}},{"june",u8{6}},{"july",u8{7}},{"august",u8{8}},
+        {"september",u8{9}},{"october",u8{10}},{"november",u8{11}},{"december",u8{12}},
 
-        {"jan",1},{"feb",2},{"mar",3},{"apr",4},
-        {"jun",6},{"jul",7},{"aug",8},
-        {"sep",9},{"oct",10},{"nov",11},{"dec",12}
+        {"jan",u8{1}},{"feb",u8{2}},{"mar",u8{3}},{"apr",u8{4}},
+        {"jun",u8{6}},{"jul",u8{7}},{"aug",u8{8}},
+        {"sep",u8{9}},{"oct",u8{10}},{"nov",u8{11}},{"dec",u8{12}}
     };
 
     inline static const std::map<u8, std::string> m_month_full = {
-        {1,"January"},{2,"February"},{3,"March"},{4,"April"},
-        {5,"May"},{6,"June"},{7,"July"},{8,"August"},
-        {9,"September"},{10,"October"},{11,"November"},{12,"December"}
+        {u8{1},"January"},{u8{2},"February"},{u8{3},"March"},{u8{4},"April"},
+        {u8{5},"May"},{u8{6},"June"},{u8{7},"July"},{u8{8},"August"},
+        {u8{9},"September"},{u8{10},"October"},{u8{11},"November"},{u8{12},"December"}
     };
 
     inline static const std::map<u8, std::string> m_month_abbr = {
-        {1,"Jan"},{2,"Feb"},{3,"Mar"},{4,"Apr"},
-        {5,"May"},{6,"Jun"},{7,"Jul"},{8,"Aug"},
-        {9,"Sep"},{10,"Oct"},{11,"Nov"},{12,"Dec"}
+        {u8{1},"Jan"},{u8{2},"Feb"},{u8{3},"Mar"},{u8{4},"Apr"},
+        {u8{5},"May"},{u8{6},"Jun"},{u8{7},"Jul"},{u8{8},"Aug"},
+        {u8{9},"Sep"},{u8{10},"Oct"},{u8{11},"Nov"},{u8{12},"Dec"}
     };
 
 public:

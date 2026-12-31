@@ -63,7 +63,7 @@ void Circle::transform(const Vec2d& delta, f32 angle, const Fact2d& scaling) noe
 
 
 Triangle::Triangle(const Vec2d& pos, const Dim2d& dim) : Shape<3>(pos, dim) {
-    rotate(- pi / 2);
+    rotate(static_cast<f32>(- pi / 2));
 }
 
 Rectangle::Rectangle(const Vec2d& pos, const Dim2d& dim) : Shape<4>(pos, dim) {

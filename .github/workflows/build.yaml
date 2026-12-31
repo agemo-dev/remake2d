@@ -69,7 +69,7 @@ jobs:
           -G Ninja
 
       - name: Build Library
-        run: cmake --build "${{ github.workspace }}/build" --config ${{ matrix.mode }}
+        run: cmake --build "${{ github.workspace }}/build" --config ${{ matrix.mode }} -- -k 0
 
       - name: Install Library
         run: cmake --install "${{ github.workspace }}/build" --config ${{ matrix.mode }}

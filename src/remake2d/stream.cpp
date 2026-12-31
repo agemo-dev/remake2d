@@ -100,10 +100,10 @@ std::istream& operator>>(std::istream& is, Color& c) {
     auto pos1 = str.find(',') + 1;
     auto pos2 = str.find(',', pos1) + 1;
     auto pos3 = str.find(',', pos2) + 1;
-    c.r = std::stof(str);
-    c.g = std::stof(str.substr(pos1));
-    c.b = std::stof(str.substr(pos2));
-    c.a = std::stof(str.substr(pos3));
+    c.r = static_cast<byte>(std::stoi(str));
+    c.g = static_cast<byte>(std::stoi(str.substr(pos1)));
+    c.b = static_cast<byte>(std::stoi(str.substr(pos2)));
+    c.a = static_cast<byte>(std::stoi(str.substr(pos3)));
     return is;
 }
 
