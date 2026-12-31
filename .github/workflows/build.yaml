@@ -74,6 +74,10 @@ jobs:
       - name: Install Library
         run: cmake --install "${{ github.workspace }}/build" --config ${{ matrix.mode }}
 
+      - name: Add rmk to PATH
+        shell: bash
+        run: echo "${{ github.workspace }}/install/bin" >> "$GITHUB_PATH"
+
       - name: Generate compile test (Unix)
         if: runner.os != 'Windows'
         run: |

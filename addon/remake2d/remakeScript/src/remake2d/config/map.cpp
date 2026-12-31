@@ -148,8 +148,8 @@ void SolStateConfig::initLuaMap (void) noexcept {
             [](const Data& d, usize idx)  -> const Data& { return d[idx]; },
             [](const Data& d, sol::this_state state)     { return _fromData(sol::state_view(state), d); }
         );
-        ut["map"]  = [](const std::map<std::string, Data>& m)  { return Data(std::move(m)); };
-        ut["list"] = [](const std::vector<Data>& v)            { return Data(std::move(v)); };
+        ut["map"]  = [](const std::map<std::string, Data>& m)  { return Data(m); };
+        ut["list"] = [](const std::vector<Data>& v)            { return Data(v); };
     }, type::base<>,
         sol::meta_function::construct, make,
         sol::call_constructor,         make
