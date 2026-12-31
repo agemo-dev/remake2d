@@ -11,26 +11,26 @@
 
 namespace rmk {
 
-Parallax::Parallax(const Vec2d& center, const Dim2d& size, sav<Sprite> sprites, sav<u8> quotients)
-    : m_size(size), m_center(center) {
+Parallax::Parallax(const Vec2d& pos, const Dim2d& dim, sav<Sprite> sprites, sav<u8> quotients)
+    : m_size(dim), m_center(pos) {
 
     m_speed_quotients = quotients.vector();
     std::vector<Sprite> list = sprites.vector();
-    u32 sprite_count  = list.size();
+    u32 sprite_count  = (u32)list.size();
 
     if (m_speed_quotients.size() > sprite_count && sprite_count > 1) {
         u32 n = sprite_count;
         std::vector<u8> temp;
         temp.reserve(n);
         for (u32 i = 0; i < n; i++) {
-            u32 idx = i * (m_speed_quotients.size() - 1) / (n - 1);
+            u32 idx = i * ((u32)m_speed_quotients.size() - 1) / (n - 1);
             temp.emplace_back(m_speed_quotients[idx]);
         }
         m_speed_quotients = std::move(temp);
     }
 
     if (m_speed_quotients.empty()) m_speed_quotients.push_back(0);
-    m_parse = std::max<u32>(1, sprite_count / m_speed_quotients.size());
+    m_parse = std::max<u32>(1, sprite_count / (u32)m_speed_quotients.size());
 
     m_layers.reserve(sprite_count);
     for (u32 i = 0; i < sprite_count; ++i) {
@@ -60,6 +60,7 @@ Parallax::Parallax(const Parallax& other)
     , m_center(other.m_center)
     , m_parse(other.m_parse)
     , m_sync_cam(other.m_sync_cam)
+    , m_cam_point(other.m_cam_point)
 {
     parallax._registerParallax(this);
 }
@@ -74,6 +75,7 @@ Parallax::Parallax(Parallax&& other) noexcept
     , m_center(other.m_center)
     , m_parse(other.m_parse)
     , m_sync_cam(other.m_sync_cam)
+    , m_cam_point(other.m_cam_point)
 {
     parallax._registerParallax(this);
 }
@@ -89,6 +91,7 @@ Parallax& Parallax::operator=(const Parallax& other) {
         m_center          = other.m_center;
         m_parse           = other.m_parse;
         m_sync_cam        = other.m_sync_cam;
+        m_cam_point       = other.m_cam_point;
         parallax._registerParallax(this);
     }
     return *this;
@@ -106,6 +109,7 @@ Parallax& Parallax::operator=(Parallax&& other) noexcept {
         m_center          = other.m_center;
         m_parse           = other.m_parse;
         m_sync_cam        = other.m_sync_cam;
+        m_cam_point       = other.m_cam_point;
         parallax._registerParallax(this);
     }
     return *this;
@@ -119,12 +123,12 @@ Vec2d Parallax::velocity(void) const noexcept {
     return m_velocity;
 }
 
-void Parallax::move(const Vec2d& center) noexcept {
-    transform(center - m_center, {1});
+void Parallax::move(const Vec2d& pos) noexcept {
+    transform(pos - m_center, {1});
 }
 
-void Parallax::resize(const Dim2d& size) noexcept {
-    transform({0}, (Fact2d)(size / m_size));
+void Parallax::resize(const Dim2d& dim) noexcept {
+    transform({0}, (Fact2d)(dim / m_size));
 }
 
 void Parallax::translate(const Vec2d& delta) noexcept {
@@ -144,35 +148,42 @@ Dim2d Parallax::size(void) const noexcept {
 }
 
 void Parallax::linkCamera(const Camera& cam) noexcept {
-    m_sync_cam = cam.tracker();
+    m_sync_cam  = cam.tracker();
+    m_cam_point = cam.viewCenter();
 }
 
 // Places the two sprites of a layer from its accumulated offset. The offset is wrapped
 // on x, so scrolling is endless in both directions: sprite_a sits at the offset and
 // sprite_b one width behind it, together they always cover the whole area.
-void Parallax::_tile(Layer& layer) const noexcept {
-    f32 w = layer.sprite_a.size().w;
+void Parallax::_tile(Layer& strip) const noexcept {
+    f32 w = strip.sprite_a.size().w;
 
     if (w > 0.0f) {
-        layer.offset.x = std::fmod(layer.offset.x, w);
-        if (layer.offset.x < 0.0f) layer.offset.x += w;
+        strip.offset.x = std::fmod(strip.offset.x, w);
+        if (strip.offset.x < 0.0f) strip.offset.x += w;
     }
 
-    Vec2d pos_a = { m_center.x + layer.offset.x, m_center.y + layer.offset.y };
-    layer.sprite_a.move(pos_a);
-    layer.sprite_b.move({ pos_a.x - w, pos_a.y });
+    Vec2d pos_a = { m_center.x + strip.offset.x, m_center.y + strip.offset.y };
+    strip.sprite_a.move(pos_a);
+    strip.sprite_b.move({ pos_a.x - w, pos_a.y });
 }
 
 void Parallax::update(void) noexcept {
 
-    Vec2d vel = m_velocity;
+    const f32 dt = (f32)delta.tick();
+    Vec2d shift{ m_velocity.x * dt, m_velocity.y * dt };
 
-    if(m_sync_cam) vel += m_sync_cam->offset() / (f32) delta.tick();
+    if (m_sync_cam) {
+        const Vec2d point = m_sync_cam->viewCenter();
+        shift.x += point.x - m_cam_point.x;
+        shift.y += point.y - m_cam_point.y;
+        m_cam_point = point;
+    }
 
     for (auto& layer : m_layers) {
 
-        layer.offset.x += vel.x * layer.speed * (f32)delta.tick();
-        layer.offset.y += vel.y * layer.speed * (f32)delta.tick();
+        layer.offset.x += shift.x * layer.speed;
+        layer.offset.y += shift.y * layer.speed;
 
         _tile(layer);
     }
@@ -209,7 +220,7 @@ void Parallax::draw(const Printable& main) const noexcept {
 
 void Parallax::transform(const Vec2d& delta, const Fact2d& scaling) noexcept {
     m_center     += delta;
-    Fact2d limit  = (Fact2d)(1 / m_size);
+    const Fact2d limit{ m_size.w > 0.0f ? 1.0f / m_size.w : 0.0f, m_size.h > 0.0f ? 1.0f / m_size.h : 0.0f };
     m_size       *= (Dim2d) scaling.abs().max(limit);
 
     for (auto& l : m_layers) {

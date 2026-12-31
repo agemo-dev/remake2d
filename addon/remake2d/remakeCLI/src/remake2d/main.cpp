@@ -4,6 +4,7 @@
 #include <remake2d/utility.hpp>
 
 #include <format>
+#include <filesystem>
 #include <vector>
 #include <string>
 #include <cstdlib>
@@ -48,12 +49,13 @@ without having to write a C++ program first.
 
 USAGE
   rmk <script>      Run a script
-  rmk <option>      Show this help
+  rmk <option>      Run one of the options below
+  rmk               Show this help
 
 OPTIONS
   -h, --help        Show this help and exit
   -v, --version     Show the versions and exit
-  -p, --prefix      Set a new prefix
+  -p, --prefix      Add a prefix : -p <path> or -p=<path>
   -l, --list        List all registered prefixes
   -r, --reset       Delete all prefixes
 
@@ -72,7 +74,7 @@ EXAMPLES
   rmk game              Runs "game", "game.rmk" or "game.lua"
   rmk scripts/main.lua  Runs that exact file
   rmk -v                Prints the versions
-  rmk -p="my/root"      set a new prefix
+  rmk -p my/root        Add a new prefix
 
 LINKS
   GitHub : https://github.com/agemo-dev/remake2d/
@@ -115,11 +117,23 @@ void printVersion (void) {
     return std::string("");
 }
 
+[[nodiscard]] std::string resolvePrefix (std::string_view raw) {
+    std::string text(raw);
+    if (text == "~" || text.starts_with("~/")) text = homeDirectory() + text.substr(1);
+
+    std::filesystem::path path(text);
+    if (path.is_relative() && !std::filesystem::is_directory(path)) path = std::filesystem::path(homeDirectory()) / path;
+
+    std::error_code ec;
+    const std::filesystem::path full = std::filesystem::absolute(path, ec);
+    return (ec ? path : full.lexically_normal()).string();
+}
+
 [[nodiscard]] bool parsePrefix (std::string_view arg, rmk::DataFile& prefixes) {
     rmk::usize eq = arg.find('=');
 
     if (eq != std::string_view::npos && (arg.substr(0, eq) == "--prefix" || arg.substr(0, eq) == "-p")) {
-        std::string pfx = homeDirectory() + "/" + std::string(arg.substr(eq + 1));
+        const std::string pfx = resolvePrefix(arg.substr(eq + 1));
 
         rmk_dynamicAssertIf((!std::filesystem::is_directory(pfx)), BadArgumentError, std::format("{} {}", error::prefix_path_no_found, pfx));
         std::vector<rmk::Data> items;
@@ -127,8 +141,9 @@ void printVersion (void) {
         if (prefixes.exist()) {
             rmk::Data data;
             prefixes.load(data);
-            const auto& existing = std::get<std::vector<rmk::Data>>(data.value);
-            items.assign(existing.begin(), existing.end());
+            const auto* existing = std::get_if<std::vector<rmk::Data>>(&data.value);
+            rmk_dynamicAssertIf(!existing, BadArgumentError, "the prefix file is corrupted, run : rmk --reset");
+            items.assign(existing->begin(), existing->end());
         }
 
         items.emplace_back(pfx);
@@ -210,6 +225,13 @@ int main (int argc, char ** argv) {
         case 2:
             parseArg(args.at(1));
             break;
+
+        case 3:
+            if (std::string_view(args.at(1)) == "-p" || std::string_view(args.at(1)) == "--prefix") {
+                parseArg(std::string("--prefix=") + args.at(2));
+                break;
+            }
+            [[fallthrough]];
 
         default:
             rmk_dynamicAssert(BadArgumentError, error::bad_arg_count);

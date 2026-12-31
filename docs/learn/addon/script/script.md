@@ -6,11 +6,8 @@ Hot reloading is an essential module for making rapid program debugging easier.
 
 ## Overview
 
-**RE:MAKE 2D** natively supports **Lua script execution**. This allows you to change values at runtime, or even code an entire game in Lua ... although the features are somewhat 
+*RE:MAKE-SCRIPT* is the first add-on of **RE:MAKE 2D** and allow his to natively supports **Lua script execution**. This allows you to change values at runtime, or even code an entire game in Lua ... although the features are somewhat 
 limited on this interface. For this we'll use the `Script` type, contained in the header **"remake2d/script.hpp"**.
-
-!!! info
-    Lua script execution requires the `remakeScript` add-on to be built and linked (`COMPONENTS Script`). See [Installation](../introduction/install.md#components) for details.
 
 ---
 
@@ -19,9 +16,10 @@ limited on this interface. For this we'll use the `Script` type, contained in th
 The methods of the `Script` class are as follows:
 
 ```cpp
-void update(void);                             // run (or re-run) the Lua file
+void update(void);                // run (or re-run) the Lua file
 template<typename T> T get(ssv);  // read a global Lua variable
-Signal<> onFileChanged;                        // emitted when the file changes on disk
+
+Signal<> onFileChanged;           // emitted when the file changes on disk
 ```
 
 ---
@@ -86,15 +84,16 @@ local win = rmk.Window("My Game", rmk.window.pos.centered, rmk.window.size.hd)
 local circle = rmk.Circle(win:center(), 100)
 
 rmk.loop:execute(win, function()
-    win:draw(circle, rmk.color.cyan)
+    circle:color(rmk.color.cyan)
+    win:draw(circle)
 end)
 
 rmk.loop:update()
 ```
 
 !!! warning
-	Used `variable:method()` or `method(variable)` for methods, and `variable.member` for namespaces (tables) and members .
-	under penalty of causing a **segment fault**.
+    Used `variable:method()` or `variable.method(variable)` for methods, and `variable.member` for namespaces (tables) and members .
+    under penalty of causing a **segment fault**.
 
 That script can then be run from a minimal C++ entry point, which simply loads and launches the file:
 
@@ -113,5 +112,5 @@ game.update();
 
 ---
 
-[:octicons-arrow-left-24: Previous chapter](savable.md){ .md-button }
+[:octicons-arrow-left-24: Previous chapter](../introduction.md){ .md-button }
 [Next chapter :octicons-arrow-right-24:](loadtype.md){ .md-button .md-button--primary }

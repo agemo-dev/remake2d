@@ -147,6 +147,7 @@ jobs:
           export SDL_VIDEODRIVER=dummy
           export SDL_RENDER_DRIVER=software
           "${{ github.workspace }}/smoke/build/compile_test"
+          rmk --help
 
       - name: Run compile test (Windows)
         if: runner.os == 'Windows'
@@ -158,3 +159,4 @@ jobs:
           $env:SDL_VIDEODRIVER = "dummy"
           $env:SDL_RENDER_DRIVER = "software"
           & "${{ github.workspace }}\smoke\build\compile_test.exe"
+          rmk --help

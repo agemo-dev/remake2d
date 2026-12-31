@@ -93,6 +93,7 @@ private:
     std::atomic<bool> m_is_init{false};
     u32               m_channel_count{0};
     bool              m_relative_mouse_mode{false};
+    bool              m_game_controller{false};
 
 private:
     System(void)                        = default;

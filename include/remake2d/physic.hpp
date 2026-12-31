@@ -20,6 +20,7 @@ private:
     f32                                          m_fixed_step{1.0f / 60.0f};
     fmax                                         m_accumulator{0.0};
     std::vector<std::unique_ptr<StaticBody>>     m_boundary_walls;
+    std::vector<std::pair<b2ShapeId, b2ShapeId>> m_touching;
 
 public:
     static PhysicManager& getInstance(void);
@@ -60,7 +61,10 @@ private:
     void _unregisterBody(PhysicBody*) noexcept;
     void _stepAndDispatch(f32, i32)   noexcept;
 
-    static Tracker<PhysicBody>& _ownerOf(void*) noexcept;
+    Tracker<PhysicBody>* _ownerOf(b2ShapeId)    noexcept;
+    void _beginContact(b2ShapeId, b2ShapeId)    noexcept;
+    void _endContact(b2ShapeId, b2ShapeId)      noexcept;
+    void _emitContacts(void)                    noexcept;
     template<physic::id ID> void eraseFrom(PhysicBody&);
 
 public:

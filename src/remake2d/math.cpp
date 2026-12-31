@@ -103,4 +103,42 @@ Area operator%(const Area& lhs, const Area& rhs) noexcept {
     return { lhs.x % rhs.x, lhs.y % rhs.y, lhs.w % rhs.w, lhs.h % rhs.h };
 }
 
+
+bool operator==(const Date& a, const Date& b) noexcept { return a.dayIs(b); }
+bool operator!=(const Date& a, const Date& b) noexcept { return !a.dayIs(b); }
+
+bool operator<(const Date& a, const Date& b) noexcept {
+    if (a.year()  != b.year())  return a.year()  < b.year();
+    if (a.month() != b.month()) return a.month() < b.month();
+    return a.day() < b.day();
+}
+
+bool operator>(const Date& a, const Date& b)  noexcept {
+    if (a.year()  != b.year())  return a.year()  > b.year();
+    if (a.month() != b.month()) return a.month() > b.month();
+    return a.day() > b.day();
+}
+
+bool operator<=(const Date& a, const Date& b) noexcept { return a < b || a == b; }
+bool operator>=(const Date& a, const Date& b) noexcept { return a > b || a == b; }
+
+
+bool operator==(const Clock& a, const Clock& b) noexcept { return a.timeIs(b); }
+bool operator!=(const Clock& a, const Clock& b) noexcept { return !a.timeIs(b); }
+
+bool operator<(const Clock& a, const Clock& b) noexcept {
+    if (a.hour()   != b.hour())   return a.hour()   < b.hour();
+    if (a.minute() != b.minute()) return a.minute() < b.minute();
+    return a.second() < b.second();
+}
+
+bool operator>(const Clock& a, const Clock& b)  noexcept {
+    if (a.hour()   != b.hour())   return a.hour()   > b.hour();
+    if (a.minute() != b.minute()) return a.minute() > b.minute();
+    return a.second() > b.second();
+}
+
+bool operator<=(const Clock& a, const Clock& b) noexcept { return a < b || a == b; }
+bool operator>=(const Clock& a, const Clock& b) noexcept { return a > b || a == b; }
+
 } //namespace rmk

@@ -59,7 +59,7 @@ void counterStart(i16)  noexcept;   // set starting tile ID offset
 void tag(ssv, TileID); // assign a tag to a tile ID
 
 void load(TileTemplate);   // load tile layout
-void build(void) noexcept; // build physics for tagged tiles (async)
+void build(void) noexcept; // build physics for tagged tiles
 
 void applyPhysic(TileID);
 void applyPhysic(ssv);
@@ -178,16 +178,16 @@ entity, creating a `StaticBody` for every tile of that type.
 map.tag("rock", 1);
 map.applyPhysic("rock"); // also works with map.applyPhysic(1)
 
-map.build(); // builds physics for every tile of that type, asynchronously
+map.build(); // builds physics for every tile of that type
 ```
 
-Build must be called after applyPhysic, and before relying on the resulting bodies; it runs the underlying work asynchronously so it doesn't block
-the frame it's called on.
+Build must be called after applyPhysic, and before relying on the resulting bodies. It works right away, and calling it again simply
+rebuilds them.
 
 ### Using the resulting body
 
 Once built, every tile matching that ID becomes a solid `StaticBody` automatically placed and moved with the map; body gives a reference to it,
-configurable exactly like a body created by hand, tags and contact callbacks included:
+configurable exactly like a body created by hand, tags and contact callbacks included (join your callbacks before calling `build`):
 
 ```cpp
 rmk::PhysicBody& rock = map.body("rock");

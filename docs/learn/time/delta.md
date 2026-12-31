@@ -15,6 +15,7 @@ took, and caps the frame rate to a configurable maximum.
 ## Methods
 
 ```cpp
+fmax clock(void) const noexcept; // engine time of the current frame, in seconds
 fmax tick(void)   const noexcept; // delta time of the current frame, in seconds
 fmax FPS(void)    const noexcept; // current frames per second
 fmax maxFPS(void) const noexcept; // current frame rate cap
@@ -31,7 +32,7 @@ void update(void);                // advance delta and dispatch signals
 Multiplying a speed by tick is what keeps movement consistent regardless of how fast or slow a frame runs:
 
 ```cpp
-player.move({speed * (f32)rmk::delta.tick(), 0});
+player.translate({speed * (f32)rmk::delta.tick(), 0});
 ```
 
 FPS is simply the inverse of tick, handy for an on-screen counter:

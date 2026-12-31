@@ -50,8 +50,10 @@ PhysicManager& PhysicManager::getInstance(void) {
     return instance;
 }
 
-Tracker<PhysicBody>& PhysicManager::_ownerOf(void* shapeUserData) noexcept {
-    return *reinterpret_cast<Tracker<PhysicBody>*>(shapeUserData);
+Tracker<PhysicBody>* PhysicManager::_ownerOf(b2ShapeId shape) noexcept {
+    if (!b2Shape_IsValid(shape)) return nullptr;
+    auto* owner = reinterpret_cast<Tracker<PhysicBody>*>(b2Shape_GetUserData(shape));
+    return (owner && _isValidBody(*owner)) ? owner : nullptr;
 }
 
 void PhysicManager::remove(PhysicBody& body) {
@@ -138,7 +140,8 @@ void PhysicManager::_rebuildBoundary(void) {
 
 void PhysicManager::_registerBody(PhysicBody *body) noexcept {
     auto existing = m_body_map.find(body->m_id);
-    if (existing != m_body_map.end() && existing->second.locate() != body) {
+    if (existing != m_body_map.end()) {
+        if (existing->second.locate() == body && !b2Body_IsValid(body->m_body)) body->_build(m_world);
         return;
     }
 
@@ -168,37 +171,58 @@ bool PhysicManager::_isValidBody(Tracker<PhysicBody>& body) const {
     return it != m_body_map.end() && it->second == body;
 }
 
+void PhysicManager::_beginContact(b2ShapeId a, b2ShapeId b) noexcept {
+    auto* first  = _ownerOf(a);
+    auto* second = _ownerOf(b);
+    if (!first || !second) return;
+
+    m_touching.emplace_back(a, b);
+    (*first)->onContactStart._evaluate(*first, *second);
+    (*second)->onContactStart._evaluate(*second, *first);
+}
+
+void PhysicManager::_endContact(b2ShapeId a, b2ShapeId b) noexcept {
+    std::erase_if(m_touching, [a, b](const std::pair<b2ShapeId, b2ShapeId>& pair) {
+        return (B2_ID_EQUALS(pair.first, a) && B2_ID_EQUALS(pair.second, b))
+            || (B2_ID_EQUALS(pair.first, b) && B2_ID_EQUALS(pair.second, a));
+    });
+
+    auto* first  = _ownerOf(a);
+    auto* second = _ownerOf(b);
+    if (!first || !second) return;
+
+    (*first)->onContactEnd._evaluate(*first, *second);
+    (*second)->onContactEnd._evaluate(*second, *first);
+}
+
+void PhysicManager::_emitContacts(void) noexcept {
+    std::erase_if(m_touching, [this](const std::pair<b2ShapeId, b2ShapeId>& pair) {
+        return !_ownerOf(pair.first) || !_ownerOf(pair.second);
+    });
+
+    for (const auto& [a, b] : m_touching) {
+        auto* first  = _ownerOf(a);
+        auto* second = _ownerOf(b);
+        (*first)->onContact._evaluate(*first, *second);
+        (*second)->onContact._evaluate(*second, *first);
+    }
+}
+
 void PhysicManager::_stepAndDispatch(f32 step, i32 sub_steps) noexcept {
     b2World_Step(m_world, step, sub_steps);
 
-    b2ContactEvents events = b2World_GetContactEvents(m_world);
+    const b2ContactEvents contacts = b2World_GetContactEvents(m_world);
+    const b2SensorEvents  sensors  = b2World_GetSensorEvents(m_world);
 
-    for (int i = 0; i < events.beginCount; ++i) {
-        auto& a = _ownerOf(b2Shape_GetUserData(events.beginEvents[i].shapeIdA));
-        auto& b = _ownerOf(b2Shape_GetUserData(events.beginEvents[i].shapeIdB));
-        if (a && b && _isValidBody(a) && _isValidBody(b)) {
-            a->onContactStart._evaluate(a, b);
-            b->onContactStart._evaluate(b, a);
-        }
-    }
+    for (int i = 0; i < contacts.beginCount; ++i)
+        _beginContact(contacts.beginEvents[i].shapeIdA, contacts.beginEvents[i].shapeIdB);
+    for (int i = 0; i < sensors.beginCount; ++i)
+        _beginContact(sensors.beginEvents[i].sensorShapeId, sensors.beginEvents[i].visitorShapeId);
 
-    for (int i = 0; i < events.hitCount; ++i) {
-        auto& a = _ownerOf(b2Shape_GetUserData(events.hitEvents[i].shapeIdA));
-        auto& b = _ownerOf(b2Shape_GetUserData(events.hitEvents[i].shapeIdB));
-        if (a && b && _isValidBody(a) && _isValidBody(b)) {
-            a->onContact._evaluate(a, b);
-            b->onContact._evaluate(b, a);
-        }
-    }
-
-    for (int i = 0; i < events.endCount; ++i) {
-        auto& a = _ownerOf(b2Shape_GetUserData(events.endEvents[i].shapeIdA));
-        auto& b = _ownerOf(b2Shape_GetUserData(events.endEvents[i].shapeIdB));
-        if (a && b && _isValidBody(a) && _isValidBody(b)) {
-            a->onContactEnd._evaluate(a, b);
-            b->onContactEnd._evaluate(b, a);
-        }
-    }
+    for (int i = 0; i < contacts.endCount; ++i)
+        _endContact(contacts.endEvents[i].shapeIdA, contacts.endEvents[i].shapeIdB);
+    for (int i = 0; i < sensors.endCount; ++i)
+        _endContact(sensors.endEvents[i].sensorShapeId, sensors.endEvents[i].visitorShapeId);
 }
 
 void PhysicManager::update(void) {
@@ -221,6 +245,7 @@ void PhysicManager::update(void) {
         f32 step = (tick <= 0.0 || tick > 0.1) ? 1.0f / 60.0f : (f32)tick;
         _stepAndDispatch(step, sub_steps);
     }
+    _emitContacts();
 
     for (auto& body : m_bodies) {
         if (!body) continue;

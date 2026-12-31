@@ -2,8 +2,6 @@
 
 RE:MAKE 2D uses **CMake** as its build system. All dependencies are fetched automatically via **CMake FetchContent** if not already installed on your system.
 
-**Requirements :** C/C++ compiler — CMake 3.22+
-
 ---
 
 ## Dependencies
@@ -16,6 +14,8 @@ Dependencies were automatically fetched if are not installed:
 | SDL2_image | 2.8.6 |
 | SDL2_mixer | 2.8.2 |
 | SDL2_ttf | 2.24.0 |
+
+**Requirements :** C/C++ compiler — CMake 3.22+
 
 ---
 
@@ -137,7 +137,7 @@ find_package(remake2d REQUIRED COMPONENTS All)
 target_link_libraries(your_project PRIVATE remake2d::remake2d)
 ```
 
-Or you can manually linked the component from this library name:
+Or you can manually link the component from this library name:
 
 ```cpp
 target_link_libraries(your_project PRIVATE remake2d::remake2d remake2d::remakeScript)

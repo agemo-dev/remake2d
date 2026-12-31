@@ -58,7 +58,8 @@ void draw(const Printable&)            noexcept; // draw a drawable object on vi
 void fill(const Printable&)            noexcept; // draw filled a fillable object on viewport
 ```
 
-The `area` method automatically updates the dimensions and position of the viewport's internal camera, but the `camera` method doesn't.
+The `area` method automatically updates the dimensions of the viewport's internal camera (its position stays yours), but the `camera` method doesn't.
+`clear` paints the viewport's background when the frame is presented, so whatever you draw in that viewport during the frame stays on top.
 So be careful when using these methods.
 
 ---

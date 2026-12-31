@@ -116,6 +116,10 @@ i32 SDLWrapper::fontAscent(TTF_Font* font) const noexcept {
     return TTF_FontAscent(font);
 }
 
+i32 SDLWrapper::scancodeFromKey(i32 key) const noexcept {
+    return (i32)SDL_GetScancodeFromKey((SDL_Keycode)key);
+}
+
 bool SDLWrapper::keyPressed(i32 scancode) const noexcept {
     return SDL_GetKeyboardState(nullptr)[scancode] != 0;
 }

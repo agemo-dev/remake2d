@@ -10,7 +10,7 @@ template<IsShape S> S Geometry::as(void) const noexcept {
 }
 
 template<usize PointCount> requires IsValidPointCount<PointCount>
-Shape<PointCount>::Shape(const Vec2d& center,const Dim2d& size) : Geometry(center, size)  {
+Shape<PointCount>::Shape(const Vec2d& pos,const Dim2d& dim) : Geometry(pos, dim)  {
     _build();
 }
 
@@ -55,8 +55,8 @@ const std::array<Vec2d, PointCount>& Shape<PointCount>::points(void) const noexc
 }
 
 template<usize PointCount> requires IsValidPointCount<PointCount>
-void Shape<PointCount>::move(const Vec2d& center) noexcept {
-    transform(center - m_center, 0, {1});
+void Shape<PointCount>::move(const Vec2d& pos) noexcept {
+    transform(pos - m_center, 0, {1});
 }
 
 template<usize PointCount> requires IsValidPointCount<PointCount>
@@ -75,8 +75,8 @@ void Shape<PointCount>::translate(const Vec2d& delta) noexcept {
 }
 
 template<usize PointCount> requires IsValidPointCount<PointCount>
-void Shape<PointCount>::resize(const Dim2d& size) noexcept {
-    transform({0}, 0, (Fact2d)(size / m_size));
+void Shape<PointCount>::resize(const Dim2d& dim) noexcept {
+    transform({0}, 0, (Fact2d)(dim / m_size));
 }
 
 template<usize PointCount> requires IsValidPointCount<PointCount>
@@ -87,7 +87,7 @@ void Shape<PointCount>::transform(const Vec2d& delta, f32 angle, const Fact2d& s
 
     // sanitize scaling
     // fact * size >= 1px <=> fact >= 1px / size
-    Fact2d limit  = (Fact2d)(1 / m_size);
+    const Fact2d limit{ m_size.w > 0.0f ? 1.0f / m_size.w : 0.0f, m_size.h > 0.0f ? 1.0f / m_size.h : 0.0f };
     Fact2d clrscl = scaling.abs().max(limit);
 
     for(auto& p : m_points) {

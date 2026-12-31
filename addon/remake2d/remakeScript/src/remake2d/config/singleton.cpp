@@ -62,13 +62,25 @@ void SolStateConfig::initLuaSingleton(sol::table& rmk) noexcept {
         ut["chance"]   = &Random::chance;
         ut["dice"]     = &Random::dice;
         ut["rand"] = sol::overload(
-            [](Random& self, i32 min, i32 max) { return self.rand(min, max); },
-            [](Random& self, f32 min, f32 max) { return self.rand(min, max); },
             [](Random& self, const Vec2d& min, const Vec2d& max)   { return self.rand(min, max); },
             [](Random& self, const Dim2d& min, const Dim2d& max)   { return self.rand(min, max); },
             [](Random& self, const Grid2d& min, const Grid2d& max) { return self.rand(min, max); },
             [](Random& self, const Fact2d& min, const Fact2d& max) { return self.rand(min, max); },
-            [](Random& self, const Color& a,   const Color& b)     { return self.rand(a, b); }
+            [](Random& self, const Color& a,   const Color& b)     { return self.rand(a, b); },
+            // last : release builds let a float match an integer overload, so numbers are checked by hand
+            [](Random& self, sol::this_state state, const sol::object& a, const sol::object& b) -> sol::object {
+                const auto integer = [](const sol::object& o) {
+                    lua_State* L = o.lua_state();
+                    o.push(L);
+                    const bool result = lua_isinteger(L, -1) != 0;
+                    lua_pop(L, 1);
+                    return result;
+                };
+                if (a.get_type() != sol::type::number || b.get_type() != sol::type::number)
+                    rmk_dynamicAssert(rmk::ScriptError, "random:rand : wrong argument types");
+                if (integer(a) && integer(b)) return sol::make_object(state, self.rand(a.as<long long>(), b.as<long long>()));
+                return sol::make_object(state, self.rand(a.as<f64>(), b.as<f64>()));
+            }
         );
         ut["mixColor"] = sol::overload(
             [](Random& self)               { return self.mixColor(); },
@@ -104,8 +116,13 @@ void SolStateConfig::initLuaSingleton(sol::table& rmk) noexcept {
         ut["interrupt"] = &MainRenderLoop::interrupt;
         ut["isRunning"] = &MainRenderLoop::isRunning;
         ut["execute"] = sol::overload(
-            [](MainRenderLoop& self, Window& win, sol::function body) { self.execute(win, [body]() { body(); }); },
-            [](MainRenderLoop& self, sol::function condition, sol::function body) { self.execute([condition]() -> bool { return condition(); }, [body]() { body(); }); }
+            [](MainRenderLoop& self, Window& win, sol::protected_function body) {
+                self.execute(win, detail::LuaGuard<std::function<void()>>::wrap(std::move(body)));
+            },
+            [](MainRenderLoop& self, sol::protected_function condition, sol::protected_function body) {
+                self.execute(detail::LuaGuard<std::function<bool()>>::wrap(std::move(condition)),
+                             detail::LuaGuard<std::function<void()>>::wrap(std::move(body)));
+            }
         );
     });
     rmk["loop"] = &rmk::loop;

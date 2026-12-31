@@ -4,41 +4,36 @@
 namespace rmk {
 
 template<typename... Args>
-Signal<Args...>::Signal(const Signal& other)
-    : SignalBase(other)
-    , m_condition(other.m_condition)
-    , m_functions(other.m_functions)
-    , m_default_args(other.m_default_args)
-    , m_active(other.m_active.load())
-    , m_needs_emit(other.m_needs_emit.load())
-    , m_previous_cond(other.m_previous_cond.load())
-    , m_edge_mode(other.m_edge_mode) {}
+Signal<Args...>::Signal(const Signal& other) : SignalBase(other) {
+    *this = other;
+}
 
 template<typename... Args>
-Signal<Args...>::Signal(Signal&& other) noexcept
-    : SignalBase(std::move(other))
-    , m_condition(std::move(other.m_condition))
-    , m_functions(std::move(other.m_functions))
-    , m_default_args(std::move(other.m_default_args))
-    , m_active(other.m_active.load())
-    , m_needs_emit(other.m_needs_emit.load())
-    , m_pending_args(std::move(other.m_pending_args))
-    , m_previous_cond(other.m_previous_cond.load())
-    , m_edge_mode(other.m_edge_mode)
-    , m_user_registered(std::exchange(other.m_user_registered, false))
-    , m_dispatch_registered(std::exchange(other.m_dispatch_registered, false)) {}
+Signal<Args...>::Signal(Signal&& other) noexcept {
+    *this = std::move(other);
+}
 
 template<typename... Args>
 Signal<Args...>& Signal<Args...>::operator=(const Signal& other) {
     if (this != &other) {
-        SignalBase::operator=(other);     // no-op for a Trackable : this signal keeps its own identity and registrations
+        auto lock = _runLock();
+        SignalBase::operator=(other);
+
+        std::erase_if(m_functions, [](const Slot& slot) { return !slot.m_internal; });
+        for (const Slot& slot : other.m_functions) {
+            if (!slot.m_internal) _insert(Slot{ slot });
+        }
+
         m_condition     = other.m_condition;
-        m_functions     = other.m_functions;
         m_default_args  = other.m_default_args;
         m_active        = other.m_active.load();
-        m_needs_emit    = other.m_needs_emit.load();
         m_previous_cond = other.m_previous_cond.load();
         m_edge_mode     = other.m_edge_mode;
+        m_keep_latest   = other.m_keep_latest;
+        m_main_poll     = other.m_main_poll;
+
+        if (other.m_user_registered && !m_user_registered)         { signalManager.registerUser(*this);         m_user_registered     = true; }
+        if (other.m_dispatch_registered && !m_dispatch_registered) { signalManager.registerDispatchOnly(*this); m_dispatch_registered = true; }
     }
     return *this;
 }
@@ -46,15 +41,21 @@ Signal<Args...>& Signal<Args...>::operator=(const Signal& other) {
 template<typename... Args>
 Signal<Args...>& Signal<Args...>::operator=(Signal&& other) noexcept {
     if (this != &other) {
+        auto lock = _runLock();
         SignalBase::operator=(std::move(other));   // releases OUR slot, takes the one of `other` (its trackers now point here)
         m_condition     = std::move(other.m_condition);
         m_functions     = std::move(other.m_functions);
         m_default_args  = std::move(other.m_default_args);
         m_active        = other.m_active.load();
         m_needs_emit    = other.m_needs_emit.load();
-        m_pending_args  = std::move(other.m_pending_args);
         m_previous_cond = other.m_previous_cond.load();
         m_edge_mode     = other.m_edge_mode;
+        m_keep_latest   = other.m_keep_latest;
+        m_main_poll     = other.m_main_poll;
+        {
+            std::lock_guard pending(other.m_pending_mtx);
+            m_pending = std::move(other.m_pending);
+        }
         m_user_registered     = std::exchange(other.m_user_registered, false);
         m_dispatch_registered = std::exchange(other.m_dispatch_registered, false);
     }
@@ -176,21 +177,40 @@ void Signal<Args...>::emit(Args... args) {
 }
 
 template<typename... Args>
-void Signal<Args...>::_bind(Condition cond, signal::edgemode mode, Args... defaultArgs) {
-    {
-        // the engine may be evaluating the previous condition right now (recursive : binding from inside it is fine)
-        auto lock = _runLock();
+void Signal<Args...>::_joinInternal(Function func) {
+    auto pos = std::find_if(m_functions.begin(), m_functions.end(), [](const Slot& slot) { return !slot.m_internal; });
+    m_functions.insert(pos, Slot{ std::move(func), signal::priority::hight, true });
+    _refreshState();
+}
 
-        m_condition    = std::move(cond);
-        m_default_args = [defaultArgs...]() {
-            return std::make_tuple(defaultArgs...);
-        };
-        m_edge_mode = mode;
-        m_previous_cond.store(false);
-    }
+template<typename... Args>
+void Signal<Args...>::_setCondition(Condition cond, signal::edgemode mode, bool onMain, Args... defaultArgs) {
+    // the engine may be evaluating the previous condition right now (recursive : binding from inside it is fine)
+    auto lock = _runLock();
+
+    m_condition    = std::move(cond);
+    m_default_args = [defaultArgs...]() {
+        return std::make_tuple(defaultArgs...);
+    };
+    m_edge_mode = mode;
+    m_main_poll = onMain;
+    m_previous_cond.store(false);
+}
+
+template<typename... Args>
+void Signal<Args...>::_bind(Condition cond, signal::edgemode mode, Args... defaultArgs) {
+    _setCondition(std::move(cond), mode, false, defaultArgs...);
     _refreshState();
 
     if (!m_user_registered)     { signalManager.registerUser(*this);         m_user_registered     = true; }
+    if (!m_dispatch_registered) { signalManager.registerDispatchOnly(*this); m_dispatch_registered = true; }
+}
+
+template<typename... Args>
+void Signal<Args...>::_bindMain(Condition cond, signal::edgemode mode, Args... defaultArgs) {
+    _setCondition(std::move(cond), mode, true, defaultArgs...);
+    _refreshState();
+
     if (!m_dispatch_registered) { signalManager.registerDispatchOnly(*this); m_dispatch_registered = true; }
 }
 
@@ -249,33 +269,49 @@ void Signal<Args...>::_evaluate(Args... args) {
         case signal::edgemode::falling: should_emit = !cond && prev; break;
         case signal::edgemode::both:    should_emit = cond != prev; break;
     }
-    if (should_emit) {
-        {
-            std::lock_guard lock(m_pending_mtx);
-            m_pending_args = std::make_tuple(args...);
-        }
-        m_needs_emit.store(true);
-    }
+    if (should_emit) _push(std::make_tuple(args...));
     m_previous_cond.store(cond);
 }
 
 template<typename... Args>
+void Signal<Args...>::_push(std::tuple<Args...>&& args) {
+    std::lock_guard lock(m_pending_mtx);
+    if (m_keep_latest && !m_pending.empty()) m_pending.back() = std::move(args);
+    else                                     m_pending.push_back(std::move(args));
+    m_needs_emit.store(true);
+}
+
+template<typename... Args>
 void Signal<Args...>::_dispatch(void) {
+    if (m_main_poll) _check();
     if (!m_needs_emit.load()) return;
 
-    std::tuple<Args...> args;
+    std::vector<std::tuple<Args...>> batch;
     {
         std::lock_guard lock(m_pending_mtx);
-        args = m_pending_args;
+        batch.swap(m_pending);
         m_needs_emit.store(false);
     }
-    std::apply([this](Args... a) { emit(a...); }, args);
+
+    auto alive = this->tracker();
+    for (auto& args : batch) {
+        // a slot may have destroyed or moved this signal since the previous event
+        Signal* sig = alive.template locate<Signal>();
+        if (!sig) return;
+        std::apply([sig](auto&... a) { sig->emit(a...); }, args);
+    }
 }
 
 template<typename... Args>
 void Signal<Args...>::_poll(void) {
+    if (!m_main_poll) _check();
+}
+
+template<typename... Args>
+void Signal<Args...>::_check(void) {
     std::apply([this](auto&&... args) {
-        _evaluate(std::forward<decltype(args)>(args)...);
+        // qualified : engine signals override _evaluate and would skip the condition
+        Signal::_evaluate(std::forward<decltype(args)>(args)...);
     }, m_default_args());
 }
 

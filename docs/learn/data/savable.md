@@ -34,7 +34,7 @@ public:
 
 public:
     rmk::Data sdata(void) const override {
-        std::pair<const std::string, rmk::Data> fields[] = {
+        std::pair<std::string, rmk::Data> fields[] = {
             {"name", rmk::Data(name)},
             {"score", rmk::Data(score)},
             {"position", rmk::Data(pos)}
@@ -86,4 +86,4 @@ file >> p;
 ---
 
 [:octicons-arrow-left-24: Previous chapter](datafile.md){ .md-button }
-[Next chapter :octicons-arrow-right-24:](script.md){ .md-button .md-button--primary }
+[Next chapter :octicons-arrow-right-24:](../core/error.md){ .md-button .md-button--primary }

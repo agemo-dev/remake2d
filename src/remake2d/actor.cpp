@@ -53,7 +53,8 @@ const std::vector<UnsafeTracker<Actor>>& Actor::children(void) const noexcept {
 }
 
 void Actor::_updates(void) {
-    for (auto& child : m_children) {
+    for (usize i = 0; i < m_children.size(); i++) {
+        UnsafeTracker<Actor> child = m_children[i];
         if (child) child->update();
         if (child) child->_updates();
     }

@@ -38,17 +38,17 @@ template<typename T> T Unit2d<T>::abs (void) const noexcept {
 
 template<typename T> T Unit2d<T>::ceil (void) const noexcept {
     auto [first , second] = *static_cast<const T*>(this);
-    return T( std::ceil(first) , std::ceil(second) );
+    return T( (decltype(first))std::ceil(first) , (decltype(second))std::ceil(second) );
 }
 
 template<typename T> T Unit2d<T>::floor (void) const noexcept {
     auto [first , second] = *static_cast<const T*>(this);
-    return T( std::floor(first) , std::floor(second) );
+    return T( (decltype(first))std::floor(first) , (decltype(second))std::floor(second) );
 }
 
 template<typename T> T Unit2d<T>::round (void) const noexcept {
     auto [first , second] = *static_cast<const T*>(this);
-    return T( std::round(first) , std::round(second) );
+    return T( (decltype(first))std::round(first) , (decltype(second))std::round(second) );
 }
 
 template<typename T> T Unit2d<T>::swap (void) const noexcept {
@@ -58,12 +58,13 @@ template<typename T> T Unit2d<T>::swap (void) const noexcept {
 
 template<typename T> T Unit2d<T>::sign (void) const noexcept {
     auto [first , second] = *static_cast<const T*>(this);
-    return T( (first < 0 ? -1 : 1) , (second < 0 ? -1 : 1) );
+    return T( (decltype(first))(first < 0 ? -1 : 1) , (decltype(second))(second < 0 ? -1 : 1) );
 }
 
 template<typename T> template<typename S> S Unit2d<T>::as (void) const noexcept {
     auto [first , second] = *static_cast<const T*>(this);
-    return S( first , second );
+    [[maybe_unused]] auto [a , b] = S{};
+    return S( (decltype(a))first , (decltype(b))second );
 }
 
 template<typename T> template<typename S> Unit2d<T>:: operator S (void) const noexcept {

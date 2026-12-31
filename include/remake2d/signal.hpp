@@ -43,6 +43,7 @@ enum class priority : u8 {
 } // namespace signal
 
 class SignalManager;
+struct _LuaBinding;
 
 class SignalBase : public Trackable {
 
@@ -119,6 +120,7 @@ public:
     struct Slot {
         std::variant<FunctionPointer, Function> m_data;
         signal::priority                        m_priority{signal::priority::low};
+        bool                                    m_internal{false};
     };
 
 protected:
@@ -127,11 +129,13 @@ protected:
     std::function<std::tuple<Args...>()> m_default_args;
     std::atomic<bool>                    m_active{false};
     std::atomic<bool>                    m_needs_emit{false};
-    std::tuple<Args...>                  m_pending_args;
+    std::vector<std::tuple<Args...>>     m_pending;
     std::atomic<bool>                    m_previous_cond{false};
     signal::edgemode                     m_edge_mode{signal::edgemode::level};
     mutable std::mutex                   m_pending_mtx;
 
+    bool                                 m_keep_latest{true};
+    bool                                 m_main_poll{false};
     bool                                 m_user_registered{false};
     bool                                 m_dispatch_registered{false};
 
@@ -179,12 +183,19 @@ protected:
     virtual void _refreshState(void) override;
 
     void _insert(Slot&&);
+    void _joinInternal(Function);
     void _bind(Condition, signal::edgemode, Args...);
+    void _bindMain(Condition, signal::edgemode, Args...);
+    void _setCondition(Condition, signal::edgemode, bool, Args...);
+    void _check(void);
+    void _push(std::tuple<Args...>&&);
     void _retarget(FunctionPointer, signal::priority, signal::priority);
 
 private:
     friend class SignalManager;
     friend class DeltaThreadConnector;
+    friend class Camera;
+    friend struct _LuaBinding;
     template<typename...> friend class Croutine;
 
 public:

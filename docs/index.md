@@ -1,3 +1,7 @@
+---
+description: RE:MAKE 2D is a simple, expressive and complete C++20 2D game engine, with Lua scripting and Box2D physics.
+---
+
 # RE:MAKE 2D
 
 ![logo](assets/logo.png)

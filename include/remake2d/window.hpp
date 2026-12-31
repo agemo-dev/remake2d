@@ -16,6 +16,7 @@
 #include <remake2d/config/forward.hpp>
 
 #include <algorithm>
+#include <optional>
 #include <bitset>
 #include <string>
 #include <vector>
@@ -73,6 +74,7 @@ public:
         std::vector<Vertex> m_merge_buffer;
 
     private:
+        std::optional<Color>  m_clear_color{};
         Area                  m_zone{0, 0, 0, 0};
         Camera                m_camera{};
         UnsafeTracker<Window> m_window{nil};
@@ -194,6 +196,7 @@ private:
     static usize _normalise(i16)                                                                    noexcept; // transform layer (i16) to -> usize
     static void  _flushLayer(SDL_Renderer*, i16, DrawLayers&, FillLayers&, std::vector<Vertex>&)    noexcept; // draw a layer
     static void  _testLayer(i16, UsedLayers&, ActiveLayers&);
+    static void  _bindFillCache(const Printable&, u32)                                             noexcept;
 
 private: // place VertexBatch / DrawPack in buffer
     static void _pushFill(const std::vector<VertexBatch>&, i16, const Camera&, Dim2d, FillLayers&)  noexcept;

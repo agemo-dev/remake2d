@@ -112,6 +112,7 @@ class DeltaTime : public ClockBase, public Updatable {
 
 private:
     fmax              m_max_fps{120};
+    bool              m_first_frame{true};
     std::atomic<fmax> m_frame_time{0.0};
     std::atomic<fmax> m_self_clock{0.0};
 
@@ -144,6 +145,7 @@ private:
     std::atomic<bool>  m_active{false};
     std::atomic<bool>  m_repeat{false};
     std::atomic<bool>  m_elapsed{false};
+    std::atomic<bool>  m_paused{false};
     std::atomic<fmax>  m_start_point{0.0};
     std::atomic<fmax>  m_pause_point{0.0};
     std::atomic<fmax>  m_pause_time{0.0};
@@ -175,11 +177,12 @@ public:
 public:
     fmax limit(void)       const noexcept;
     bool active(void)      const noexcept;
+    bool repeat(void)      const noexcept;
     bool elapsed(void)     const noexcept;
     fmax elapsedTime(void) const noexcept;
 
 private:
-    inline void _evaluate (void) noexcept;
+    void _evaluate (void) noexcept;
 
 public:
     ~Timer(void);

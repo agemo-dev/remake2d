@@ -5,6 +5,9 @@ repo_url: https://github.com/agemo-dev/remake2d/
 site_description: A simple, expressive, and complete C++20 2D engine
 site_author: agemo-dev
 
+extra_css:
+  - stylesheets/extra.css
+
 theme:
   name: material
   custom_dir: overrides
@@ -39,6 +42,8 @@ markdown_extensions:
 
 plugins:
   - search
+  - mike:
+      canonical_version: latest
   - minify:
       minify_html: true
 
@@ -55,6 +60,7 @@ nav:
         - Vector & dimension: learn/types/vector.md
         - Area:               learn/types/area.md
         - Color:              learn/types/color.md
+        - Type view:          learn/types/view.md
         - Traits:             learn/types/trait.md
     - Graphics:
         - Window:          learn/graphics/window.md
@@ -92,13 +98,10 @@ nav:
         - Utility:           learn/tools/utility.md
         - Random:            learn/tools/random.md
         - Interface Headers: learn/tools/headers.md
-    - Data & Script:
+    - Data:
         - Save & load data:    learn/data/data.md
         - Data file:           learn/data/datafile.md
         - Custom savable type: learn/data/savable.md
-        - Lua hot-loading:     learn/data/script.md
-        - Load custom type:    learn/data/loadtype.md
-        - Coding in Lua:       learn/data/lua.md
     - Core:
         - Error:    learn/core/error.md
         - Signal:   learn/core/signal.md
@@ -106,6 +109,14 @@ nav:
         - Tracker:  learn/core/tracker.md
         - C-Routine: learn/core/croutine.md
         - System:   learn/core/system.md
+    - Add-ons:
+        - Introduction: learn/addon/introduction.md
+        - RE:MAKE-SCRIPT:
+            - Lua hot-loading:  learn/addon/script/script.md
+            - Load custom type: learn/addon/script/loadtype.md
+            - Coding in Lua:    learn/addon/script/lua.md
+        - RE:MAKE-CLI:
+            - Lua CLI: learn/addon/cli/cli.md
   - Examples:
     - Game test:  example/example.md
   - More:

@@ -3,11 +3,11 @@
 
 namespace rmk {
 
-template<IsBasicString T> SmartStringView::SmartStringView(T&& string) {
+template<IsBasicString T> SmartStringView::SmartStringView(T&& str) {
     if constexpr (std::is_lvalue_reference_v<T&&>) {
-        m_data = std::string_view(string);
+        m_data = std::string_view(str);
     } else {
-        m_data = std::string(std::forward<T>(string));
+        m_data = std::string(std::forward<T>(str));
     }
 }
 

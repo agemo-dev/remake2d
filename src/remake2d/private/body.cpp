@@ -4,6 +4,8 @@
 
 #include <atomic>
 #include <algorithm>
+#include <limits>
+#include <cmath>
 
 namespace rmk {
 
@@ -20,7 +22,17 @@ PhysicBody::PhysicBody(const Geometry& shape) : m_needs_sync(true), m_id(_nextId
     Vec2d        center = shape.center();
 
     m_shape_cache.center    = center;
-    m_shape_cache.is_circle = (n >= 36);
+    m_shape_cache.is_circle = false;
+
+    if (n >= 36) {
+        f32 shortest = std::numeric_limits<f32>::max(), longest = 0.0f;
+        for (u8 i = 0; i < n; i++) {
+            const f32 d = std::hypot(pts[i].x - center.x, pts[i].y - center.y);
+            shortest = std::min(shortest, d);
+            longest  = std::max(longest, d);
+        }
+        m_shape_cache.is_circle = (longest - shortest) < 1.0f;
+    }
 
     if (m_shape_cache.is_circle) {
         m_shape_cache.radius = shape.size().w / 2.0f;
@@ -58,6 +70,7 @@ PhysicBody& PhysicBody::operator=(const PhysicBody& other) {
         m_needs_sync     = true;
         m_vertices_dirty = true;
         m_current_angle  = other.m_current_angle;
+        if (m_id == 0) m_id = _nextId();
         if (!m_tracker) m_tracker = std::make_unique<Tracker<PhysicBody>>(tracker());
     }
     return *this;
@@ -142,9 +155,9 @@ Dim2d PhysicBody::size(void) const noexcept {
 }
 
 void PhysicBody::isSolid(bool status) noexcept {
+    if (m_solid == status) return;
     m_solid = status;
-    if (b2Shape_IsValid(m_shape_id))
-        b2Shape_EnableSensorEvents(m_shape_id, !status);
+    _rebuildShape();
 }
 
 bool PhysicBody::isSolid(void) const noexcept {
@@ -225,8 +238,8 @@ void PhysicBody::resize(const Dim2d& newSize) noexcept {
     transform({0}, 0, (Fact2d)(newSize / size()));
 }
 
-void PhysicBody::linkAnimation(ssv tag, const Animation& anim) {
-    std::string t(tag);
+void PhysicBody::linkAnimation(ssv name, const Animation& anim) {
+    std::string t(name);
     if (m_animations.empty()) m_focused_anim = t;
     m_animations.emplace(t, anim);
     auto& a = m_animations.at(t);
@@ -273,7 +286,18 @@ void PhysicBody::focusAnimation(ssv name) {
 
 void PhysicBody::_calculateVertices(void) const noexcept {
 
-    if (m_focused_anim != nil) return;
+    if (m_focused_anim != nil) {
+        const Animation& anim = m_animations.at(m_focused_anim);
+        anim.from(*this);
+        anim.is_fill_dirty = true;
+        _draw_cache_ = anim._draw_();
+        _fill_cache_ = anim._fill_();
+
+        m_vertices_dirty = false;
+        is_draw_dirty    = true;
+        is_fill_dirty    = true;
+        return;
+    }
 
     _draw_cache_.clear();
     _fill_cache_.clear();
@@ -290,7 +314,7 @@ void PhysicBody::_calculateVertices(void) const noexcept {
         Vec2d prev = { c.x + r, c.y };
         contour.push_back(prev);
         for (u32 i = 1; i <= segments; i++) {
-            f32   angle = 2.0f * pi * i / segments;
+            f32   angle = 2.0f * (f32)pi * (f32)i / (f32)segments;
             Vec2d cur   = { c.x + r * std::cos(angle), c.y + r * std::sin(angle) };
             contour.push_back(cur);
             batch.vertices.push_back(Vertex{ c.x,    c.y,    color() });
@@ -322,145 +346,11 @@ void PhysicBody::_calculateVertices(void) const noexcept {
 }
 
 void PhysicBody::draw(const Printable& main) const noexcept {
-    bool toRoot = (&main == static_cast<const Printable*>(this));
-
-    if (!is_draw_dirty && !toRoot && _draw_id_ >= 0 && _main_id_ == main._mainId()) {
-        main._draw_deep_ += _last_point_count_;
-        return;
-    }
-    if (!is_draw_dirty && toRoot) {
-        main._draw_deep_ += _last_point_count_;
-        return;
-    }
-
-    auto& cache     = _draw_cache_;
-    auto& mainCache = main._draw_cache_;
-
-    u32  deep        = main._draw_deep_;
-    bool isFirstTime = _draw_id_ < 0 || _main_id_ != main._mainId();
-
-    if (!toRoot) {
-        main.drawn = true;
-        _inheritData(main.color(), main.layer());
-
-        if (_main_id_ != main._mainId()) {
-            _main_id_          = main._mainId();
-            _draw_id_          = -1;
-            _last_point_count_ = 0;
-        }
-
-        if (!isFirstTime && deep < (u32)_draw_id_) {
-            mainCache.erase(mainCache.begin() + deep, mainCache.begin() + _draw_id_);
-        }
-    }
-
-    if (is_draw_dirty) {
-        _calculateVertices();
-    }
-
-    _current_point_count_ = (u32)cache.size();
-
-    if (!toRoot) {
-        if (isFirstTime) {
-            mainCache.insert(mainCache.begin() + deep, cache.begin(), cache.end());
-        } else {
-            u32 overlap = std::min(_last_point_count_, _current_point_count_);
-            std::copy(
-                cache.begin(), cache.begin() + overlap,
-                mainCache.begin() + deep
-            );
-
-            if (_last_point_count_ < _current_point_count_) {
-                mainCache.insert(
-                    mainCache.begin() + deep + _last_point_count_,
-                    cache.begin() + _last_point_count_, cache.end()
-                );
-            } else if (_last_point_count_ > _current_point_count_) {
-                mainCache.erase(
-                    mainCache.begin() + deep + _current_point_count_,
-                    mainCache.begin() + deep + _last_point_count_
-                );
-            }
-        }
-
-        _draw_id_ = (i32)deep;
-    }
-
-    _last_point_count_ = _current_point_count_;
-    main._draw_deep_   = (toRoot ? 0 : deep) + _current_point_count_;
-
-    drawn = true;
+    _spliceDraw(main, [this] { _calculateVertices(); });
 }
 
 void PhysicBody::fill(const Printable& main) const noexcept {
-    bool toRoot = (&main == static_cast<const Printable*>(this));
-
-    if (!is_fill_dirty && !toRoot && _fill_id_ >= 0 && _main_fill_id_ == main._mainId()) {
-        main._fill_deep_ += _last_vertex_count_;
-        return;
-    }
-    if (!is_fill_dirty && toRoot) {
-        main._fill_deep_ += _last_vertex_count_;
-        return;
-    }
-
-    auto& cache     = _fill_cache_;
-    auto& mainCache = main._fill_cache_;
-
-    u32  deep        = main._fill_deep_;
-    bool isFirstTime = _fill_id_ < 0 || _main_fill_id_ != main._mainId();
-
-    if (!toRoot) {
-        main.filled = true;
-        _inheritData(main.color(), main.layer());
-
-        if (_main_fill_id_ != main._mainId()) {
-            _main_fill_id_      = main._mainId();
-            _fill_id_           = -1;
-            _last_vertex_count_ = 0;
-        }
-
-        if (!isFirstTime && deep < (u32)_fill_id_) {
-            mainCache.erase(mainCache.begin() + deep, mainCache.begin() + _fill_id_);
-        }
-    }
-
-    if (is_fill_dirty) {
-        _calculateVertices();
-    }
-
-    _current_vertex_count_ = (u32)cache.size();
-
-    if (!toRoot) {
-        if (isFirstTime) {
-            mainCache.insert(mainCache.begin() + deep, cache.begin(), cache.end());
-        } else {
-            u32 overlap = std::min(_last_vertex_count_, _current_vertex_count_);
-            std::copy(
-                cache.begin(), cache.begin() + overlap,
-                mainCache.begin() + deep
-            );
-
-            if (_last_vertex_count_ < _current_vertex_count_) {
-                mainCache.insert(
-                    mainCache.begin() + deep + _last_vertex_count_,
-                    cache.begin() + _last_vertex_count_, cache.end()
-                );
-            } else if (_last_vertex_count_ > _current_vertex_count_) {
-                mainCache.erase(
-                    mainCache.begin() + deep + _current_vertex_count_,
-                    mainCache.begin() + deep + _last_vertex_count_
-                );
-            }
-        }
-
-        _fill_id_ = (i32)deep;
-    }
-
-    _last_vertex_count_ = _current_vertex_count_;
-    main._fill_deep_    = (toRoot ? 0 : deep) + _current_vertex_count_;
-
-    filled = true;
+    _spliceFill(main, [this] { _calculateVertices(); });
 }
 
 void PhysicBody::_sync(void) {
@@ -518,6 +408,7 @@ void PhysicBody::_initBody(b2WorldId world, b2BodyType type, f32 density, f32 fr
     bodyDef.userData     = reinterpret_cast<void*>(m_tracker.get());
 
     m_body               = b2CreateBody(world, &bodyDef);
+    m_current_angle      = 0.0f;
 
     b2ShapeDef shapeDef  = b2DefaultShapeDef();
     shapeDef.isSensor    = !m_solid;
@@ -538,7 +429,6 @@ void PhysicBody::_initBody(b2WorldId world, b2BodyType type, f32 density, f32 fr
         b2Shape_EnableSensorEvents(m_shape_id, !m_solid);
         b2Shape_EnableContactEvents(m_shape_id, true);
     }
-    m_current_angle = 0.0f;
     m_needs_sync    = true;
 }
 
@@ -557,6 +447,7 @@ void PhysicBody::_rebuildShape(void) {
     b2ShapeDef shapeDef = b2DefaultShapeDef();
     shapeDef.isSensor   = !m_solid;
     shapeDef.density    = density;
+    shapeDef.forceContactCreation = true;
 
     if (m_shape_cache.is_circle) {
         b2Circle circle = _makeB2Circle(m_shape_cache);
@@ -577,33 +468,53 @@ void PhysicBody::_rebuildShape(void) {
 }
 
 b2Polygon PhysicBody::_makeB2Polygon(const PhysicBody::ShapeCache& cache) {
-    Vec2d center = cache.center;
-    u32   n      = cache.points.size();
+    const Vec2d center = cache.center;
 
-    if (n == 4) {
-        Vec2d p0 = cache.points[0];
-        Vec2d p2 = cache.points[2];
-        Dim2d size = {
-            std::abs(p2.x - p0.x),
-            std::abs(p2.y - p0.y)
-        };
-        bool isAxisAligned =
-            p0.x == center.x - size.w / 2 &&
-            p0.y == center.y - size.h / 2 &&
-            p2.x == center.x + size.w / 2 &&
-            p2.y == center.y + size.h / 2;
+    // the cached points carry the current rotation, which the body applies again : undo it
+    const f32 cosA = std::cos(-m_current_angle);
+    const f32 sinA = std::sin(-m_current_angle);
 
-        if (isAxisAligned) {
-            Vec2d halfM = physic::pixelToMeter(Vec2d{size.w / 2.0f, size.h / 2.0f});
+    std::vector<Vec2d> local;
+    local.reserve(cache.points.size());
+    for (const Vec2d& p : cache.points) {
+        const f32 x = p.x - center.x;
+        const f32 y = p.y - center.y;
+        local.push_back({ x * cosA - y * sinA, x * sinA + y * cosA });
+    }
+
+    if (local.size() == 4) {
+        const f32 hw = std::abs(local[0].x);
+        const f32 hh = std::abs(local[0].y);
+
+        bool isBox = hw > 0.0f && hh > 0.0f;
+        for (const Vec2d& p : local) {
+            isBox = isBox && std::abs(std::abs(p.x) - hw) < 0.01f && std::abs(std::abs(p.y) - hh) < 0.01f;
+        }
+        if (isBox) {
+            const Vec2d halfM = physic::pixelToMeter(Vec2d{ hw, hh });
             return b2MakeBox(halfM.x, halfM.y);
         }
     }
 
+    constexpr usize MAX_VERTS = b2_maxPolygonVertices;
+    if (local.size() > MAX_VERTS) {
+        std::vector<Vec2d> extremes;
+        extremes.reserve(MAX_VERTS);
+        for (usize k = 0; k < MAX_VERTS; k++) {
+            const f32 a  = 2.0f * (f32)pi * (f32)k / (f32)MAX_VERTS;
+            const f32 dx = std::cos(a), dy = std::sin(a);
+            extremes.push_back(*std::max_element(local.begin(), local.end(), [dx, dy](const Vec2d& l, const Vec2d& r) {
+                return l.x * dx + l.y * dy < r.x * dx + r.y * dy;
+            }));
+        }
+        local = std::move(extremes);
+    }
+
     b2Vec2 verts[b2_maxPolygonVertices];
-    for (u32 i = 0; i < n; i++) {
-        Vec2d localPx = { cache.points[i].x - center.x, cache.points[i].y - center.y };
-        Vec2d localM  = physic::pixelToMeter(localPx);
-        verts[i] = {localM.x, localM.y};
+    const i32 n = (i32)local.size();
+    for (i32 i = 0; i < n; i++) {
+        const Vec2d localM = physic::pixelToMeter(local[i]);
+        verts[i] = { localM.x, localM.y };
     }
 
     b2Hull hull = b2ComputeHull(verts, n);
@@ -628,6 +539,10 @@ PhysicBody::~PhysicBody(void) {
 StaticBody::StaticBody(const Geometry& shape) : PhysicBody(shape) {
     m_type_id = physic::id::statics;
     physics._registerBody(this);
+}
+
+StaticBody::StaticBody(const Geometry& shape, _Detached) : PhysicBody(shape) {
+    m_type_id = physic::id::statics;
 }
 
 StaticBody::StaticBody(const StaticBody& other) : PhysicBody(other) {
@@ -665,6 +580,7 @@ DynamicBody::DynamicBody(const DynamicBody& other) : PhysicBody(other) {
     m_density          = other.m_density;
     m_bounce_threshold = other.m_bounce_threshold;
     m_infinite_bounce  = other.m_infinite_bounce;
+    m_fixed_rotation   = other.m_fixed_rotation;
     m_is_bullet        = other.m_is_bullet;
     m_gravity_enabled  = other.m_gravity_enabled;
     m_friction         = other.m_friction;
@@ -682,6 +598,7 @@ DynamicBody& DynamicBody::operator=(const DynamicBody& other) {
         m_density          = other.m_density;
         m_bounce_threshold = other.m_bounce_threshold;
         m_infinite_bounce  = other.m_infinite_bounce;
+        m_fixed_rotation   = other.m_fixed_rotation;
         m_is_bullet        = other.m_is_bullet;
         m_gravity_enabled  = other.m_gravity_enabled;
         m_friction         = other.m_friction;
@@ -701,6 +618,7 @@ DynamicBody::DynamicBody(DynamicBody&& other) noexcept
     , m_bounce_threshold(other.m_bounce_threshold)
     , m_infinite_bounce(other.m_infinite_bounce)
     , m_is_bullet(other.m_is_bullet)
+    , m_fixed_rotation(other.m_fixed_rotation)
     , m_gravity_enabled(other.m_gravity_enabled)
     , m_friction(other.m_friction)
     , m_warp_area(other.m_warp_area)
@@ -723,6 +641,7 @@ DynamicBody& DynamicBody::operator=(DynamicBody&& other) noexcept {
         m_density          = other.m_density;
         m_bounce_threshold = other.m_bounce_threshold;
         m_infinite_bounce  = other.m_infinite_bounce;
+        m_fixed_rotation   = other.m_fixed_rotation;
         m_is_bullet        = other.m_is_bullet;
         m_gravity_enabled  = other.m_gravity_enabled;
         m_friction         = other.m_friction;
@@ -777,6 +696,7 @@ bool DynamicBody::gravity(void)         const noexcept { return m_gravity_enable
 bool DynamicBody::isBullet(void)        const noexcept { return m_is_bullet; }
 Area DynamicBody::warp(void)            const noexcept { return m_warp_area; }
 Area DynamicBody::limit(void)           const noexcept { return m_personal_limit; }
+bool DynamicBody::fixedRotation(void)   const noexcept { return m_fixed_rotation; }
 
 
 void DynamicBody::bounce(f32 b) noexcept {
@@ -821,6 +741,15 @@ void DynamicBody::jump(f32 force) noexcept {
         m_needs_sync = true;
     }
 }
+
+void DynamicBody::fixedRotation(bool status) noexcept {
+    if (b2Body_IsValid(m_body)) {
+        m_fixed_rotation = status;
+        b2Body_SetFixedRotation(m_body, status);
+        if (status) b2Body_SetAngularVelocity(m_body, 0.0f);
+    }
+}
+
 
 Vec2d DynamicBody::velocity(void) const noexcept {
     if (!b2Body_IsValid(m_body)) return { 0.0f };
@@ -962,7 +891,7 @@ void DynamicBody::_build(b2WorldId world) {
     if (b2Body_IsValid(m_body)) {
         b2Body_SetBullet(m_body, m_is_bullet);
         b2Body_SetGravityScale(m_body, m_gravity_enabled ? 1.0f : 0.0f);
-        b2Body_SetFixedRotation(m_body, false);
+        b2Body_SetFixedRotation(m_body, m_fixed_rotation);
 
         b2MassData md = b2Body_GetMassData(m_body);
         if (md.mass > 0.0f) m_mass = md.mass;

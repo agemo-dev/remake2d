@@ -15,22 +15,25 @@ void _hookMusicFinished(void) {
     rmk::Music::m_finished.store(true, std::memory_order_release);
 }
 
-void _channelFinished(int channel) {
-    if (channel < 0 || channel >= (int)channel::max) return;
-    rmk::SFX::m_finished[channel].store(true, std::memory_order_release);
+void _channelFinished(int id) {
+    if (id < 0 || id >= (int)channel::max) return;
+    rmk::SFX::m_finished[id].store(true, std::memory_order_release);
 }
 
 void _pollSound(void) noexcept {
 
     if (rmk::Music::m_finished.exchange(false, std::memory_order_acquire)) {
-        auto& mus = rmk::Music::m_current_music;
+        Music* mus = rmk::Music::m_current_music.locate();
 
-        if (mus && mus->m_loops_remaining >= 0) {
-            if (mus->m_loops_remaining > 0) {
-                mus->m_loops_remaining -= 1;
+        if (mus && mus->m_is_playing) {
+            if (mus->m_manual_loop && mus->m_loops_remaining != 0) {
+                if (mus->m_loops_remaining > 0) mus->m_loops_remaining--;
+                Mix_PlayMusic(mus->m_music.data, 1);
                 mus->onRepeat.emit();
             } else {
-                mus->stop();
+                mus->m_is_playing      = false;
+                mus->m_loops_remaining = 0;
+                rmk::Music::m_current_music = nil;
                 mus->onFinish.emit();
             }
         }
@@ -41,15 +44,21 @@ void _pollSound(void) noexcept {
     for (u32 i = 0; i < count; ++i) {
         if (!rmk::SFX::m_finished[i].exchange(false, std::memory_order_acquire)) continue;
 
-        auto& sfx = rmk::SFX::m_channel_owners[i];
+        SFX* sfx = rmk::SFX::m_channel_owners[i].locate();
+        if (!sfx) {
+            if (rmk::SFX::m_channel_owners[i] != UnsafeTracker<SFX>{}) rmk::SFX::_release(i);
+            continue;
+        }
 
-        if (!sfx || sfx->m_loops_remaining < 0) continue;
-
-        if (sfx->m_loops_remaining > 0) {
-            sfx->m_loops_remaining -= 1;
+        if (rmk::SFX::m_channel_manual[i] && rmk::SFX::m_channel_loops[i] != 0) {
+            if (rmk::SFX::m_channel_loops[i] > 0) rmk::SFX::m_channel_loops[i]--;
+            sfx->m_loops_remaining = rmk::SFX::m_channel_loops[i];
+            Mix_PlayChannel((int)i, sfx->m_sfx.data, 0);
             sfx->onRepeat.emit();
         } else {
-            sfx->m_is_playing = false;
+            rmk::SFX::_release(i);
+            sfx->_refresh();
+            if (!sfx->m_is_playing) sfx->m_loops_remaining = 0;
             sfx->onFinish.emit();
         }
     }

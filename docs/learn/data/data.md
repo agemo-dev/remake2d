@@ -57,7 +57,7 @@ rmk::Data inv = rmk::Data::list(inventory);
 And to group several fields under names, `Data::map` takes `std::pair<const std::string, Data>` entries:
 
 ```cpp
-std::pair<const std::string, rmk::Data> fields[] = {
+std::pair<std::string, rmk::Data> fields[] = {
     {"name", rmk::Data("Player 1")},
     {"score", rmk::Data(1500)},
     {"position", rmk::Data(rmk::Vec2d{100, 200})}
@@ -70,7 +70,7 @@ Since every field is itself a `Data`, maps and lists nest freely, allowing a ful
 as one single structure:
 
 ```cpp
-std::pair<const std::string, rmk::Data> save[] = {
+std::pair<std::string, rmk::Data> save[] = {
     {"player", player},
     {"inventory", inv}
 };

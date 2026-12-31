@@ -5,6 +5,8 @@
 #include <remake2d/system.hpp>
 #include <remake2d/texture.hpp>
 #include <remake2d/utility.hpp>
+#include <remake2d/private/point.hpp>
+#include <remake2d/private/nil.hpp>
 
 namespace rmk {
 
@@ -39,6 +41,16 @@ void SolStateConfig::initLuaGlobal(sol::table& rmk) noexcept {
     rmk["channel"]["min"] = channel::min;
     rmk["channel"]["mid"] = channel::mid;
     rmk["channel"]["max"] = channel::max;
+
+    rmk["volume"].get_or_create<sol::table>();
+    rmk["volume"]["min"] = rmk::volume::min;
+    rmk["volume"]["max"] = rmk::volume::max;
+
+    rmk["point"].get_or_create<sol::table>();
+    rmk["point"]["min"] = rmk::point::min;
+    rmk["point"]["max"] = rmk::point::max;
+
+    rmk["nil"] = rmk::nil;
 
     rmk["fps"].get_or_create<sol::table>();
     rmk["fps"]["min"] = fps::min;

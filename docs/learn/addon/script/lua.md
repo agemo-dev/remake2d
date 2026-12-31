@@ -29,7 +29,8 @@ beforehand; see the [Load type](loadtype.md) section to register your own C++ ty
 local win = rmk.Window("My Game", rmk.window.pos.centered, rmk.window.size.hd)
 
 rmk.loop:execute(win, function()
-    win:draw(circle, rmk.color.cyan)
+    circle:color(rmk.color.cyan)
+    win:draw(circle)
 end)
 
 rmk.loop:update()
@@ -106,7 +107,7 @@ file:save(save)
 
 local loaded = rmk.Data()
 file:load(loaded)
-print(loaded:get("level"))
+print(loaded:get("level"):get()) -- get() with no argument gives the plain Lua value
 ```
 
 ---
@@ -160,4 +161,4 @@ equivalent for.
 ---
 
 [:octicons-arrow-left-24: Previous chapter](loadtype.md){ .md-button }
-[Next chapter :octicons-arrow-right-24:](../core/error.md){ .md-button .md-button--primary }
+[Next chapter :octicons-arrow-right-24:](../cli/cli.md){ .md-button .md-button--primary }

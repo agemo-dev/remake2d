@@ -23,7 +23,7 @@ rmk.loop:execute(win, function()
 end)
 
 print([[
-    COMMANDES:
+    COMMANDS:
     - key 'F' : fill/unfill circle
     - key 'D' : draw/erase circle
 ]])

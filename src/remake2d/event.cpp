@@ -12,6 +12,49 @@ EventManager::EventManager(void) {
 
     m_event = std::make_unique<SDL_Event>();
 
+    onMouseMove._coalesce();
+    onWindowResized._coalesce();
+    onWindowMoved._coalesce();
+    onEventNone._coalesce();
+
+    onPressA._setKeycode(SDLK_a);
+    onPressB._setKeycode(SDLK_b);
+    onPressC._setKeycode(SDLK_c);
+    onPressD._setKeycode(SDLK_d);
+    onPressE._setKeycode(SDLK_e);
+    onPressF._setKeycode(SDLK_f);
+    onPressG._setKeycode(SDLK_g);
+    onPressH._setKeycode(SDLK_h);
+    onPressI._setKeycode(SDLK_i);
+    onPressJ._setKeycode(SDLK_j);
+    onPressK._setKeycode(SDLK_k);
+    onPressL._setKeycode(SDLK_l);
+    onPressM._setKeycode(SDLK_m);
+    onPressN._setKeycode(SDLK_n);
+    onPressO._setKeycode(SDLK_o);
+    onPressP._setKeycode(SDLK_p);
+    onPressQ._setKeycode(SDLK_q);
+    onPressR._setKeycode(SDLK_r);
+    onPressS._setKeycode(SDLK_s);
+    onPressT._setKeycode(SDLK_t);
+    onPressU._setKeycode(SDLK_u);
+    onPressV._setKeycode(SDLK_v);
+    onPressW._setKeycode(SDLK_w);
+    onPressX._setKeycode(SDLK_x);
+    onPressY._setKeycode(SDLK_y);
+    onPressZ._setKeycode(SDLK_z);
+
+    onPress0._setKeycode(SDLK_0);
+    onPress1._setKeycode(SDLK_1);
+    onPress2._setKeycode(SDLK_2);
+    onPress3._setKeycode(SDLK_3);
+    onPress4._setKeycode(SDLK_4);
+    onPress5._setKeycode(SDLK_5);
+    onPress6._setKeycode(SDLK_6);
+    onPress7._setKeycode(SDLK_7);
+    onPress8._setKeycode(SDLK_8);
+    onPress9._setKeycode(SDLK_9);
+
     onPressScanA._setScancode(SDL_SCANCODE_A);
     onPressScanB._setScancode(SDL_SCANCODE_B);
     onPressScanC._setScancode(SDL_SCANCODE_C);
@@ -123,6 +166,15 @@ EventManager& EventManager::getInstance(void) {
     return instance;
 }
 
+
+static Vec2d _fingerPixels(const SDL_TouchFingerEvent& finger) noexcept {
+    SDL_Window* win = SDL_GetWindowFromID(finger.windowID);
+    if (!win) win = SDL_GetMouseFocus();
+
+    int w = 0, h = 0;
+    if (win) SDL_GetWindowSize(win, &w, &h);
+    return { finger.x * (f32)w, finger.y * (f32)h };
+}
 
 void EventManager::_process(SDL_Event& e) {
     switch (e.type) {
@@ -401,7 +453,7 @@ void EventManager::_process(SDL_Event& e) {
             switch (e.button.button) {
                 case SDL_BUTTON_LEFT:
                     onLeftDown._evaluate(pos);
-                    onPointerDown._evaluate(pos);
+                    if (e.button.which != SDL_TOUCH_MOUSEID) onPointerDown._evaluate(pos);
                     if (e.button.clicks == 2) onDoubleClick._evaluate(pos);
                     break;
                 case SDL_BUTTON_RIGHT:  onRightDown._evaluate(pos);  break;
@@ -413,7 +465,10 @@ void EventManager::_process(SDL_Event& e) {
         case SDL_MOUSEBUTTONUP: {
             Vec2d pos = {(f32)e.button.x, (f32)e.button.y};
             switch (e.button.button) {
-                case SDL_BUTTON_LEFT:   onLeftUp._evaluate(pos); onPointerUp._evaluate(pos); break;
+                case SDL_BUTTON_LEFT:
+                    onLeftUp._evaluate(pos);
+                    if (e.button.which != SDL_TOUCH_MOUSEID) onPointerUp._evaluate(pos);
+                    break;
                 case SDL_BUTTON_RIGHT:  onRightUp._evaluate(pos);  break;
                 case SDL_BUTTON_MIDDLE: onMiddleUp._evaluate(pos); break;
             }
@@ -510,12 +565,12 @@ void EventManager::_process(SDL_Event& e) {
 
         case SDL_FINGERDOWN:
             onFingerDown._evaluate({(f32)e.tfinger.x, (f32)e.tfinger.y});
-            onPointerDown._evaluate({(f32)e.tfinger.x, (f32)e.tfinger.y});
+            onPointerDown._evaluate(_fingerPixels(e.tfinger));
             break;
 
         case SDL_FINGERUP:
             onFingerUp._evaluate({(f32)e.tfinger.x, (f32)e.tfinger.y});
-            onPointerUp._evaluate({(f32)e.tfinger.x, (f32)e.tfinger.y});
+            onPointerUp._evaluate(_fingerPixels(e.tfinger));
             break;
 
         case SDL_FINGERMOTION:
@@ -612,7 +667,7 @@ void EventManager::wait(void) {
 }
 
 void EventManager::wait(time::Second timeout) {
-    if (SDL_WaitEventTimeout(m_event.get(), std::chrono::duration_cast<time::Millisecond>(timeout).count())) _process(*m_event);
+    if (SDL_WaitEventTimeout(m_event.get(), (int)std::chrono::duration_cast<time::Millisecond>(timeout).count())) _process(*m_event);
     else onEventNone._evaluate();
 }
 
@@ -624,6 +679,11 @@ void EventManager::textInput(bool stat) {
 
 bool EventManager::textInput(void) {
     return m_text_input;
+}
+
+void EventManager::_closeControllers(void) noexcept {
+    for (auto& [_, ctrl] : m_controllers) SDL_GameControllerClose(ctrl);
+    m_controllers.clear();
 }
 
 EventManager::~EventManager(void) = default;

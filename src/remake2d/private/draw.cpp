@@ -24,11 +24,11 @@ void Printable::from(const Printable& main) const noexcept {
     _inheritData(main.color(), main.layer());
 }
 
-void Printable::_inheritData(Color c, i16 layer) const noexcept {
+void Printable::_inheritData(Color c, i16 depth) const noexcept {
 
     if (overridden) return;
 
-    m_layer  = layer;
+    m_layer  = depth;
 
     if (m_color != c) {
         m_color       = c;

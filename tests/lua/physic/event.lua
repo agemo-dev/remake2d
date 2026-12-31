@@ -30,4 +30,4 @@ rmk.loop:execute(win, function()
     end
 end)
 
-rmk.loop:update()q
+rmk.loop:update()

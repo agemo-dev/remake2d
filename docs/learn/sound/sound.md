@@ -23,7 +23,7 @@ virtual void play(i8 loop = 0)   = 0; // start playback
 virtual void stop(void)          = 0; // stop playback
 virtual void pause(void)         = 0; // pause playback
 virtual void resume(void)        = 0; // resume playback
-virtual void volume(u8) noexcept = 0; // set volume (1-128)
+virtual void volume(u8) noexcept = 0; // set volume (0-128)
 
 Signal<> onRepeat; // emit when sound remaining
 Signal<> onFinish; // emit when sound ended (in last remaining)
@@ -33,7 +33,7 @@ Signal<> onFinish; // emit when sound ended (in last remaining)
 `SFX` additionally exposes:
 
 ```cpp
-void stopAll(void) noexcept;
+void stopAll(void);
 ```
 
 ---
@@ -99,7 +99,7 @@ theme.stop();
 
 Each call to play on an `SFX` allocates that instance to a distinct audio channel, which means triggering the same `SFX` in rapid
 succession can result in several overlapping playbacks at once. The regular `stop` method only affects the most recent one, which is
-awhere stopAll comes in: it stops every channel currently occupied by that instance.
+where stopAll comes in: it stops every channel currently occupied by that instance.
 
 ```cpp
 footstep.play();
@@ -107,6 +107,12 @@ footstep.play(); // second overlapping playback
 
 footstep.stopAll(); // stops both
 ```
+
+### Loops
+
+The number you give to `play` is the number of **repetitions**: `play()` is heard once, `play(1)` twice, and `play(-1)` loops forever.
+`onFinish` fires once everything is done. If you listen to `onRepeat` (join it before calling `play`), the engine restarts the sound
+itself after each pass to tell you, which can leave a tiny gap; otherwise the loop is perfectly seamless.
 
 ### Reacting to playback finishing
 

@@ -23,7 +23,7 @@ The `Printable` class has **two virtual methods** and **five public members**:
 mutable bool filled{false}; // check if filled
 mutable bool drawn{false};  // check if drawn
 
-mutable bool overridden{false}; // check if inherit from parent attributs
+mutable bool overridden{false}; // check if inherit from parent attributes
 
 mutable bool is_fill_dirty{true};
 mutable bool is_draw_dirty{true};

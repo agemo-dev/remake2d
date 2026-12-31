@@ -34,7 +34,7 @@ std::string choice(const sav<ssv>&) noexcept;      // random string from span
 ```
 
 !!! info
-    `rand` is a template overloaded for `i32`, `f32`, `Vec2d`, `Dim2d` and `Color`. For `Color`, the range is interpolated
+    `rand` is a template overloaded for any number type, `Vec2d`, `Fact2d`, `Grid2d`, `Dim2d` and `Color`. For `Color`, the range is interpolated
 	through HSL rather than RGB, to produce a coherent hue gradient instead of a meaningless component mix.
 
 ---

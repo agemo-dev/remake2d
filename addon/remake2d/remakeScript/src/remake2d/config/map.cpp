@@ -6,6 +6,58 @@
 
 namespace rmk {
 
+// same types as the Data constructors, but Lua integers and floats are told apart even in release builds
+static Data _toData(const sol::object& value) {
+    switch (value.get_type()) {
+        case sol::type::boolean: return Data(value.as<bool>());
+        case sol::type::string: {
+            const std::string str = value.as<std::string>();
+            return Data(ssv(str));
+        }
+        case sol::type::number: {
+            lua_State* L = value.lua_state();
+            value.push(L);
+            const bool integer = lua_isinteger(L, -1) != 0;
+            lua_pop(L, 1);
+            return integer ? Data((imax)value.as<long long>()) : Data((fmax)value.as<f64>());
+        }
+        case sol::type::userdata:
+            if (value.is<Vec2d>())  return Data(value.as<Vec2d>());
+            if (value.is<Dim2d>())  return Data(value.as<Dim2d>());
+            if (value.is<Grid2d>()) return Data(value.as<Grid2d>());
+            if (value.is<Fact2d>()) return Data(value.as<Fact2d>());
+            if (value.is<Color>())  return Data(value.as<Color>());
+            if (value.is<Area>())   return Data(value.as<Area>());
+            break;
+        default: break;
+    }
+    rmk_dynamicAssert(rmk::ScriptError, "this Lua value can't be stored in a Data");
+}
+
+// the stored value as a native Lua value
+static sol::object _fromData(sol::state_view lua, const Data& d) {
+    return std::visit([&lua](const auto& v) -> sol::object {
+        using V = std::decay_t<decltype(v)>;
+        if constexpr (std::is_same_v<V, std::map<std::string, Data>>) {
+            sol::table t = lua.create_table();
+            for (const auto& [k, item] : v) t[k] = item;
+            return t;
+        } else if constexpr (std::is_same_v<V, std::vector<Data>>) {
+            sol::table t = lua.create_table();
+            for (usize i = 0; i < v.size(); i++) t[i + 1] = v[i];
+            return t;
+        } else if constexpr (std::is_same_v<V, Nil>) {
+            return sol::make_object(lua, sol::lua_nil);
+        } else if constexpr (std::is_same_v<V, imax> || std::is_same_v<V, byte> || std::is_same_v<V, rune>) {
+            return sol::make_object(lua, (long long)v);
+        } else if constexpr (std::is_same_v<V, fmax>) {
+            return sol::make_object(lua, (f64)v);
+        } else {
+            return sol::make_object(lua, v);
+        }
+    }, d.value);
+}
+
 void SolStateConfig::initLuaMap (void) noexcept {
 
     script._registerEngineType<
@@ -88,22 +140,20 @@ void SolStateConfig::initLuaMap (void) noexcept {
         ut["linkCamera"] = &Parallax::linkCamera;
     }, type::base<Printable, Trackable>);
 
-    script._registerEngineType<Data,
-        Data(),       Data(imax),
-        Data(fmax),   Data(byte),
-        Data(rune),   Data(bool),
-        Data(Vec2d),  Data(Dim2d),
-        Data(Grid2d), Data(Fact2d),
-        Data(Color),  Data(int),
-        Data(Area),   Data(ssv)
-    >("Data", [](SolState::Type& ut) {
+    const auto make = sol::factories([](void) { return Data(); }, [](const sol::object& v) { return _toData(v); });
+
+    script._registerEngineType<Data>("Data", [](SolState::Type& ut) {
         ut["get"] = sol::overload(
             [](const Data& d, ssv key)    -> const Data& { return d[key]; },
-            [](const Data& d, usize idx)  -> const Data& { return d[idx]; }
+            [](const Data& d, usize idx)  -> const Data& { return d[idx]; },
+            [](const Data& d, sol::this_state state)     { return _fromData(sol::state_view(state), d); }
         );
         ut["map"]  = [](const std::map<std::string, Data>& m)  { return Data(std::move(m)); };
         ut["list"] = [](const std::vector<Data>& v)            { return Data(std::move(v)); };
-    });
+    }, type::base<>,
+        sol::meta_function::construct, make,
+        sol::call_constructor,         make
+    );
 }
 
 } // namespace rmk

@@ -2,6 +2,7 @@
 #include <remake2d/utility.hpp>
 #include <remake2d/error.hpp>
 #include <remake2d/sound.hpp>
+#include <remake2d/event.hpp>
 #include <remake2d/config/sdl.hpp>
 
 #include <cmath>
@@ -40,9 +41,9 @@ bool System::Setup::backend(ssv bcknd) {
 }
 
 bool System::Setup::audioMode(ssv mode) {
-    #ifdef SDL_AUDIO_RESAMPLING_MODE
+    #ifdef SDL_HINT_AUDIO_RESAMPLING_MODE
     if(system.m_is_init.load(std::memory_order_relaxed)) rmk_dynamicAssert(rmk::SystemError, error::system::bad_call);
-    return sdl.setHint(SDL_AUDIO_RESAMPLING_MODE, mode);
+    return sdl.setHint(SDL_HINT_AUDIO_RESAMPLING_MODE, mode);
     #else
     (void) mode;
     return false;
@@ -50,9 +51,9 @@ bool System::Setup::audioMode(ssv mode) {
 }
 
 bool System::Setup::audioCategory(ssv category) {
-    #ifdef SDL_AUDIO_CATEGORY
+    #ifdef SDL_HINT_AUDIO_CATEGORY
     if(system.m_is_init.load(std::memory_order_relaxed)) rmk_dynamicAssert(rmk::SystemError, error::system::bad_call);
-    return sdl.setHint(SDL_AUDIO_CATEGORY, category);
+    return sdl.setHint(SDL_HINT_AUDIO_CATEGORY, category);
     #else
     (void) category;
     return false;
@@ -139,9 +140,7 @@ bool System::Toggle::materialAcceleration(bool statut) {
 void System::Toggle::gameController(bool statut) {
     #if defined(SDL_INIT_JOYSTICK) && defined(SDL_INIT_GAMECONTROLLER) && defined(SDL_INIT_HAPTIC)
     if(system.m_is_init.load(std::memory_order_relaxed)) rmk_dynamicAssert(rmk::SystemError, error::system::bad_call);
-    auto flags = SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER | SDL_INIT_HAPTIC;
-    if (statut) SDL_InitSubSystem(flags);
-    else SDL_QuitSubSystem(flags);
+    system.m_game_controller = statut;
     #else
     (void) statut;
     #endif
@@ -159,11 +158,11 @@ bool System::Toggle::accelerometerAsJoystick(bool statut) {
 }
 
 u32 System::Info::ramMB(void) {
-    return SDL_GetSystemRAM();
+    return (u32)SDL_GetSystemRAM();
 }
 
 u8 System::Info::cpuCount(void) {
-    return SDL_GetCPUCount();
+    return (u8)SDL_GetCPUCount();
 }
 
 std::string System::Info::platform(void) {
@@ -171,11 +170,11 @@ std::string System::Info::platform(void) {
 }
 
 u8 System::Info::displayCount(void) {
-    return SDL_GetNumVideoDisplays();
+    return (u8)SDL_GetNumVideoDisplays();
 }
 
 u16 System::Info::channelCount(void) {
-    return system.m_channel_count;
+    return (u16)system.m_channel_count;
 }
 
 Dim2d System::Info::screenSize(u8 screen) {
@@ -200,11 +199,16 @@ Date System::Info::currentDay(void) {
     auto now  = std::chrono::system_clock::now();
     auto secs = std::chrono::floor<std::chrono::seconds>(now);
     std::time_t t = std::chrono::system_clock::to_time_t(secs);
-    std::tm* tm   = std::localtime(&t);
+    std::tm tm{};
+    #ifdef _WIN32
+    localtime_s(&tm, &t);
+    #else
+    localtime_r(&t, &tm);
+    #endif
     return Clock{
-        (u8)tm->tm_hour,
-        (u8)tm->tm_min,
-        (u8)tm->tm_sec
+        (u8)tm.tm_hour,
+        (u8)tm.tm_min,
+        (u8)tm.tm_sec
      };
 }
 
@@ -218,6 +222,10 @@ void System::init(void) {
     if(m_is_init.load(std::memory_order_relaxed)) return;
 
     config::system::initSDL();
+
+    #if defined(SDL_INIT_JOYSTICK) && defined(SDL_INIT_GAMECONTROLLER) && defined(SDL_INIT_HAPTIC)
+    if (m_game_controller) SDL_InitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMECONTROLLER | SDL_INIT_HAPTIC);
+    #endif
 
     toggle.vsync(true);
     SDL_SetRelativeMouseMode(m_relative_mouse_mode ? SDL_TRUE : SDL_FALSE);
@@ -245,15 +253,18 @@ void System::_quit(void) {
 void System::quit(void) {
     if (!m_is_init.load(std::memory_order_relaxed) || m_instance) return;
 
-    std::lock_guard<std::mutex> lock(m_mutex);
+    // outside the lock : a step still running may need it to finish
+    croutinePool.stopAll();
 
+    std::lock_guard<std::mutex> lock(m_mutex);
+    if (!m_is_init.load(std::memory_order_relaxed) || m_instance) return;
+
+    event._closeControllers();
     Mix_CloseAudio();
     IMG_Quit();
     TTF_Quit();
     Mix_Quit();
     SDL_Quit();
-
-    croutinePool.stopAll();
     m_is_init.store(false, std::memory_order_relaxed);
 }
 

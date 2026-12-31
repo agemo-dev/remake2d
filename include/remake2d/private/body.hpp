@@ -140,6 +140,9 @@ protected:
     using PhysicBody::_build;
 
 private:
+    struct _Detached {};
+    StaticBody(const Geometry&, _Detached);
+
     friend class TileMap;
     friend class PhysicManager;
 };
@@ -154,6 +157,7 @@ protected:
     f32  m_bounce_threshold{0.5f};
     bool m_infinite_bounce{false};
     bool m_is_bullet{false};
+    bool m_fixed_rotation{false};
     bool m_gravity_enabled{true};
     f32  m_friction{0.0f};
     Area m_warp_area{0, 0, 0, 0};
@@ -185,6 +189,7 @@ public:
     void  bounce(f32)            noexcept;
     void  bounceThreshold(f32)   noexcept;
     void  infiniteBounce(bool)   noexcept;
+    void  fixedRotation(bool)    noexcept;
     void  friction(f32)          noexcept;
     void  gravity(bool)          noexcept;
     void  isBullet(bool)         noexcept;
@@ -197,6 +202,7 @@ public:
     f32   bounce(void)           const noexcept;
     f32   bounceThreshold(void)  const noexcept;
     bool  infiniteBounce(void)   const noexcept;
+    bool  fixedRotation(void)    const noexcept;
     f32   friction(void)         const noexcept;
     bool  gravity(void)          const noexcept;
     bool  isBullet(void)         const noexcept;

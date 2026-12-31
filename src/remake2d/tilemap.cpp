@@ -17,10 +17,10 @@ namespace rmk {
 // Size of one cell of the map on screen: total map size divided by the grid (cut).
 static Dim2d _cellSize(const TileMapData& d) noexcept {
     if (d.cut.x == 0 || d.cut.y == 0) return d.size;
-    return { d.size.w / d.cut.x, d.size.h / d.cut.y };
+    return { d.size.w / (f32)d.cut.x, d.size.h / (f32)d.cut.y };
 }
 
-TileMap::TileMap(ssv path, TileMapData data) : m_data(data), m_path(path) {
+TileMap::TileMap(ssv path, TileMapData layout) : m_data(layout), m_path(path) {
     // The tileset image is read once here to know how many tiles it holds per row.
     Sprite probe(m_path, Rectangle(m_data.center, _cellSize(m_data)));
     m_image_size = probe.realSize();
@@ -38,8 +38,8 @@ Vec2d TileMap::_tilePos(usize idx) const noexcept {
     usize col  = idx % m_data.cut.x;
     usize row  = idx / m_data.cut.x;
     return {
-        m_data.center.x - m_data.size.w / 2 + (col + 0.5f) * cell.w,
-        m_data.center.y - m_data.size.h / 2 + (row + 0.5f) * cell.h
+        m_data.center.x - m_data.size.w / 2 + ((f32)col + 0.5f) * cell.w,
+        m_data.center.y - m_data.size.h / 2 + ((f32)row + 0.5f) * cell.h
     };
 }
 
@@ -85,8 +85,8 @@ void TileMap::_buildClipPositions(void) noexcept {
     for (usize row = 0; row < rows; row++) {
         for (usize col = 0; col < cols; col++) {
             m_clip_positions[current_id] = {
-                m_data.clip_start.x + col * (m_data.clip_size.w + m_data.margin.x),
-                m_data.clip_start.y + row * (m_data.clip_size.h + m_data.margin.y)
+                m_data.clip_start.x + (f32)col * (m_data.clip_size.w + m_data.margin.x),
+                m_data.clip_start.y + (f32)row * (m_data.clip_size.h + m_data.margin.y)
             };
             current_id++;
         }
@@ -116,7 +116,6 @@ void TileMap::load(TileTemplate map_template) {
 }
 
 void TileMap::build(void) noexcept {
-    m_is_built = false;
     _applyAttributes();
     is_fill_dirty = true;
     is_draw_dirty = true;
@@ -124,6 +123,7 @@ void TileMap::build(void) noexcept {
 
 void TileMap::_applyAttributes(void) noexcept {
 
+    m_bodies.clear();
     m_body_slot.assign(m_template.size(), NO_BODY_SLOT);
 
     for (usize idx = 0; idx < m_template.size(); idx++) {
@@ -131,13 +131,17 @@ void TileMap::_applyAttributes(void) noexcept {
         Vec2d pos = _tilePos(idx);
 
         if (m_template_physic.count(id)) {
-            m_bodies[id].push_back(m_template_physic.at(id));
-            m_bodies[id].back().move(pos);
-            m_body_slot[idx] = (u32)(m_bodies[id].size() - 1);
+            auto& list = m_bodies[id];
+            if (list.empty()) list.reserve(m_id_count[id]);
+            const StaticBody& tpl = m_template_physic.at(id);
+            list.push_back(tpl);
+            list.back().onContactStart = tpl.onContactStart;
+            list.back().onContact      = tpl.onContact;
+            list.back().onContactEnd   = tpl.onContactEnd;
+            list.back().move(pos);
+            m_body_slot[idx] = (u32)(list.size() - 1);
         }
     }
-
-    m_is_built = true;
 }
 
 
@@ -183,11 +187,11 @@ StaticBody* TileMap::_bodyAt(usize tile_index) const noexcept {
 void TileMap::applyPhysic(TileID id) {
     auto it = m_clip_positions.find(id);
     rmk_dynamicAssertIf(it == m_clip_positions.end(), rmk::TileMapError, error::tilemap::undefined_id);
-    m_template_physic[id] = StaticBody(Rectangle(m_data.center, _cellSize(m_data)));
+    m_template_physic.insert_or_assign(id, StaticBody(Rectangle(m_data.center, _cellSize(m_data)), StaticBody::_Detached{}));
 }
 
-void TileMap::applyPhysic(ssv tag) {
-    std::string t(tag);
+void TileMap::applyPhysic(ssv name) {
+    std::string t(name);
     auto it = m_tags.find(t);
     rmk_dynamicAssertIf(it == m_tags.end(), rmk::TileMapError, error::tilemap::undefined_tag);
 
@@ -200,8 +204,8 @@ PhysicBody& TileMap::body(TileID id) {
     return it->second;
 }
 
-PhysicBody& TileMap::body(ssv tag) {
-    std::string t(tag);
+PhysicBody& TileMap::body(ssv name) {
+    std::string t(name);
     auto it = m_tags.find(t);
     rmk_dynamicAssertIf(it == m_tags.end(), rmk::TileMapError, error::tilemap::undefined_tag);
     return body(it->second);
@@ -212,7 +216,7 @@ void TileMap::tag(ssv name, TileID id) {
 }
 
 u32 TileMap::tileCount(void) const noexcept {
-    return m_template.size();
+    return (u32)m_template.size();
 }
 
 u32 TileMap::tileCount(TileID id) const noexcept {
@@ -250,7 +254,9 @@ void TileMap::rotate(f32 angle) noexcept {
 
 void TileMap::transform(const Vec2d& delta, f32 angle, const Fact2d& scaling) noexcept {
 
-    Fact2d clrscl = scaling.abs().max( (Fact2d)(m_template.size() / m_data.size) );
+    const Fact2d minimum{ m_data.size.w > 0.0f ? (f32)m_data.cut.x / m_data.size.w : 0.0f,
+                          m_data.size.h > 0.0f ? (f32)m_data.cut.y / m_data.size.h : 0.0f };
+    Fact2d clrscl = scaling.abs().max(minimum);
 
     Vec2d oldCenter = m_data.center;
     Vec2d newCenter = oldCenter + delta;
@@ -279,19 +285,19 @@ void TileMap::transform(const Vec2d& delta, f32 angle, const Fact2d& scaling) no
         Sprite& sprite = m_tileset[m_sprite_slot[idx]];
 
         Vec2d target = pivot(sprite.center());
-        sprite.transform(target - sprite.center(), angle, scaling);
+        sprite.transform(target - sprite.center(), angle, clrscl);
     }
 
     for (auto& [_, bodies] : m_bodies) {
         for (auto& body : bodies) {
             Vec2d target = pivot(body.center());
-            body.transform(target - body.center(), angle, scaling);
+            body.transform(target - body.center(), angle, clrscl);
         }
     }
 
     for (auto& [_, tpl] : m_template_physic) {
         Vec2d target = pivot(tpl.center());
-        tpl.transform(target - tpl.center(), angle, scaling);
+        tpl.transform(target - tpl.center(), angle, clrscl);
     }
 
     is_fill_dirty = true;

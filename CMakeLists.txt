@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 project(
     remake2d
     VERSION 0.4.0
-    DESCRIPTION "A cross-plateform 2D game engine"
+    DESCRIPTION "A cross-platform 2D game engine"
     LANGUAGES CXX C
 )
 
@@ -12,13 +12,16 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
+include(GNUInstallDirs)
+
 set(CMAKE_SKIP_BUILD_RPATH FALSE)
 set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
 set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
+
 if(APPLE)
-    set(CMAKE_INSTALL_RPATH "@loader_path")
+    set(CMAKE_INSTALL_RPATH "@loader_path" "@loader_path/../${CMAKE_INSTALL_LIBDIR}")
 elseif(UNIX)
-    set(CMAKE_INSTALL_RPATH "$ORIGIN")
+    set(CMAKE_INSTALL_RPATH "$ORIGIN" "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}")
 endif()
 
 if(NOT CMAKE_BUILD_TYPE)
@@ -30,10 +33,8 @@ string(APPEND CMAKE_CXX_FLAGS_RELWITHDEBINFO " -O2 -g -DNDEBUG")
 
 if(PROJECT_IS_TOP_LEVEL)
     if(MSVC)
-        string(APPEND CMAKE_CXX_FLAGS_DEBUG " /W4 /wd4459 /Zi /WX")
         string(APPEND CMAKE_CXX_FLAGS_RELWITHDEBINFO " /Zi")
     else()
-        string(APPEND CMAKE_CXX_FLAGS_DEBUG " -Wall -Wextra -Werror -g")
         string(APPEND CMAKE_CXX_FLAGS_RELEASE " -s")
     endif()
 endif()
@@ -50,7 +51,9 @@ endif()
 if(EXISTS "/data/data/com.termux")
     set(TERMUX_BUILD ON)
     set(CMAKE_SYSTEM_NAME Linux CACHE STRING "termux detected — System name changed" FORCE)
-    set(CMAKE_INSTALL_PREFIX "/data/data/com.termux/files/usr" CACHE PATH "Install prefix" FORCE)
+    if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
+        set(CMAKE_INSTALL_PREFIX "/data/data/com.termux/files/usr" CACHE PATH "Install prefix" FORCE)
+    endif()
 else()
     set(TERMUX_BUILD OFF)
 endif()
@@ -237,7 +240,7 @@ set(BOX2D_BUILD_UNIT_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory(external/remake2d/box2d)
 
 
-file(GLOB_RECURSE REMAKE2D_SRC src/remake2d/*.cpp)
+file(GLOB_RECURSE REMAKE2D_SRC CONFIGURE_DEPENDS src/remake2d/*.cpp)
 
 if(BUILD_SHARED_LIBS)
     add_library(
@@ -258,7 +261,6 @@ target_include_directories(
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/assets>
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/external>
         $<BUILD_INTERFACE:$<$<NOT:$<BOOL:${TERMUX_BUILD}>>:${SDL2_SHIM_DIR}>>
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
@@ -306,7 +308,7 @@ else()
     )
 endif()
 
-if(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+if((WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU") OR (UNIX AND NOT APPLE))
     target_link_options(remake2d PRIVATE "-Wl,--exclude-libs,ALL")
 endif()
 
@@ -318,7 +320,18 @@ if(BUILD_REMAKE_CLI)
     add_subdirectory(addon/remake2d/remakeCLI)
 endif()
 
-include(GNUInstallDirs)
+if(PROJECT_IS_TOP_LEVEL)
+    foreach(RMK_TARGET remake2d remakeScript rmk)
+        if(TARGET ${RMK_TARGET})
+            if(MSVC)
+                target_compile_options(${RMK_TARGET} PRIVATE "$<$<CONFIG:Debug>:/W4;/wd4459;/WX>")
+            else()
+                target_compile_options(${RMK_TARGET} PRIVATE "$<$<CONFIG:Debug>:-Wall;-Wextra;-Werror>")
+            endif()
+        endif()
+    endforeach()
+endif()
+
 include(CMakePackageConfigHelpers)
 
 configure_package_config_file(

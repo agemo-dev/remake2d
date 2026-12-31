@@ -6,6 +6,7 @@
 #include <source_location>
 
 #include <remake2d/string.hpp>
+#include <remake2d/concept.hpp>
 
 #define rmk_dynamicAssert(type, msg) \
 do {\
@@ -209,6 +210,7 @@ inline static constexpr const char *invalid_type         = "field type mismatch 
 inline static constexpr const char *root_not_init        = "SaveManager not initialized — call data._init() first";
 inline static constexpr const char *type_unsavable       = "type must implement rmk::Savable trait";
 inline static constexpr const char *directory_no_create  = "directory no create";
+inline static constexpr const char *corrupted_file       = "DataFile is not a valid JSON file";
 } //namespace data
 
 namespace date {

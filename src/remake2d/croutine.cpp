@@ -3,9 +3,54 @@
 namespace rmk {
 
 thread_local std::vector<CroutineBase*> _self_stack;
+thread_local const _CroutineEntry*      _current_entry{nullptr};
+thread_local bool                       _parked{false};
 
 CroutineBase* self(void) noexcept {
     return _self_stack.empty() ? nullptr : _self_stack.back();
+}
+
+bool _parkCurrent(_CroutineState& awaited, std::coroutine_handle<> h) noexcept {
+    const _CroutineEntry* current = _current_entry;
+
+    // inside a nested Task, `h` isn't the frame the worker resumed : parking it could leave a dangling frame
+    if (!current || current->handle.address() != h.address() || current->state.get() == &awaited) return false;
+
+    std::lock_guard lock(awaited.mtx);
+    if (awaited.finished) return false;
+    if (current->state && !current->state->advance(_croutine_step::running, _croutine_step::awaiting)) return false;
+
+    awaited.waiters.push_back(*current);
+    _parked = true;
+    return true;
+}
+
+void _CroutineState::finish(void) noexcept {
+    std::vector<_CroutineEntry> released;
+    {
+        std::lock_guard lock(mtx);
+        finished = true;
+        released.swap(waiters);
+    }
+
+    for (_CroutineEntry& entry : released) {
+        if (entry.state && !entry.state->advance(_croutine_step::awaiting, _croutine_step::queued)) continue;
+        croutinePool.submit(entry, entry.priority);
+    }
+}
+
+void _CroutineState::cancel(void) noexcept {
+    stopped.store(true);
+    if (!advance(_croutine_step::queued, _croutine_step::idle)) advance(_croutine_step::awaiting, _croutine_step::idle);
+    finish();
+}
+
+void _CroutineState::release(void) noexcept {
+    if (task.handle) {
+        task.handle.destroy();
+        task.handle = {};
+    }
+    closure.reset();
 }
 
 Task Task::promise_type::get_return_object(void) noexcept {
@@ -51,14 +96,17 @@ ThreadWorker::ThreadWorker(void) {
 }
 
 ThreadWorker::~ThreadWorker(void) {
-    m_running = false;
+    {
+        std::lock_guard lock(m_mtx);
+        m_running = false;
+    }
     m_thread.request_stop();
     m_cv.notify_all();
 }
 
 void ThreadWorker::submit(_CroutineEntry entry) {
     std::lock_guard lock(m_mtx);
-    m_queue.push(entry);
+    m_queue.push(std::move(entry));
     m_count.fetch_add(1);
     m_cv.notify_one();
 }
@@ -70,6 +118,16 @@ void ThreadWorker::stop(void) {
     }
     m_cv.notify_all();
     if (m_thread.joinable()) m_thread.join();
+
+    std::queue<_CroutineEntry> dropped;
+    {
+        std::lock_guard lock(m_mtx);
+        dropped.swap(m_queue);
+    }
+    for (; !dropped.empty(); dropped.pop()) {
+        if (auto& state = dropped.front().state) state->advance(_croutine_step::queued, _croutine_step::idle);
+    }
+    m_count.store(0);
 }
 
 bool ThreadWorker::idle(void) {
@@ -85,6 +143,30 @@ u64 ThreadWorker::ID(void) const noexcept {
     return m_id;
 }
 
+void ThreadWorker::_run(const _CroutineEntry& entry) {
+    _CroutineState* state = entry.state.get();
+
+    if (state && !state->advance(_croutine_step::queued, _croutine_step::running)) return;
+
+    // `stopped` must be checked first : a stopped task may have had its frame released
+    if (!(state && state->stopped.load()) && entry.handle && !entry.handle.done()) {
+        if (state) state->worker.store(m_id);
+
+        _self_stack.push_back(entry.owner);
+        _current_entry = &entry;
+        _parked        = false;
+        entry.handle.resume();
+        _current_entry = nullptr;
+        _self_stack.pop_back();
+
+        // parked on a co_await : the task now belongs to whoever completes the awaited one
+        if (_parked) return;
+        if (state && entry.handle.done()) state->finish();
+    }
+
+    if (state) state->step.store(_croutine_step::idle);
+}
+
 void ThreadWorker::_loop(std::stop_token token) {
     while (!token.stop_requested()) {
         _CroutineEntry entry{};
@@ -94,30 +176,11 @@ void ThreadWorker::_loop(std::stop_token token) {
                 return !m_queue.empty() || !m_running;
             });
             if (!ready || !m_running || m_queue.empty()) return;
-            entry = m_queue.front();
+            entry = std::move(m_queue.front());
             m_queue.pop();
         }
 
-        if (entry.handle && !entry.handle.done()) {
-            if (entry.major_id) *entry.major_id = m_id;
-            _self_stack.push_back(entry.owner);
-            entry.handle.resume();
-            _self_stack.pop_back();
-
-            if (entry.handle.done()) {
-                if (entry.running) *entry.running = false;
-                if (entry.owner && entry.owner->m_continuation) {
-                    croutinePool.submitHandle(
-                        entry.owner->m_continuation,
-                        entry.owner
-                    );
-                    entry.owner->m_continuation = {};
-                }
-            } else {
-                if (entry.running) *entry.running = false;
-            }
-        }
-
+        _run(entry);
         m_count.fetch_sub(1);
     }
 }
@@ -129,36 +192,43 @@ CroutinePool& CroutinePool::getInstance(void) {
 }
 
 void CroutinePool::start(void) {
-    if (m_is_init) return;
+    if (m_is_init.load()) return;
+
+    std::lock_guard lock(m_mtx);
+    if (m_is_init.load()) return;
 
     m_engine   = std::make_unique<ThreadWorker>();
     m_heavy    = std::make_unique<ThreadWorker>();
-    m_max_user = std::max(1u, std::thread::hardware_concurrency());
+    m_max_user = std::max(1u, (u32)std::thread::hardware_concurrency());
 
     u32 initial = std::max(1u, m_max_user / 4u);
     for (u32 i = 0; i < initial; i++) {
         m_user.emplace_back(std::make_unique<ThreadWorker>());
     }
 
-    m_is_init = true;
+    m_is_init.store(true);
 }
 
 void CroutinePool::submit(_CroutineEntry entry, croutine::priority p) {
+    std::lock_guard lock(m_mtx);
+
+    if (!m_is_init.load()) {
+        if (entry.state) entry.state->advance(_croutine_step::queued, _croutine_step::idle);
+        return;
+    }
+
     switch (p) {
-        case croutine::priority::engine: m_engine->submit(entry); break;
-        case croutine::priority::heavy:  m_heavy->submit(entry);  break;
-        case croutine::priority::user:   _submitUser(entry);      break;
+        case croutine::priority::engine: m_engine->submit(std::move(entry)); break;
+        case croutine::priority::heavy:  m_heavy->submit(std::move(entry));  break;
+        case croutine::priority::user:   _submitUser(std::move(entry));      break;
     }
 }
 
 void CroutinePool::submitHandle(std::coroutine_handle<> h, CroutineBase* owner) {
-    _CroutineEntry entry{ h, owner, nullptr, nullptr };
-    submit(entry, owner->m_priority);
+    submit({ h, owner, nullptr, owner->m_priority }, owner->m_priority);
 }
 
 void CroutinePool::_submitUser(_CroutineEntry entry) {
-    std::lock_guard lock(m_user_mtx);
-
     ThreadWorker* best = nullptr;
     for (auto& w : m_user) {
         if (w->count() < CROUTINE_PER_THREAD) {
@@ -179,19 +249,27 @@ void CroutinePool::_submitUser(_CroutineEntry entry) {
                 best = w.get();
     }
 
-    best->submit(entry);
+    best->submit(std::move(entry));
 }
 
 void CroutinePool::stopAll(void) {
-    if (m_engine) m_engine->stop();
-    if (m_heavy)  m_heavy->stop();
-
-    std::lock_guard lock(m_user_mtx);
-    for (auto& w : m_user) {
-        if (w) w->stop();
+    std::unique_ptr<ThreadWorker>              engine;
+    std::unique_ptr<ThreadWorker>              heavy;
+    std::vector<std::unique_ptr<ThreadWorker>> user;
+    {
+        std::lock_guard lock(m_mtx);
+        m_is_init.store(false);
+        engine = std::move(m_engine);
+        heavy  = std::move(m_heavy);
+        user.swap(m_user);
     }
 
-    m_is_init = false;
+    // joined outside the lock : a step still running may submit a continuation
+    if (engine) engine->stop();
+    if (heavy)  heavy->stop();
+    for (auto& w : user) {
+        if (w) w->stop();
+    }
 }
 
 } // namespace remake2d

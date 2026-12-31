@@ -10,4 +10,5 @@ rmk.loop:execute(win, function()
     win:fill(body)
 end)
 
+print("A moving body warpped to the screen bounds")
 rmk.loop:update()

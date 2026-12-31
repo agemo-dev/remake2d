@@ -1,12 +1,33 @@
 #include <remake2d/script.hpp>
 #include <remake2d/loop.hpp>
+#include <remake2d/system.hpp>
+#include <remake2d/croutine.hpp>
+#include <remake2d/signal.hpp>
+#include <remake2d/time.hpp>
+#include <remake2d/event.hpp>
+#include <remake2d/window.hpp>
+#include <remake2d/texture.hpp>
+#include <remake2d/parallax.hpp>
+#include <remake2d/physic.hpp>
+#include <remake2d/config/sdl.hpp>
 
 #include <iostream>
 #include <sstream>
 
 namespace rmk {
 
+namespace detail {
+    bool luaAlive = true;
+}
+
 SolState::SolState(void) {
+    // built before SolState is complete, so destroyed after the Lua state and the objects it holds
+    (void) System::getInstance();
+    (void) TimerManager::getInstance();
+    (void) DeltaTime::getInstance();
+    (void) EventManager::getInstance();
+    (void) FontManager::getInstance();
+    (void) PhysicManager::getInstance();
     (void) MainRenderLoop::getInstance();
     m_state.open_libraries(sol::lib::base, sol::lib::math, sol::lib::string, sol::lib::table, sol::lib::coroutine, sol::lib::package);
     m_table = m_state["rmk"].get_or_create<sol::table>();
@@ -64,6 +85,7 @@ void SolState::_placeInTable(ssv path, SolState::Type ut) noexcept {
 
 SolState::~SolState(void) {
     loop.clear();
+    detail::luaAlive = false;
 }
 
 Script::Script(ssv id) : m_file(id) {

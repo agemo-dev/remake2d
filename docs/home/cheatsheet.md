@@ -148,51 +148,6 @@ Area operator%(const Area&, const Area&) noexcept; // modulo
 
 ---
 
-## Geometry & Shape
-
-### Geometry (abstract class)
-
-```cpp
-Dim2d                  size(void) const noexcept;             // bounding box size
-Vec2d                  center(void) const noexcept;           // center position
-const Vec2d*           data(void) const noexcept;             // raw vertex array
-template<IsShape S> S  as(void) const noexcept;               // cast to another shape type
-
-virtual u8             pointCount(void) const noexcept = 0;   // number of point
-virtual void           rotate(f32) noexcept = 0;              // rotate shape (radians)
-virtual void           move(const Vec2d&) noexcept = 0;       // move shape (absolute move)
-virtual void           scale(const Fact2d&) noexcept = 0;     // scale shape
-virtual void           resize(const Dim2d&) noexcept = 0;     // set new bounding box size
-virtual void           translate(const Vec2d&) noexcept = 0;  // translate shape (relative move)
-virtual void           transform(const Vec2d&, f32, const Fact2d&) noexcept = 0; // translate + rotate + scale
-virtual bool           hasIntersected(const Geometry&) const noexcept = 0; // collision test (SAT)
-```
-
-
-### `Shape<usize PointCount>`
-
-```cpp
-Shape(const Vec2d& center, const Dim2d& size); // construct a regular polygon
-// All Geometry methods above are implemented here.
-```
-
-### Custom Shapes & Shape alias
-
-```cpp
-using Line      = Shape<2>;   // line segment
-using Diamond   = Shape<4>;   // diamond shape
-using Hexagon   = Shape<6>;   // hexagon
-using Ellipse   = Shape<36>;  // ellipse approximation
-
-class Point     : public Shape<1>;  // single point
-class Triangle  : public Shape<3>;  // triangle
-class Rectangle : public Shape<4>;  // axis-aligned rectangle (optimized build)
-class Square    : public Rectangle; // uniform rectangle
-class Circle    : public Ellipse;   // circle (w == h enforced)
-```
-
----
-
 ## Colors
 
 ### Color struct
@@ -245,7 +200,123 @@ inline constexpr Color white     = { 255, 255, 255, 255 };
 
 ```cpp
 HSL(f32 hue, f32 saturation, f32 luminosity); // construct from HSL components
-auto operator<=>(const Color&) const noexcept = default; // full comparison support
+auto operator<=>(const HSL&) const noexcept = default;   // full comparison support
+// Color and HSL convert into each other implicitly
+```
+
+---
+
+## Smart view types
+
+### SmartContainerView (base class)
+
+```cpp
+template<typename DataType, typename ViewType, typename... OwnerTypes> class SmartContainerView;
+
+// public iterator aliases
+using const_iterator         = typename ViewType::iterator;
+using iterator               = const_iterator;
+using const_reverse_iterator = typename ViewType::reverse_iterator;
+using reverse_iterator       = const_reverse_iterator;
+
+inline ViewType        view (void) const noexcept; // get the underlying view
+inline const DataType *data (void) const noexcept; // get raw pointer to the container data
+
+inline usize size    (void) const noexcept; // get container size
+inline bool empty    (void) const noexcept; // check if container is empty
+inline bool acquired (void) const noexcept; // check if data has been acquired
+
+inline operator ViewType (void) const noexcept; // implicit conversion to view type
+
+// standard iterator methods
+iterator               begin   (void) const noexcept;
+iterator               end     (void) const noexcept;
+const_iterator         cbegin  (void) const noexcept;
+const_iterator         cend    (void) const noexcept;
+reverse_iterator       rbegin  (void) const noexcept;
+reverse_iterator       rend    (void) const noexcept;
+const_reverse_iterator crbegin (void) const noexcept;
+const_reverse_iterator crend   (void) const noexcept;
+```
+
+### SmartStringView
+
+```cpp
+template<IsBasicString T> SmartStringView(T&&);
+
+std::string string (void) const; // make a string from the viewed data
+
+// full comparison support (from view type)
+bool operator==(const SmartStringView& other) const noexcept;
+auto operator<=>(const SmartStringView& other) const noexcept;
+```
+
+### SmartArrayView
+
+```cpp
+// public type aliases
+using ConstType = const Data;
+using MutType   = std::remove_const_t<Data>;
+
+SmartArrayView(std::initializer_list<Data>);
+template<typename T> requires IsBasicContainer<Data, T> SmartArrayView(T&&);
+
+std::vector<MutType> vector (void) const; // make a vector from the viewed data
+```
+
+### Type aliases
+
+```cpp
+using ssv    = SmartStringView;
+using String = std::string;
+
+template<typename T> using sav      = SmartArrayView<T>;
+template<typename T> using Span     = std::span<T>;
+template<typename T> using InitList = std::initializer_list<T>;
+```
+
+---
+
+## Geometry & Shape
+
+### Geometry (abstract class)
+
+```cpp
+Dim2d                  size(void) const noexcept;             // bounding box size
+Vec2d                  center(void) const noexcept;           // center position
+const Vec2d*           data(void) const noexcept;             // raw vertex array
+template<IsShape S> S  as(void) const noexcept;               // cast to another shape type
+
+virtual u8             pointCount(void) const noexcept = 0;   // number of point
+virtual void           rotate(f32) noexcept = 0;              // rotate shape (radians)
+virtual void           move(const Vec2d&) noexcept = 0;       // move shape (absolute move)
+virtual void           scale(const Fact2d&) noexcept = 0;     // scale shape
+virtual void           resize(const Dim2d&) noexcept = 0;     // set new bounding box size
+virtual void           translate(const Vec2d&) noexcept = 0;  // translate shape (relative move)
+virtual void           transform(const Vec2d&, f32, const Fact2d&) noexcept = 0; // translate + rotate + scale
+virtual bool           hasIntersected(const Geometry&) const noexcept = 0; // collision test (SAT)
+```
+
+### `Shape<usize PointCount>`
+
+```cpp
+Shape(const Vec2d& center, const Dim2d& size); // construct a regular polygon
+// All Geometry methods above are implemented here.
+```
+
+### Custom Shapes & Shape alias
+
+```cpp
+using Line      = Shape<2>;   // line segment
+using Diamond   = Shape<4>;   // diamond shape
+using Hexagon   = Shape<6>;   // hexagon
+using Ellipse   = Shape<36>;  // ellipse approximation
+
+class Point     : public Shape<1>;  // single point
+class Triangle  : public Shape<3>;  // triangle
+class Rectangle : public Shape<4>;  // axis-aligned rectangle (optimized build)
+class Square    : public Rectangle; // uniform rectangle
+class Circle    : public Ellipse;   // circle (w == h enforced)
 ```
 
 ---
@@ -316,7 +387,7 @@ void fill(const Printable&) noexcept; // draw filled a fillable object on viewpo
 mutable bool filled{false}; // check if filled
 mutable bool drawn{false};  // check if drawn
 
-mutable bool overridden{false}; // check if inheriting from parent attributs
+mutable bool overridden{false}; // check if inheriting from parent attributes
 
 mutable bool is_fill_dirty{true}; // check if fill cache needs to be updated (can be manually set)
 mutable bool is_draw_dirty{true}; // check if draw cache needs to be updated (can be manually set)
@@ -326,7 +397,7 @@ void  layer(i16)   noexcept;       // set print layer
 Color color(void)  const noexcept; // get print color
 i16   layer(void)  const noexcept; // get print layer
 
-void from(const Printable& main) const noexcept; // inherit from parent attributs (ignored if overridden is true)
+void from(const Printable& main) const noexcept; // inherit from parent attributes (ignored if overridden is true)
 virtual void draw(const Printable& main) const noexcept {}; // customize draw method
 virtual void fill(const Printable& main) const noexcept {}; // customize fill method
 ```
@@ -592,6 +663,9 @@ f32  bounceThreshold(void) const noexcept;  // get bounce threshold
 void infiniteBounce(bool) noexcept;         // enable or disable perfect bouncing
 bool infiniteBounce(void) const noexcept;   // check whether perfect bouncing is enabled
 
+void fixedRotation(bool) noexcept;          // enable or disable angular velocity
+bool fixedRotation(void) const noexcept;    // check whether angular velocity is enabled
+
 void friction(f32) noexcept;                // set friction coefficient
 f32  friction(void) const noexcept;         // get friction coefficient
 
@@ -703,6 +777,7 @@ _TimerSignal<> onTimeout; // emitted once when the timer elapses
 ### Date class
 
 ```cpp
+Date();                           // empty date
 Date(u8 day, u8 month, i32 year); // construct a date
 u8   day(void) const noexcept;    // get day
 u8   month(void) const noexcept;  // get month
@@ -721,6 +796,7 @@ bool dayIs(const Date& other) const noexcept; // compare with another date
 ### Clock
 
 ```cpp
+Clock();                               // midnight
 Clock(u8 hour, u8 minute, u8 second); // construct a time
 u8   hour(void) const noexcept;       // get hour
 u8   minute(void) const noexcept;     // get minute
@@ -983,7 +1059,7 @@ void   tag(ssv, TileID);              // assign a tag to a tile ID
 void   counterStart(i16) noexcept;    // set starting tile ID offset
 
 void   load(TileTemplate);            // load tile layout
-void   build(void) noexcept;          // build physics and animations (async)
+void   build(void) noexcept;          // build physics and animations
 
 void        applyPhysic(TileID);      // apply physics to a tile type
 void        applyPhysic(ssv);         // apply physics to a tagged tile type
@@ -1105,8 +1181,8 @@ virtual void ldata(const Data&) = 0;  // load from Data
 DataFile(ssv name);           // open or create a data file
 void save(const Data&);       // save raw Data
 void load(Data&);             // load raw Data
-void save(const ISavable&);   // save a savable object
-void load(ISavable&);         // load into a savable object
+void save(const Savable&);    // save a savable object
+void load(Savable&);          // load into a savable object
 
 void        remove(void)      noexcept;    // delete the file
 bool        exist(void) const noexcept;    // check if file exists
@@ -1167,7 +1243,7 @@ void execute(const Frame&);               // set main update function
 void add(Actor&, i16 layer = 0);          // add actor to a layer
 void add(const Frame&, i16 layer = 0);    // add function to a layer
 void remove(Actor&);                      // remove actor from scene
-void update(void);                        // run one frame
+void update(void) const;                  // run one frame
 void active(bool)       noexcept;         // enable/disable active
 bool active(void) const noexcept;         // check if is active
 void setActorActive(Actor&, bool);        // enable/disable a specific actor
@@ -1272,8 +1348,8 @@ template<> Color  rand<Color>(const Color& min, const Color& max) noexcept;     
 
 Color mixColor(f32 saturation = 1.0f, f32 lightness = 0.5f) noexcept;   // random vivid color (HSL)
 
-template<typename T> T choice(const sav<T>&) noexcept;            // random element from span
-std::string choice(const sav<ssv>&) noexcept;        // random string from span
+template<typename T> T choice(const sav<T>&) noexcept; // random element from span
+std::string choice(const sav<ssv>&) noexcept;          // random string from span
 
 std::vector<u8> dice(u8 n, u8 faces) noexcept;  // roll n dice with given face count
 bool chance(f32 probability) noexcept;          // true with given probability (0.0–1.0)
@@ -1473,3 +1549,13 @@ template <typename... Args> inline auto overload(Args&&... args);
 
 !!! info
     Lua script execution requires the `remakeScript` add-on to be built and linked (`COMPONENTS Script`). See [Installation](../learn/introduction/install.md#components) for details.
+
+---
+
+## RE:MAKE-CLI
+
+```bash
+rmk <script>          # run "script", "script.rmk" or "script.lua"
+rmk -p <path>         # add a folder to search scripts in
+rmk -l | -r | -v | -h # list prefixes, reset them, versions, help
+```

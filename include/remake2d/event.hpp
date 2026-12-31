@@ -29,6 +29,7 @@ private:
     EventManager& operator=(const EventManager&) = delete;
 
     void _process(SDL_Event&);
+    void _closeControllers(void) noexcept;
 
 public:
     static EventManager& getInstance(void);
@@ -231,6 +232,7 @@ private:
 
 private:
     friend SDL_GameController* _getOpenController(i32) noexcept;
+    friend class System;
 };
 
 inline EventManager& event = EventManager::getInstance();

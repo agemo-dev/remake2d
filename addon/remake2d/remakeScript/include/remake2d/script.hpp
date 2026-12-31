@@ -8,6 +8,7 @@
 #include <remake2d/error.hpp>
 
 #include <set>
+#include <atomic>
 #include <string>
 #include <filesystem>
 
@@ -28,6 +29,24 @@ namespace sol {
 }
 
 namespace rmk {
+namespace detail {
+
+extern RMK_SCRIPT_API bool luaAlive;
+
+struct LuaCallback {
+    sol::reference fn;
+
+    explicit LuaCallback(sol::protected_function f) : fn(std::move(f)) {}
+
+    LuaCallback(const LuaCallback&)            = delete;
+    LuaCallback& operator=(const LuaCallback&) = delete;
+
+    ~LuaCallback() {
+        if (!luaAlive) fn.abandon();
+    }
+};
+
+} // namespace detail
 
 namespace type {
 

@@ -22,6 +22,7 @@ void SolStateConfig::initLuaAsset(void) noexcept {
         ut["center"]     = &TextureBase::center;
         ut["size"]       = &TextureBase::size;
         ut["realSize"]   = &TextureBase::realSize;
+        ut["shape"]      = [](const TextureBase& t) { return &t.shape(); };
         ut["clip"]       = sol::overload(
             [](TextureBase& self) -> Area  { return self.clip(); },
             [](TextureBase& self, Area& a) { return self.clip(a); }

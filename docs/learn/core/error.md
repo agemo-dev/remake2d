@@ -110,7 +110,7 @@ class ScriptError;
 class PhysicError;
 class TileMapError;
 class SignalError;
-class TrackerError;
+class TimerError;
 ```
 
 !!! warning
@@ -128,5 +128,5 @@ class TrackerError;
 
 ---
 
-[:octicons-arrow-left-24: Previous chapter](../data/lua.md){ .md-button }
+[:octicons-arrow-left-24: Previous chapter](../data/savable.md){ .md-button }
 [Next chapter :octicons-arrow-right-24:](signal.md){ .md-button .md-button--primary }

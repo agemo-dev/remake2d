@@ -3,7 +3,7 @@ project(
     remakeCLI
     VERSION 0.1.0
     LANGUAGES CXX
-    DESCRIPTION "A interpretor for use RE:MAKE 2D on lua"
+    DESCRIPTION "An interpreter to run RE:MAKE 2D Lua scripts"
 )
 
 set(CMAKE_CXX_STANDARD 20)
@@ -25,7 +25,7 @@ endif()
 
 include(GNUInstallDirs)
 
-if(EXISTS "/data/data/com.termux")
+if(EXISTS "/data/data/com.termux" AND CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
     set(CMAKE_INSTALL_PREFIX "/data/data/com.termux/files/usr" CACHE PATH "Install prefix" FORCE)
 endif()
 

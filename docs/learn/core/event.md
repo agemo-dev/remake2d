@@ -190,3 +190,11 @@ rmk::loop.execute(win, [&]() {
 
 [:octicons-arrow-left-24: Previous chapter](signal.md){ .md-button }
 [Next chapter :octicons-arrow-right-24:](tracker.md){ .md-button .md-button--primary }
+
+---
+
+## Pointer and keyboard details
+
+`onPointerDown` and `onPointerUp` give window pixels, whether it's a mouse or a finger (`onFinger*` keep SDL's normalized values).
+`active()` on `onPressA` to `onPressZ` follows your keyboard layout, so AZERTY players get the right keys. Every event of a frame is
+delivered; only mouse position, window move and resize, and "no event" keep the latest one.

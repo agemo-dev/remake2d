@@ -29,7 +29,7 @@ public:
     rmk_baseClass(SmartArrayView);
 
 public:
-    std::vector<MutType> vector (void) const noexcept;
+    std::vector<MutType> vector (void) const;
 
 public:
     ~SmartArrayView (void) = default;

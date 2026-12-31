@@ -93,7 +93,7 @@ All other dependencies are fetched automatically via CMake FetchContent if not a
 
 ## 🎮 Quick start
 
-### With the natif C++
+### With native C++
 
 ```cpp
 #include <remake2d/all/bases.hpp>
@@ -133,3 +133,7 @@ rmk.loop:update()
 ## 📜 License
 
 MIT — free to use, modify and distribute.
+
+### From the command line
+
+`rmk game.lua` runs a Lua script straight away, no C++ needed. See the [CLI page](https://agemo-dev.github.io/remake2d/).

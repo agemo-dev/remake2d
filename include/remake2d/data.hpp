@@ -17,6 +17,11 @@
 #include <list>
 #include <span>
 #include <vector>
+#include <cmath>
+#include <limits>
+#include <optional>
+#include <type_traits>
+#include <initializer_list>
 #include <string>
 #include <variant>
 #include <utility>
@@ -52,6 +57,10 @@ public:
 public:
     Value value;
 
+private:
+    template<typename T, typename V> struct _Holds;
+    template<typename T, typename... A> struct _Holds<T, std::variant<A...>> : std::bool_constant<(std::is_same_v<T, A> || ...)> {};
+
 public:
     Data(void)                  : value(0) {}
     Data(Nil v)                 : value(v) {}
@@ -72,12 +81,12 @@ public:
     Data(ssv v)                 : value(std::string(v))       {}
     Data(std::map<std::string, Data> v) : value(std::move(v)) {}
 
-    Data(sav<std::pair<std::string, Data>> list)
-        : value(std::map<std::string, Data>(list.begin(), list.end())) {}
+    Data(sav<std::pair<std::string, Data>> items)
+        : value(std::map<std::string, Data>(items.begin(), items.end())) {}
 
 public:
-    static Data map(sav<std::pair<std::string, Data>> list) {
-        return Data(list);
+    static Data map(sav<std::pair<std::string, Data>> items) {
+        return Data(items);
     }
 
     static Data list(sav<Data> items) {
@@ -86,9 +95,10 @@ public:
 
 public:
     const Data& operator[](ssv key) const {
-        const auto& m = std::get<std::map<std::string, Data>>(value);
-        auto it = m.find(std::string(key));
-        rmk_dynamicAssertIf(it == m.end(), DataError, error::data::invalid_field);
+        const auto* m = std::get_if<std::map<std::string, Data>>(&value);
+        rmk_dynamicAssertIf(!m, DataError, error::data::invalid_type);
+        auto it = m->find(std::string(key));
+        rmk_dynamicAssertIf(it == m->end(), DataError, error::data::invalid_field);
         return it->second;
     }
 
@@ -97,22 +107,51 @@ public:
     }
 
     const Data& operator[](usize idx) const {
-        const auto& v = std::get<std::vector<Data>>(value);
-        rmk_dynamicAssertIf(idx >= v.size(), DataError, error::data::invalid_field);
-        return v[idx];
+        const auto* v = std::get_if<std::vector<Data>>(&value);
+        rmk_dynamicAssertIf(!v, DataError, error::data::invalid_type);
+        rmk_dynamicAssertIf(idx >= v->size(), DataError, error::data::invalid_field);
+        return (*v)[idx];
+    }
+
+    template<typename T>
+    std::optional<T> _as(void) const {
+        if constexpr (_Holds<T, Value>::value) {
+            if (const T* v = std::get_if<T>(&value)) return *v;
+        }
+        if constexpr (std::is_arithmetic_v<T> && !std::is_same_v<T, bool>) {
+            return std::visit([](const auto& v) -> std::optional<T> {
+                using V = std::decay_t<decltype(v)>;
+                if constexpr (std::is_arithmetic_v<V> && !std::is_same_v<V, bool>) {
+                    if constexpr (std::is_integral_v<T>) {
+                        const fmax x = (fmax)v;
+                        if (x != std::floor(x) || x < (fmax)std::numeric_limits<T>::lowest()
+                                               || x > (fmax)std::numeric_limits<T>::max()) return std::nullopt;
+                    }
+                    return (T)v;
+                } else {
+                    return std::nullopt;
+                }
+            }, value);
+        } else if constexpr (std::is_same_v<T, Fact2d> || std::is_same_v<T, Grid2d>) {
+            const Vec2d* v = std::get_if<Vec2d>(&value);
+            if (v && (std::is_same_v<T, Fact2d> || (v->x >= 0 && v->y >= 0)))
+                return T((decltype(T::x))v->x, (decltype(T::y))v->y);
+        }
+        return std::nullopt;
     }
 
     template<typename T>
     T get(ssv key) const {
-        const Data& d = (*this)[key];
-        if (!std::holds_alternative<T>(d.value)) throw DataError(error::data::invalid_type);
-        return std::get<T>(d.value);
+        const std::optional<T> v = (*this)[key]._as<T>();
+        if (!v) throw DataError(error::data::invalid_type);
+        return *v;
     }
 
     template<typename T>
     operator T () const {
-        rmk_dynamicAssertIf(!std::holds_alternative<T>(value), DataError, error::data::invalid_type);
-        return std::get<T>(value);
+        const std::optional<T> v = _as<T>();
+        rmk_dynamicAssertIf(!v, DataError, error::data::invalid_type);
+        return *v;
     }
 
     nlohmann::json _toJson(void) const;

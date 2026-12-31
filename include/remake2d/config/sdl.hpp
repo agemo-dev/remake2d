@@ -57,6 +57,7 @@ public:
     i32          fontAscent(TTF_Font*)                                 const noexcept;
 
     bool  keyPressed(i32)                     const noexcept;
+    i32   scancodeFromKey(i32)                const noexcept;
     i32   numJoysticks(void)                  const noexcept;
     i32   joystickInstanceId(i32)             const noexcept;
     bool  controllerButtonPressed(SDL_GameController*, i32) const noexcept;

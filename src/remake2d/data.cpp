@@ -52,17 +52,24 @@ Json Data::_toJson(void) const {
 
 Data Data::_fromJson(const Json& j) {
     if (j.is_object()) {
-        std::map<std::string, Data> m;
+        const auto numbers = [&j](std::initializer_list<const char*> keys) {
+            if (j.size() != keys.size()) return false;
+            for (const char* k : keys) {
+                if (!j.contains(k) || !j[k].is_number()) return false;
+            }
+            return true;
+        };
 
-        if (j.contains("x") && j.contains("y") && j.size() == 2)
+        if (numbers({"x", "y"}))
             return Data(Vec2d{j["x"].get<f32>(), j["y"].get<f32>()});
-        else if (j.contains("w") && j.contains("h") && j.size() == 2)
+        if (numbers({"w", "h"}))
             return Data(Dim2d{j["w"].get<f32>(), j["h"].get<f32>()});
-        else if (j.contains("r") && j.contains("g") && j.contains("b") && j.contains("a") && j.size() == 4)
+        if (numbers({"r", "g", "b", "a"}))
             return Data(Color{j["r"].get<byte>(), j["g"].get<byte>(), j["b"].get<byte>(), j["a"].get<byte>()});
-        else if (j.contains("x") && j.contains("y") && j.contains("w") && j.contains("h") && j.size() == 4)
+        if (numbers({"x", "y", "w", "h"}))
             return Data(Area{j["x"].get<i32>(), j["y"].get<i32>(), j["w"].get<i32>(), j["h"].get<i32>()});
 
+        std::map<std::string, Data> m;
         for (auto& [k, v] : j.items()) m[k] = _fromJson(v);
         return Data(std::move(m));
     }
@@ -80,10 +87,10 @@ Data Data::_fromJson(const Json& j) {
 }
 
 
-DataFile::DataFile(ssv name) : m_name(name) {
+DataFile::DataFile(ssv file) : m_name(file) {
     if (!data.initialized()) data._init();
     std::filesystem::path p = data.root() + "/json";
-    p /= std::string(name) + ".json";
+    p /= std::string(file) + ".json";
 
     file::createParentPath(p.string());
 
@@ -112,8 +119,8 @@ SaveManager& SaveManager::getInstance(void) noexcept {
     return instance;
 }
 
-void SaveManager::root(ssv path) noexcept {
-    m_root = std::string(path);
+void SaveManager::root(ssv folder) noexcept {
+    m_root = std::string(folder);
     if (m_initialized) std::filesystem::create_directories(m_root);
 }
 
@@ -131,14 +138,18 @@ void DataFile::save(const Data& dat) {
     file << j.dump(4);
 }
 
+static Json _parseFile(const std::string& path) {
+    std::ifstream file(path);
+    Json j = Json::parse(file, nullptr, false);
+    rmk_dynamicAssertIf(j.is_discarded(), rmk::DataError, error::data::corrupted_file);
+    return j;
+}
+
 void DataFile::load(Data& dat) {
     if (!std::filesystem::exists(m_path)) {
         rmk_dynamicAssert(rmk::DataError, error::data::file_not_found);
     }
-    std::ifstream file(m_path);
-    Json j;
-    file >> j;
-    dat = Data::_fromJson(j);
+    dat = Data::_fromJson(_parseFile(m_path));
 }
 
 void DataFile::save(const Savable& obj) {
@@ -152,10 +163,7 @@ void DataFile::load(Savable& obj) {
     if (!std::filesystem::exists(m_path)) {
         rmk_dynamicAssert(rmk::DataError, error::data::file_not_found);
     }
-    std::ifstream file(m_path);
-    Json j;
-    file >> j;
-    Data d = Data::_fromJson(j);
+    Data d = Data::_fromJson(_parseFile(m_path));
     obj.ldata(d);
 }
 

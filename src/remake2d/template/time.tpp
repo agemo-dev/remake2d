@@ -11,17 +11,14 @@ template <typename D> fmax ClockBase::count(void) const noexcept {
 }
 
 template <typename D> fmax Chronometer::elapsedTime(void) noexcept {
-    if (m_paused && !m_resumed)  _resume();
-    if (m_started && !m_stopped) _stop();
+    if (!m_started) return 0.0;
 
-    auto duration = std::chrono::duration_cast<D>(
-        m_end_point - m_start_point
-    );
-    fmax c = static_cast<fmax>(duration.count());
-    fmax pause = std::chrono::duration_cast<D>(time::Millisecond(m_pause_time)).count();
+    const t_point end = m_stopped ? m_end_point
+                      : m_paused  ? m_pause_point
+                      : std::chrono::steady_clock::now();
 
-    c -= pause;
-    return c;
+    const fmax total = static_cast<fmax>(std::chrono::duration_cast<D>(end - m_start_point).count());
+    return total - static_cast<fmax>(std::chrono::duration_cast<D>(time::Millisecond(m_pause_time)).count());
 }
 
 } //namespace rmk

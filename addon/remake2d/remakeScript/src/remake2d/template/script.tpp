@@ -38,6 +38,30 @@ concept _HasOS = requires(std::ostream& os, const T& a) { { os << a } -> std::co
 } // namespace type
 
 namespace detail {
+    template<typename F> struct LuaGuard;
+
+    template<typename R, typename... A>
+    struct LuaGuard<std::function<R(A...)>> {
+        static std::function<R(A...)> wrap(sol::protected_function f) {
+            auto cb = std::make_shared<LuaCallback>(std::move(f));
+
+            return [cb](A... args) -> R {
+                if (!luaAlive) {
+                    if constexpr (std::is_void_v<R>) return;
+                    else return R{};
+                }
+
+                sol::protected_function call(cb->fn);
+                sol::protected_function_result result = call(args...);
+                if (!result.valid()) {
+                    const sol::error e = result;
+                    rmk_dynamicAssert(rmk::ScriptError, e.what());
+                }
+                if constexpr (!std::is_void_v<R>) return result.template get<R>();
+            };
+        }
+    };
+
     template<typename T, typename M> struct RebindMember { using type = M; };
 
     template<typename T, typename R, typename C, typename... A>
@@ -52,6 +76,21 @@ namespace detail {
     template<typename T, typename M>
     constexpr auto bindTo(M m) { return static_cast<typename RebindMember<T, M>::type>(m); }
 }
+
+struct _LuaBinding {
+    template<typename T, typename... A>
+    static void bind(SolState::Type& ut, void(*)(A...)) {
+        const auto add = [&ut](const char* name, signal::edgemode mode) {
+            ut[name] = [mode](T& target, sol::protected_function cond, A... args) {
+                target._bindMain(detail::LuaGuard<typename T::Condition>::wrap(std::move(cond)), mode, args...);
+            };
+        };
+        add("bind",        signal::edgemode::level);
+        add("bindRising",  signal::edgemode::rising);
+        add("bindFalling", signal::edgemode::falling);
+        add("bindChange",  signal::edgemode::both);
+    }
+};
 
 template<typename T, typename... Ctors, typename B, typename... Fields>
 void SolState::registerType(ssv name, std::function<void(SolState::Type&)> init, B base_tuple, Fields... fields) {
@@ -92,14 +131,12 @@ template<typename T>
 void SolState::_generateSpecialType(SolState::Type& ut) noexcept {
 
     if constexpr (IsSignal<T>) {
-        ut["join"]        = detail::bindTo<T>(&T::join);
-        ut["joinOnce"]    = detail::bindTo<T>(&T::joinOnce);
-        ut["joinPriority"]= detail::bindTo<T>(&T::joinPriority);
-        ut["emit"]        = detail::bindTo<T>(&T::emit);
-        ut["bind"]        = detail::bindTo<T>(&T::bind);
-        ut["bindRising"]  = detail::bindTo<T>(&T::bindRising);
-        ut["bindFalling"] = detail::bindTo<T>(&T::bindFalling);
-        ut["bindChange"]  = detail::bindTo<T>(&T::bindChange);
+        using Slot = typename T::Function;
+        ut["join"]         = [](T& target, sol::protected_function f) { target.join(detail::LuaGuard<Slot>::wrap(std::move(f))); };
+        ut["joinOnce"]     = [](T& target, sol::protected_function f) { target.joinOnce(detail::LuaGuard<Slot>::wrap(std::move(f))); };
+        ut["joinPriority"] = [](T& target, sol::protected_function f) { target.joinPriority(detail::LuaGuard<Slot>::wrap(std::move(f))); };
+        ut["emit"]         = detail::bindTo<T>(&T::emit);
+        _LuaBinding::bind<T>(ut, typename T::FunctionPointer{nullptr});
         ut["start"]       = detail::bindTo<T>(&T::start);
         ut["stop"]        = detail::bindTo<T>(&T::stop);
         ut["count"]       = detail::bindTo<T>(&T::count);

@@ -59,6 +59,10 @@ void SolStateConfig::initLuaEntity(void) noexcept {
             [](DynamicBody& self) { return self.infiniteBounce(); },
             [](DynamicBody& self, bool s) { self.infiniteBounce(s); }
         );
+        ut["fixedRotation"]   = sol::overload(
+            [](DynamicBody& self) { return self.fixedRotation(); },
+            [](DynamicBody& self, bool s) { self.fixedRotation(s); }
+        );
         ut["friction"]         = sol::overload(
             [](DynamicBody& self) { return self.friction(); },
             [](DynamicBody& self, f32 f) { self.friction(f); }

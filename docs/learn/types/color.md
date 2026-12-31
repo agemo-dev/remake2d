@@ -190,4 +190,4 @@ rmk::Color result = hsl;
 ---
 
 [:octicons-arrow-left-24: Previous Chapter](area.md){ .md-button }
-[Next Chapter :octicons-arrow-right-24:](trait.md){ .md-button .md-button--primary }
+[Next Chapter :octicons-arrow-right-24:](view.md){ .md-button .md-button--primary }

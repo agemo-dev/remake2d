@@ -166,41 +166,4 @@ time::Year        operator""_y(unsigned long long val)   noexcept { return time:
 } //namespace literal
 } //namespace time
 
-bool operator==(const Date& a, const Date& b) noexcept { return a.dayIs(b); }
-bool operator!=(const Date& a, const Date& b) noexcept { return !a.dayIs(b); }
-
-bool operator<(const Date& a, const Date& b) noexcept {
-    if (a.year()  != b.year())  return a.year()  < b.year();
-    if (a.month() != b.month()) return a.month() < b.month();
-    return a.day() < b.day();
-}
-
-bool operator>(const Date& a, const Date& b)  noexcept {
-    if (a.year()  != b.year())  return a.year()  > b.year();
-    if (a.month() != b.month()) return a.month() > b.month();
-    return a.day() > b.day();
-}
-
-bool operator<=(const Date& a, const Date& b) noexcept { return a < b || a == b; }
-bool operator>=(const Date& a, const Date& b) noexcept { return a > b || a == b; }
-
-
-bool operator==(const Clock& a, const Clock& b) noexcept { return a.timeIs(b); }
-bool operator!=(const Clock& a, const Clock& b) noexcept { return !a.timeIs(b); }
-
-bool operator<(const Clock& a, const Clock& b) noexcept {
-    if (a.hour()   != b.hour())   return a.hour()   < b.hour();
-    if (a.minute() != b.minute()) return a.minute() < b.minute();
-    return a.second() < b.second();
-}
-
-bool operator>(const Clock& a, const Clock& b)  noexcept {
-    if (a.hour()   != b.hour())   return a.hour()   > b.hour();
-    if (a.minute() != b.minute()) return a.minute() > b.minute();
-    return a.second() > b.second();
-}
-
-bool operator<=(const Clock& a, const Clock& b) noexcept { return a < b || a == b; }
-bool operator>=(const Clock& a, const Clock& b) noexcept { return a > b || a == b; }
-
 } //namespace rmk

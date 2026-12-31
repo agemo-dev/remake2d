@@ -3,10 +3,12 @@
 
 #include <remake2d/window.hpp>
 
+#include <algorithm>
+
 namespace rmk {
 
 template<IsShape S>
-Texture<S>::Texture(ssv path, const S& shape) : m_shape(shape) {
+Texture<S>::Texture(ssv path, const S& bounds) : m_shape(bounds) {
     m_surface.data  = sdl.load(path);
 
     if (!m_surface.data) rmk_dynamicAssert(rmk::TextureError, (std::string(error::texture::surface_no_load) + " : " + sdl.getImageError()));
@@ -18,7 +20,7 @@ Texture<S>::Texture(ssv path, const S& shape) : m_shape(shape) {
         TextureData td;
         td.texture = sdl.createTextureFromSurface(win->m_renderer, m_surface.data);
         if (!td.texture) rmk_dynamicAssert(rmk::TextureError, (std::string(error::texture::texture_no_load) + " : " + sdl.getError()));
-        m_textures[win->m_renderer] = td;
+        m_textures[win->ID()] = td;
     }
 
     _dirty(true);
@@ -37,14 +39,14 @@ Texture<S>& Texture<S>::operator=(const Texture<S>& other) {
 }
 
 template<IsShape S>
-void Texture<S>::move(const Vec2d& center) noexcept {
-    m_shape.move(center);
+void Texture<S>::move(const Vec2d& pos) noexcept {
+    m_shape.move(pos);
     _dirty(true);
 }
 
 template<IsShape S>
-void Texture<S>::translate(const Vec2d& delta) noexcept {
-    m_shape.translate(delta);
+void Texture<S>::translate(const Vec2d& dist) noexcept {
+    m_shape.translate(dist);
     _dirty(true);
 }
 
@@ -61,14 +63,14 @@ void Texture<S>::scale(const Fact2d& scaling) noexcept {
 }
 
 template<IsShape S>
-void Texture<S>::resize(const Dim2d& size) noexcept {
-    m_shape.resize(size);
+void Texture<S>::resize(const Dim2d& dim) noexcept {
+    m_shape.resize(dim);
     _dirty(true);
 }
 
 template<IsShape S>
-void Texture<S>::transform(const Vec2d& center, f32 angle, const Fact2d& scaling) noexcept {
-    m_shape.transform(center, angle, scaling);
+void Texture<S>::transform(const Vec2d& dist, f32 angle, const Fact2d& scaling) noexcept {
+    m_shape.transform(dist, angle, scaling);
     _dirty(true);
 }
 
@@ -94,12 +96,12 @@ Dim2d Texture<S>::realSize(void) const noexcept {
 }
 
 template<IsShape S>
-void Texture<S>::clip(const Area& area) noexcept {
-    m_clip_pos  = area.pos();
-    m_clip_size = area.size();
+void Texture<S>::clip(const Area& zone) noexcept {
+    m_clip_pos  = zone.pos();
+    m_clip_size = zone.size();
 
     if (m_clip_size > 0) {
-        m_srcrect  = area;
+        m_srcrect  = zone;
         m_use_clip = true;
     } else {
         unclip();
@@ -145,14 +147,40 @@ void Texture<S>::_copy(const Texture<S>& other) noexcept {
     this->m_uvs        = other.m_uvs;
     this->m_flip_x     = other.m_flip_x;
     this->m_flip_y     = other.m_flip_y;
+    this->color(other.color());
+    this->layer(other.layer());
+    this->overridden   = other.overridden;
 
-    for (auto& [renderer, _] : other.m_textures) {
-        TextureData td;
-        td.texture = sdl.createTextureFromSurface(renderer, this->m_surface.data);
-        td.current_color = rmk::color::white;
-        this->m_textures[renderer] = td;
-    }
+    _releaseTextures();
     this->_dirty(true);
+}
+
+template<IsShape S>
+void Texture<S>::_releaseTextures(void) noexcept {
+    for (auto& entry : m_textures) {
+        const u32 id = entry.first;
+        const bool alive = std::any_of(xwindow.m_windows.begin(), xwindow.m_windows.end(),
+            [id](const Tracker<Window>& win) { return win && win->ID() == id; });
+        if (alive && entry.second.texture) sdl.destroyTexture(entry.second.texture);
+    }
+    m_textures.clear();
+}
+
+template<IsShape S>
+Texture<S>& Texture<S>::operator=(Texture<S>&& other) noexcept {
+    if (this != &other) {
+        _releaseTextures();
+        TextureBase::operator=(std::move(other));
+        m_shape     = std::move(other.m_shape);
+        m_srcrect   = other.m_srcrect;
+        m_clip_pos  = other.m_clip_pos;
+        m_clip_size = other.m_clip_size;
+        m_real_size = other.m_real_size;
+        m_surface   = std::move(other.m_surface);
+        m_uvs       = std::move(other.m_uvs);
+        m_textures  = std::move(other.m_textures);
+    }
+    return *this;
 }
 
 template<IsShape S>
@@ -175,7 +203,7 @@ void Texture<S>::_calculateVertices(const Tracker<Window>& win) const noexcept {
 
     if (_fill_cache_.empty()) _fill_cache_.emplace_back();
     auto& batch    = _fill_cache_.front();
-    batch.texture  = _ownerTexture(win->m_renderer);
+    batch.texture  = _ownerTexture(win->ID(), win->m_renderer);
     batch.vertices.clear();
     batch.vertices.reserve((n - 2) * 3);
 
@@ -219,8 +247,8 @@ void Texture<S>::_computeUVs(void) const noexcept {
 }
 
 template<IsShape S>
-SDL_Texture* Texture<S>::_ownerTexture(SDL_Renderer* renderer) const noexcept {
-    auto it = m_textures.find(renderer);
+SDL_Texture* Texture<S>::_ownerTexture(u32 windowID, SDL_Renderer* renderer) const noexcept {
+    auto it = m_textures.find(windowID);
     if (it != m_textures.end()) return it->second.texture;
 
     TextureData td;
@@ -228,17 +256,14 @@ SDL_Texture* Texture<S>::_ownerTexture(SDL_Renderer* renderer) const noexcept {
     if (!td.texture) {
         rmk_dynamicAssert(rmk::TextureError, (std::string(error::texture::texture_no_load) + " : " + sdl.getError()));
     }
-    m_textures[renderer] = td;
+    m_textures[windowID] = td;
 
     return td.texture;
 }
 
 template<IsShape S>
 Texture<S>::~Texture(void) {
-    for (auto& [_, data] : m_textures) {
-        if (data.texture) sdl.destroyTexture(data.texture);
-    }
-    m_textures.clear();
+    _releaseTextures();
 }
 
 } // namespace rmk

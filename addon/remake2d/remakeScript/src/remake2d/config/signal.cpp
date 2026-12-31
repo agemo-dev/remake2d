@@ -34,6 +34,7 @@ void SolStateConfig::initLuaSignal(void) noexcept {
         ut["active"] = &_EventSignal<u32, Vec2d>::active;
     });
 
+    script._registerEngineType<Signal<>>                               ("Signal::void");
     script._registerEngineType<_PhysicSignal<>>                                        ("_PhysicSignal::void");
     script._registerEngineType<_PhysicSignal<Tracker<DynamicBody>>>                    ("_PhysicSignal::DynamicBody");
     script._registerEngineType<_PhysicSignal<Tracker<PhysicBody>, Tracker<PhysicBody>>>("_PhysicSignal::PhysicBody_PhysicBody");

@@ -2,7 +2,7 @@
 
 namespace rmk {
 
-std::string SmartStringView::string (void) const noexcept {
+std::string SmartStringView::string (void) const {
     return std::string(view());
 }
 

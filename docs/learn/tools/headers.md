@@ -208,3 +208,11 @@ type** modules:
 
 [:octicons-arrow-left-24: Previous chapter](random.md){ .md-button }
 [Next chapter :octicons-arrow-right-24:](../data/data.md){ .md-button .md-button--primary }
+
+---
+
+## `ssv` and `sav<T>`
+
+You'll see them in many signatures. `ssv` (`SmartStringView`) accepts any string without copying it, and `sav<T>` (`SmartArrayView<T>`)
+does the same for lists: an `std::array`, an `std::vector`, a C array or a `{ a, b, c }` all fit. `String` is the engine's owning string.
+Just pass what you have and the engine takes care of the rest.

@@ -21,9 +21,12 @@ public:
     template<IsBasicString T> SmartStringView(T&&);
 
 public:
-    std::string string (void) const noexcept;
+    std::string string (void) const;
 
 public:
+    bool operator==(const SmartStringView& other) const noexcept {
+        return view() == other.view();
+    }
     auto operator<=>(const SmartStringView& other) const noexcept {
         return view() <=> other.view();
     }

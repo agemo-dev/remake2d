@@ -34,7 +34,7 @@ Let's declare a shape named triangle with derived type `Triangle`:
 rmk::Triangle triangle({200, 200}, {50, 50});
 ```
 
-Numbers limit point are reprenseted by following enumeration:
+Numbers limit point are represented by following enumeration:
 
 ```cpp
 enum class point : u8 {
@@ -234,3 +234,11 @@ class Circle    : public Ellipse;   // circle (w == h enforced)
 
 [:octicons-arrow-left-24: Previous chapter](loop.md){ .md-button }
 [Next chapter :octicons-arrow-right-24:](viewport.md){ .md-button .md-button--primary }
+
+---
+
+## Reading the points
+
+```cpp
+const std::array<Vec2d, PointCount>& points(void) const noexcept; // every vertex of the shape
+```

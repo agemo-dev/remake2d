@@ -10,11 +10,12 @@
 #include <functional>
 #include <coroutine>
 #include <algorithm>
-#include <optional>
 #include <concepts>
+#include <atomic>
 #include <utility>
 #include <memory>
 #include <thread>
+#include <mutex>
 #include <vector>
 #include <queue>
 
@@ -23,8 +24,8 @@
 
 namespace rmk {
 
-inline u64 _thread_id_counter{0};
-inline u64 _croutine_id_counter{0};
+inline std::atomic<u64> _thread_id_counter{0};
+inline std::atomic<u64> _croutine_id_counter{0};
 
 constexpr u32 CROUTINE_PER_THREAD = 15;
 
@@ -73,16 +74,45 @@ public:
     ~Task(void);
 };
 
+struct _CroutineState;
+
 struct _CroutineEntry {
-    std::coroutine_handle<> handle;
-    CroutineBase*           owner{nullptr};
-    u64*                    major_id{nullptr};
-    bool*                   running{nullptr};
+    std::coroutine_handle<>         handle{};
+    CroutineBase*                   owner{nullptr};
+    std::shared_ptr<_CroutineState> state{};
+    croutine::priority              priority{croutine::priority::user};
+};
+
+enum class _croutine_step : u8 { idle, queued, running, awaiting };
+
+// Shared by a Croutine and the workers so neither one can free it under the other's feet.
+// `step` says who owns the coroutine frame : only whoever moved it to `running` may resume it.
+struct _CroutineState {
+    // declared before `task` so it is destroyed after it : the frame refers to the lambda captures
+    std::shared_ptr<void>       closure;
+    Task                        task;
+    std::atomic<_croutine_step> step{_croutine_step::idle};
+    std::atomic<bool>           stopped{false};
+    std::atomic<u64>            worker{0};
+    std::mutex                  mtx;
+    bool                        finished{false};
+    std::vector<_CroutineEntry> waiters;
+
+    _CroutineState(std::shared_ptr<void> fn, Task&& t) noexcept : closure(std::move(fn)), task(std::move(t)) {}
+
+    bool advance(_croutine_step from, _croutine_step to) noexcept { return step.compare_exchange_strong(from, to); }
+    bool busy(void) const noexcept {
+        const _croutine_step s = step.load();
+        return s == _croutine_step::queued || s == _croutine_step::running;
+    }
+
+    void finish(void)  noexcept;
+    void cancel(void)  noexcept;
+    void release(void) noexcept;
 };
 
 class CroutineBase {
 public:
-    std::coroutine_handle<> m_continuation{};
     croutine::priority      m_priority{croutine::priority::user};
     virtual void resume(void)        noexcept = 0;
     virtual void stop(void)          noexcept = 0;
@@ -94,6 +124,8 @@ public:
 public:
     virtual ~CroutineBase(void) = default;
 };
+
+bool _parkCurrent(_CroutineState&, std::coroutine_handle<>) noexcept;
 
 CroutineBase* self(void) noexcept;
 
@@ -109,7 +141,7 @@ private:
     std::condition_variable_any  m_cv;
     bool                         m_running{true};
     u64                          m_id{_thread_id_counter += 1};
-    std::atomic<u8>              m_count{0};
+    std::atomic<u32>             m_count{0};
     std::jthread                 m_thread;
 
 public:
@@ -125,6 +157,7 @@ public:
 
 private:
     void _loop(std::stop_token);
+    void _run(const _CroutineEntry&);
 
 public:
     ~ThreadWorker(void);
@@ -132,8 +165,8 @@ public:
 
 class CroutinePool {
 private:
-    mutable std::mutex m_user_mtx;
-    bool               m_is_init{false};
+    mutable std::mutex m_mtx;
+    std::atomic<bool>  m_is_init{false};
     u32                m_max_user;
 
 private:
@@ -164,11 +197,8 @@ inline CroutinePool& croutinePool = CroutinePool::getInstance();
 template<typename Derived>
 class CroutineImpl : public CroutineBase {
 protected:
-    std::optional<Task> m_task;
-    bool   m_running{false};
-    bool   m_stopped{false};
-    u64    m_major_id{0};
-    u64    m_coro_id{_croutine_id_counter += 1};
+    std::shared_ptr<_CroutineState> m_state{};
+    u64                             m_coro_id{_croutine_id_counter += 1};
 
 public:
     CroutineImpl(void);
@@ -188,6 +218,7 @@ public:
 
 protected:
     _CroutineEntry _makeEntry(void) noexcept;
+    void           _start(std::shared_ptr<void>, Task&&);
 };
 
 template<typename... Args>
@@ -196,16 +227,16 @@ class Croutine : public CroutineImpl<Croutine<Args...>> {
 
 private:
     using FuncType = std::function<Task(Args...)>;
-    FuncType m_function;
+    std::shared_ptr<FuncType> m_function;
 
-    void _construct(void);
-    void _destruct(void);
+    static void _construct(void);
+    static void _destruct(void);
 
 public:
     Croutine(void) = default;
 
     template<typename F>
-    explicit Croutine(F&& function) : m_function(std::forward<F>(function)) {}
+    explicit Croutine(F&& function) : m_function(std::make_shared<FuncType>(std::forward<F>(function))) {}
 
     Croutine(const Croutine&)            = delete;
     Croutine& operator=(const Croutine&) = delete;
@@ -222,16 +253,16 @@ class Croutine<> : public CroutineImpl<Croutine<>> {
 
 private:
     using FuncType = std::function<Task(void)>;
-    FuncType m_function;
+    std::shared_ptr<FuncType> m_function;
 
-    void _construct(void);
-    void _destruct(void);
+    static void _construct(void);
+    static void _destruct(void);
 
 public:
     Croutine(void) = default;
 
     template<typename F>
-    explicit Croutine(F&& function) : m_function(std::forward<F>(function)) {}
+    explicit Croutine(F&& function) : m_function(std::make_shared<FuncType>(std::forward<F>(function))) {}
 
     Croutine(const Croutine&)            = delete;
     Croutine& operator=(const Croutine&) = delete;
@@ -255,16 +286,16 @@ class _EngineCroutine : public CroutineImpl<_EngineCroutine> {
 
 private:
     using FuncType = std::function<Task(void)>;
-    FuncType m_function;
+    std::shared_ptr<FuncType> m_function;
 
-    void _construct(void) {}
-    void _destruct(void)  {}
+    static void _construct(void) {}
+    static void _destruct(void)  {}
 
 public:
     _EngineCroutine(void) = default;
 
     template<typename F>
-    explicit _EngineCroutine(F&& function) : m_function(std::forward<F>(function)) {}
+    explicit _EngineCroutine(F&& function) : m_function(std::make_shared<FuncType>(std::forward<F>(function))) {}
 
     _EngineCroutine(const _EngineCroutine&)            = delete;
     _EngineCroutine& operator=(const _EngineCroutine&) = delete;

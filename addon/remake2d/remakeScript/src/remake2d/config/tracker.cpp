@@ -1,4 +1,7 @@
 #include <remake2d/script.hpp>
+#include <remake2d/time.hpp>
+#include <remake2d/sound.hpp>
+#include <remake2d/parallax.hpp>
 #include <remake2d/camera.hpp>
 #include <remake2d/tracker.hpp>
 #include <remake2d/all/bases.hpp>
@@ -22,19 +25,19 @@ void SolStateConfig::initLuaTracker(void) noexcept {
     script._registerEngineType<Tracker<DynamicBody>>        ("Tracker::DynamicBody");
     script._registerEngineType<Tracker<Window::Viewport>>   ("Tracker::Window::Viewport");
 
-    script._registerEngineType<UnsafeTracker<Actor>>              ("UnsafeTracker::Actor");
-    script._registerEngineType<UnsafeTracker<Scene>>              ("UnsafeTracker::Scene");
-    script._registerEngineType<UnsafeTracker<Window>>             ("UnsafeTracker::Window");
-    script._registerEngineType<UnsafeTracker<Camera>>             ("UnsafeTracker::Camera");
-    script._registerEngineType<UnsafeTracker<Updatable>>          ("UnsafeTracker::Updatable");
-    script._registerEngineType<UnsafeTracker<Trackable>>          ("UnsafeTracker::Trackable");
-    script._registerEngineType<UnsafeTracker<Animation>>          ("UnsafeTracker::Animation");
-    script._registerEngineType<UnsafeTracker<Followable>>         ("UnsafeTracker::Followable");
-    script._registerEngineType<UnsafeTracker<PhysicBody>>         ("UnsafeTracker::PhysicBody");
-    script._registerEngineType<UnsafeTracker<StaticBody>>         ("UnsafeTracker::StaticBody");
-    script._registerEngineType<UnsafeTracker<DynamicBody>>        ("UnsafeTracker::DynamicBody");
-    script._registerEngineType<UnsafeTracker<Window::Viewport>>   ("UnsafeTracker::Window::Viewport");
+    script._registerEngineType<Tracker<Script>>             ("Tracker::Script");
+    script._registerEngineType<Tracker<Timer>>              ("Tracker::Timer");
+    script._registerEngineType<Tracker<Parallax>>           ("Tracker::Parallax");
+    script._registerEngineType<Tracker<Music>>              ("Tracker::Music");
+    script._registerEngineType<Tracker<SFX>>                ("Tracker::SFX");
 
+    // Tracker<T> is UnsafeTracker<T> : one usertype, two names
+    script.m_state["rmk"]["UnsafeTracker"] = script.m_state["rmk"]["Tracker"].get<sol::table>();
+    for (const char* name : { "Actor", "Scene", "Window", "Camera", "Updatable", "Trackable", "Animation", "Followable",
+                              "PhysicBody", "StaticBody", "DynamicBody", "Window::Viewport", "Script", "Timer",
+                              "Parallax", "Music", "SFX" }) {
+        script.m_loaded_types.insert(std::string("rmk::UnsafeTracker::") + name);
+    }
 }
 
 } // namespace rmk

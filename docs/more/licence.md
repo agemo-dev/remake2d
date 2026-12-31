@@ -28,11 +28,11 @@ SOFTWARE.
 
 ---
 
-## Dependancies
+## Dependencies
 
 licence of all **RE:MAKE 2D** dependencies:
 
-| Librairy | License | Link |
+| Library | License | Link |
 |---|---|---|
 | SDL2 | Zlib | [libsdl.org](https://libsdl.org) |
 | SDL2_image | Zlib | [libsdl.org](https://libsdl.org) |
@@ -48,7 +48,7 @@ licence of all **RE:MAKE 2D** dependencies:
 
 ## Add-ons
 
-licence and version of RE:MAKE 2D Add-ons:
+licence and version of *RE:MAKE 2D* Add-ons:
 
 | Add-ons | License | Version | Adding Version |
 |---|---|---|---|

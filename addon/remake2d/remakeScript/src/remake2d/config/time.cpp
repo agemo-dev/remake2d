@@ -64,7 +64,10 @@ void SolStateConfig::initLuaTime (void) noexcept {
         ut["start"]       = &Timer::start;
         ut["pause"]       = &Timer::pause;
         ut["resume"]      = &Timer::resume;
-        ut["repeat"]      = &Timer::repeat;
+        ut["repeat"]      = sol::overload(
+            [](Timer& self)         { return self.repeat(); },
+            [](Timer& self, bool s) { self.repeat(s); }
+        );
         ut["stop"]        = &Timer::stop;
         ut["limit"]       = sol::overload(
             [](Timer& t) { return t.limit(); },

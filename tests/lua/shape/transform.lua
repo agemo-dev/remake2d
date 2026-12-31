@@ -32,7 +32,7 @@ rmk.event.onPressDown:join(function()
 end)
 
 print([[
-COMMAMDS :
+COMMANDS :
     - key 'R'     : rotate form 45°
     - key 'G'     : grown form 50 %
     - key 'S'     : shrank form 50 %

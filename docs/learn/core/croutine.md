@@ -223,3 +223,12 @@ reader.run();
 
 [:octicons-arrow-left-24: Previous chapter](tracker.md){ .md-button }
 [Next chapter :octicons-arrow-right-24:](system.md){ .md-button .md-button--primary }
+
+---
+
+## Good to know about `rmk_await`
+
+It really waits for the **end** of the other C-Routine, even if that one pauses many times along the way. So make sure someone keeps
+resuming it, otherwise you'll wait forever (stopping it also releases whoever is waiting). And call it straight from the C-Routine's own
+function: inside a helper `rmk::Task` that you `co_await`, it doesn't wait.
+

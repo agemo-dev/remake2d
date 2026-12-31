@@ -93,3 +93,11 @@ cooldown.repeat(true);
 
 [:octicons-arrow-left-24: Previous chapter](delta.md){ .md-button }
 [Next chapter :octicons-arrow-right-24:](chrono.md){ .md-button .md-button--primary }
+
+---
+
+## Elapsed, one shot or repeating
+
+For a one shot timer, `elapsed()` turns `true` when time is up and stays that way until you `start()` it again. A repeating timer only
+says `true` during the frame where it fired, then quietly starts its next round. `resume()` only wakes up a timer you paused, and
+`stop()` resets it completely.

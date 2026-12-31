@@ -56,15 +56,15 @@ void Scene::remove(Actor& actor) {
     }
 }
 
-void Scene::setLayerActive(i16 layer, bool active) {
+void Scene::setLayerActive(i16 layer, bool stat) {
     auto range = m_actors_map.equal_range(layer);
     for (auto it = range.first; it != range.second; ++it) {
-        it->second->active(active);
+        if (it->second) it->second->active(stat);
     }
 }
 
-void Scene::setActorActive(Actor& actor, bool active) {
-    actor.active(active);
+void Scene::setActorActive(Actor& actor, bool stat) {
+    actor.active(stat);
 }
 
 void Scene::active(bool stat) noexcept {
@@ -84,18 +84,18 @@ void Scene::update(void) const {
     for (auto& actor : m_actors_cache) {
         if (!actor || !actor->active()) continue;
         actor->update();
-        actor->_updates();
+        if (actor) actor->_updates();
     }
 
     for (const auto& frame : m_layers_cache) frame();
 }
 
-void Act::add(ssv tag, Scene& scene) {
+void Act::add(ssv tag, Scene& target) {
     std::string key(tag);
     if (m_scenes.count(key)) {
         rmk_dynamicAssert(rmk::SceneError, error::scene::multiple_scene_declared);
     }
-    m_scenes.emplace(key, scene.tracker());
+    m_scenes.emplace(key, target.tracker());
 }
 
 void Act::link(ssv tag, sav<ssv> scenes) {

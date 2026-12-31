@@ -93,18 +93,31 @@ cam.follow(playerShape);
 
 Nothing else in the engine implements `Followable` by default . That's intentional: rather than picking one built-in
 type to special-case, `Camera` leaves it to the person to define what "the thing being followed" means for their own game, the same way
-`Actor` is meant to be inherited from rather than used directly. A player character, for instance, can implement `Followable` itself and
-decide exactly what its center should be:
+`Actor` is meant to be inherited from rather than used directly. Good news for physics objects: every body is already `Followable`,
+so a player built on a `DynamicActor` only has to hand over its body:
 
 ```cpp
-class Player : public rmk::DynamicActor, public rmk::Followable {
-public:
-    rmk::Vec2d center(void) const noexcept override { return body.center(); }
+class Player : public rmk::DynamicActor {
+    // ...
 };
 
 Player player;
-cam.follow(player);
+cam.follow(player.body);
 ```
+
+Want to follow something which isn't a body, like a point you move yourself? Implement `Followable` and decide what its center is:
+
+```cpp
+class Marker : public rmk::Followable {
+public:
+    rmk::Vec2d position{0, 0};
+    rmk::Vec2d center(void) const noexcept override { return position; }
+};
+```
+
+By the way, `smoothing` works exactly the way it sounds: `0` sticks to the target, and the closer you get to `1`, the lazier the
+camera glides toward it. It keeps gliding even once the target stops, and it feels the same at 30 or 144 FPS. Copying a camera copies
+your `onMove` callbacks too.
 
 Calling `follow` again with a different object simply replaces what the camera was tracking. To stop tracking anything and hold the camera
 in place:

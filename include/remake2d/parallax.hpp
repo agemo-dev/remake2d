@@ -34,6 +34,7 @@ private:
     Vec2d                       m_center{0.0f};
     u32                         m_parse{0};
     UnsafeTracker<Camera>       m_sync_cam{nil};
+    Vec2d                       m_cam_point{0.0f};
 
 public:
     Parallax(const Parallax&);

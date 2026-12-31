@@ -4,8 +4,8 @@
 
 namespace rmk {
 
-TileGrid::TileGrid(const Vec2d& center, const Dim2d& size, const Grid2d& cut)
-    : m_cut(cut), m_size(size), m_center(center) {
+TileGrid::TileGrid(const Vec2d& pos, const Dim2d& dim, const Grid2d& grid)
+    : m_cut(grid), m_size(dim), m_center(pos) {
     _build();
 }
 
@@ -19,10 +19,10 @@ void TileGrid::_build(void) noexcept {
     for (usize row = 0; row < m_cut.y; row++) {
         for (usize col = 0; col < m_cut.x; col++) {
             auto& cell = m_cells[row * m_cut.x + col];
-            cell.x = m_center.x - m_size.w / 2 + col * size.w;
-            cell.y = m_center.y - m_size.h / 2 + row * size.h;
-            cell.w = size.w;
-            cell.h = size.h;
+            cell.x = (i32)(m_center.x - m_size.w / 2 + (f32)col * size.w);
+            cell.y = (i32)(m_center.y - m_size.h / 2 + (f32)row * size.h);
+            cell.w = (i32)size.w;
+            cell.h = (i32)size.h;
         }
     }
 
@@ -30,12 +30,12 @@ void TileGrid::_build(void) noexcept {
     is_draw_dirty = true;
 }
 
-void TileGrid::move(const Vec2d& center) noexcept {
-    transform(center - m_center, {1});
+void TileGrid::move(const Vec2d& pos) noexcept {
+    transform(pos - m_center, {1});
 }
 
-void TileGrid::resize(const Dim2d& size) noexcept {
-    transform({0}, (Fact2d)(size / m_size));
+void TileGrid::resize(const Dim2d& dim) noexcept {
+    transform({0}, (Fact2d)(dim / m_size));
 }
 
 void TileGrid::translate(const Vec2d& delta) noexcept {
@@ -52,7 +52,8 @@ void TileGrid::cut(const Grid2d& c) noexcept {
 }
 
 void TileGrid::transform(const Vec2d& delta, const Fact2d& scaling) noexcept {
-    Fact2d limit = (Fact2d)((Dim2d)(m_cut) / m_size);
+    const Fact2d limit{ m_size.w > 0.0f ? (f32)m_cut.x / m_size.w : 0.0f,
+                        m_size.h > 0.0f ? (f32)m_cut.y / m_size.h : 0.0f };
 
     m_center += delta;
     m_size   *= (Dim2d) scaling.abs().max(limit);

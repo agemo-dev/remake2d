@@ -19,9 +19,9 @@ void _pollSound(void) noexcept;
 class Sound : public Trackable {
 
 protected:
-    u8      m_volume;
-    i8      m_loops_remaining;
-    bool    m_is_playing;
+    u8      m_volume{64};
+    i8      m_loops_remaining{0};
+    bool    m_is_playing{false};
 
 public:
     Signal<> onFinish;
@@ -57,6 +57,7 @@ private:
 class Music : public Sound {
 private:
     MUS    m_music;
+    bool   m_manual_loop{false};
 
 private:
     inline static UnsafeTracker<Music> m_current_music;
@@ -95,6 +96,8 @@ private:
     inline static std::queue<u32>                                     m_free_channels;
     inline static std::array<UnsafeTracker<SFX>, (usize)channel::max> m_channel_owners;
     inline static std::array<std::atomic<bool>, (usize)channel::max>  m_finished{};
+    inline static std::array<i8, (usize)channel::max>                 m_channel_loops{};
+    inline static std::array<bool, (usize)channel::max>               m_channel_manual{};
 
 public:
     SFX(ssv, u8 = 64);
@@ -116,6 +119,11 @@ public:
 
 public:
     ~SFX(void) override;
+
+private:
+    bool _owns(u32)       noexcept;
+    void _refresh(void)   noexcept;
+    static void _release(u32);
 
 private:
     friend class System;

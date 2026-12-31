@@ -84,7 +84,7 @@ foreach(SOL2_HPP ${SOL2_PATCH_HEADERS})
     file(WRITE ${SOL2_HPP} "${SOL2_CONTENT}")
 endforeach()
 
-file(GLOB_RECURSE LUA_SRC external/remake2d/lua/*.c)
+file(GLOB_RECURSE LUA_SRC CONFIGURE_DEPENDS external/remake2d/lua/*.c)
 add_library(lualib OBJECT ${LUA_SRC})
 
 if(NOT MSVC)
@@ -94,20 +94,17 @@ endif()
 target_include_directories(lualib PRIVATE external/remake2d)
 set_target_properties(lualib PROPERTIES LINKER_LANGUAGE C)
 
-file(GLOB_RECURSE REMAKE_SCRIPT_SRC src/remake2d/*.cpp)
-file(GLOB_RECURSE REMAKE_SCRIPT_CONFIG_SRC src/remake2d/config/*.cpp)
+file(GLOB_RECURSE REMAKE_SCRIPT_SRC CONFIGURE_DEPENDS src/remake2d/*.cpp)
 
 if(BUILD_SHARED_LIBS)
     add_library(remakeScript SHARED
         $<TARGET_OBJECTS:lualib>
         ${REMAKE_SCRIPT_SRC}
-        ${REMAKE_SCRIPT_CONFIG_SRC}
     )
 else()
     add_library(remakeScript STATIC
         $<TARGET_OBJECTS:lualib>
         ${REMAKE_SCRIPT_SRC}
-        ${REMAKE_SCRIPT_CONFIG_SRC}
     )
 endif()
 

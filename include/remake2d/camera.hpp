@@ -41,9 +41,9 @@ public:
     Camera(const Vec2d&, const Dim2d&, const Dim2d& = nil);
 
 public:
-    Camera(const Camera&)                 = default;
+    Camera(const Camera&);
     Camera(Camera&&) noexcept             = default;
-    Camera& operator=(const Camera&)      = default;
+    Camera& operator=(const Camera&);
     Camera& operator=(Camera&&) noexcept  = default;
 
 public:
@@ -71,6 +71,9 @@ public:
     void follow(const Followable&) noexcept;
 
 private:
+    void _wire(void);
+    void _bindSelf(void);
+    void _clamp(Vec2d&) const noexcept;
     void _offset(void)        noexcept;
     void _replace(void)       noexcept;
     bool _hasMove(void) const noexcept;

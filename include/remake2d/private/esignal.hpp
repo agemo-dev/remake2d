@@ -7,9 +7,11 @@ template<typename... Args>
 class _EngineSignal : public Signal<Args...> {
 
 protected:
-
-protected:
-    _EngineSignal(void) = default;
+    _EngineSignal(void) { this->m_keep_latest = false; }
+    _EngineSignal(const _EngineSignal&)                = default;
+    _EngineSignal(_EngineSignal&&) noexcept            = default;
+    _EngineSignal& operator=(const _EngineSignal&)     = default;
+    _EngineSignal& operator=(_EngineSignal&&) noexcept = default;
     using Signal<Args...>::Signal;
     using Signal<Args...>::operator=;
 
@@ -42,6 +44,7 @@ class _EventSignal : public _EngineSignal<Args...> {
 private:
     IVector<i32, 2> m_scancodes;
     i32             m_button{-1};
+    i32             m_keycode{0};
 
 private:
     _EventSignal(void) = default;
@@ -55,6 +58,8 @@ private:
     void _setButton(i32)   noexcept;
     void _setScancode(i32) noexcept;
     void _setScancode(std::initializer_list<i32>) noexcept;
+    void _setKeycode(i32)  noexcept;
+    void _coalesce(void)   noexcept;
 
     friend class EventManager;
     friend class SignalManager;

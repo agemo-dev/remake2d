@@ -1,6 +1,7 @@
 #include <remake2d/clock.hpp>
 
 #include <string>
+#include <charconv>
 #include <sstream>
 #include <iomanip>
 #include <array>
@@ -11,10 +12,20 @@
 
 namespace rmk {
 
-Date::Date(u8 day, u8 month, i32 year) {
-    m_day = day;
-    m_month = month;
-    m_year = year;
+static bool _toNumber(const std::string& token, int& out) noexcept {
+    const char* begin = token.data();
+    const char* end   = begin + token.size();
+    while (begin != end && *begin == ' ') ++begin;
+    while (end != begin && end[-1] == ' ') --end;
+
+    const auto [ptr, ec] = std::from_chars(begin, end, out);
+    return ec == std::errc{} && ptr == end;
+}
+
+Date::Date(u8 d, u8 m, i32 y) {
+    m_day = d;
+    m_month = m;
+    m_year = y;
 }
 
 u8   Date::day(void)   const noexcept { return m_day; }
@@ -46,14 +57,17 @@ void Date::date(const ssv& str) {
         const std::string& field = order[i];
         const std::string& token = parts[i];
 
+        int value = 0;
         if (field == "day") {
-            m_day = (u8)std::stoi(token);
+            if (!_toNumber(token, value) || value < 1 || value > 31) rmk_dynamicAssert(rmk::DateError, error::date::invalid_date);
+            m_day = (u8)value;
         } else if (field == "month" || field == "Month" || field == "Mon") {
             u8 m = _parse_month(token);
             if (m == 0)  rmk_dynamicAssert(rmk::DateError, error::date::invalid_month);
             m_month = m;
         } else if (field == "year") {
-            m_year = (i32)std::stoi(token);
+            if (!_toNumber(token, value)) rmk_dynamicAssert(rmk::DateError, error::date::invalid_date);
+            m_year = (i32)value;
         }
     }
 }
@@ -65,6 +79,9 @@ std::string Date::date(void) const {
     for (int i = 0; i < 3; i++) {
         if (i > 0) oss << m_separator;
         const std::string& field = order[i];
+
+        if ((field == "Month" || field == "Mon") && (m_month < 1 || m_month > 12))
+            rmk_dynamicAssert(rmk::DateError, error::date::invalid_month);
 
         if      (field == "day")   oss << std::setw(2) << std::setfill('0') << (int)m_day;
         else if (field == "month") oss << std::setw(2) << std::setfill('0') << (int)m_month;
@@ -117,7 +134,7 @@ u8 Date::_parse_month(std::string token) {
 }
 
 
-Clock::Clock(u8 hour, u8 minute, u8 second) : m_hour(hour), m_minute(minute), m_second(second) {}
+Clock::Clock(u8 h, u8 m, u8 s) : m_hour(h), m_minute(m), m_second(s) {}
 
 u8   Clock::hour(void)   const noexcept { return m_hour; }
 u8   Clock::minute(void) const noexcept { return m_minute; }
@@ -146,11 +163,13 @@ void Clock::time(const ssv& str) {
     auto order = _parseOrder(m_format, sep);
     for (int i = 0; i < 3; i++) {
         const std::string& field = order[i];
-        u8 val = (u8)std::stoi(parts[i]);
+        int val = 0;
+        const int highest = field == "hour" ? 23 : 59;
+        if (!_toNumber(parts[i], val) || val < 0 || val > highest) rmk_dynamicAssert(rmk::ClockError, error::clock::invalid_time);
 
-        if      (field == "hour")   m_hour = val;
-        else if (field == "minute") m_minute = val;
-        else if (field == "second") m_second = val;
+        if      (field == "hour")   m_hour = (u8)val;
+        else if (field == "minute") m_minute = (u8)val;
+        else if (field == "second") m_second = (u8)val;
     }
 }
 

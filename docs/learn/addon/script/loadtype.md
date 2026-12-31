@@ -18,7 +18,8 @@ the singleton `script`, contained in the header **"remake2d/script.hpp"**.
 ```cpp
 template<typename T> void loadVar(ssv id, T& data) noexcept;
 
-std::string loadedTypes(void)              const noexcept;
+std::string version(void)     const noexcept;
+std::string loadedTypes(void) const noexcept;
 bool        isLoadedType(ssv) const noexcept;
 ```
 
@@ -53,7 +54,9 @@ public:
     Player(void) = default;
 
 public:
-    void move(rmk::i32 dx, rmk::i32 dy) { pos.x += dx; pos.y += dy; }
+    void move(rmk::Vec2d dist) {
+        pos = dist;
+    }
 };
 ```
 
@@ -109,7 +112,7 @@ print("POS : ", p.pos)
 ```
 
 !!! info
-	Operator overloads are automatically recorded without manual configuration provided they are declared before the type is recorded in same file or scope .
+    Operator overloads are automatically recorded without manual configuration provided they are declared before the type is recorded in same file or scope .
 
 ### Nested namespaces
 
@@ -152,6 +155,16 @@ registered before doing it again:
 if (!rmk::script.isLoadedType("Player")) {
     rmk::script.registerType<Player, Player()>("Player");
 }
+```
+
+### Checking current version
+
+`version` method returns the add-on version as a string, and the `REMAKE2D_SCRIPT_VERSION_*` give the same numbers at compile time.
+
+```cpp
+REMAKE2D_SCRIPT_VERSION_MAJOR 0
+REMAKE2D_SCRIPT_VERSION_MINOR 3
+REMAKE2D_SCRIPT_VERSION_PATCH 0
 ```
 
 ---

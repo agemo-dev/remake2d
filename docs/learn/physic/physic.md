@@ -25,9 +25,11 @@ f32  pixelsPerMeter(void)        const noexcept; // get pixel-to-meter ratio
 f32  gravitationalConstant(void) const noexcept; // get gravity
 
 
-std::vector<Tracker<PhysicBody>>& bodies(void)   const noexcept; // all physics bodies
-std::vector<Tracker<PhysicBody>>& statics(void)  const noexcept; // static bodies only
-std::vector<Tracker<PhysicBody>>& dynamics(void) const noexcept; // dynamic bodies only
+std::vector<Tracker<PhysicBody>>&  bodies(void)   noexcept; // all physics bodies
+std::vector<Tracker<StaticBody>>&  statics(void)  noexcept; // static bodies only
+std::vector<Tracker<DynamicBody>>& dynamics(void) noexcept; // dynamic bodies only
+void useFixedStep(bool) noexcept;                           // simulate with a fixed time step
+void fixedStep(f32)     noexcept;                           // duration of one fixed step, in seconds
 void update(void); // step the simulation (called by loop)
 ```
 
@@ -71,7 +73,7 @@ Grabbing every enemy for a global effect, or iterating only the static bodies in
 kind through statics/dynamics:
 
 ```cpp
-for (auto* body : rmk::physics.dynamics()) {
+for (auto& body : rmk::physics.dynamics()) {
     if (body->tag() == "enemy") body->velocity({0, 0});
 }
 ```

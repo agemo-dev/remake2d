@@ -62,7 +62,6 @@ private:
     std::vector<u32>          m_body_slot;
     TagMap                    m_tags;
     i16                       m_counter_start{0};
-    bool                      m_is_built{false};
     std::string               m_path;
     Dim2d                     m_image_size{0};
     std::vector<Sprite>       m_tileset;

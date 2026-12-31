@@ -18,7 +18,7 @@ The methods shared by every `PhysicBody` are as follows:
 
 ```cpp
 void               tag(ssv) noexcept;         // set identifying tag
-const std::string& tag(void) const noexcept;               // get tag
+std::string tag(void) const noexcept;                      // get tag
 u64                ID(void) const noexcept;                // get unique body ID
 void               isSolid(bool) noexcept;                 // set solid or sensor
 bool               isSolid(void) const noexcept;           // check if solid
@@ -44,29 +44,42 @@ _PhysicSignal<Tracker<PhysicBody>, Tracker<PhysicBody>> onContactEnd;    // emit
 ```cpp
 void mass(f32) noexcept;                    // set mass (kg)
 f32  mass(void) const noexcept;             // get mass (kg)
+
 void density(f32) noexcept;                 // set density (kg/m², independent of size)
 f32  density(void) const noexcept;          // get density (kg/m²)
-void bounce(f32) noexcept;                  // set restitution (0.0–1.0)
+
+void bounce(f32) noexcept;                  // set restitution (0.0 – 1.0)
 f32  bounce(void) const noexcept;           // get restitution
+
 void bounceThreshold(f32) noexcept;         // set minimum velocity for bounce
 f32  bounceThreshold(void) const noexcept;  // get bounce threshold
+
 void infiniteBounce(bool) noexcept;         // enable or disable perfect bouncing
 bool infiniteBounce(void) const noexcept;   // check whether perfect bouncing is enabled
+
+void fixedRotation(bool) noexcept;          // enable or disable angular velocity
+bool fixedRotation(void) const noexcept;    // check whether angular velocity is enabled
+
 void friction(f32) noexcept;                // set friction coefficient
 f32  friction(void) const noexcept;         // get friction coefficient
+
 void gravity(bool) noexcept;                // enable or disable gravity
 bool gravity(void) const noexcept;          // check whether gravity is enabled
+
 void isBullet(bool) noexcept;               // enable bullet (CCD) mode for fast objects
 bool isBullet(void) const noexcept;         // check whether bullet mode is enabled
+
 void warp(const Area&) noexcept;            // set screen-wrapping area
 Area warp(void) const noexcept;             // get screen-wrapping area
+
 void limit(const Area&) noexcept;           // set movement boundaries
 Area limit(void) const noexcept;            // get movement boundaries
-void jump(f32) noexcept;                    // apply an upward impulse
-void push(const Vec2d&) noexcept;           // apply a continuous force
+
 void velocity(const Vec2d&) noexcept;       // set linear velocity
 Vec2d velocity(void) const noexcept;        // get linear velocity
 
+void jump(f32) noexcept;                    // apply an upward impulse
+void push(const Vec2d&) noexcept;           // apply a continuous force
 
 // Parameter: Tracker<DynamicBody> self
 _PhysicSignal<Tracker<DynamicBody>> onMove;         // emitted while moving
@@ -180,7 +193,7 @@ Triggering a walk animation based on direction doesn't require checking velocity
 as soon as the body is moving, and `onMoveUp`/`onMoveDown`/`onMoveLeft`/`onMoveRight` fire based on the exact direction:
 
 ```cpp
-player.onMoveLeft.join([&](rmk::DynamicBody*) {
+player.onMoveLeft.join([&](rmk::Tracker<rmk::DynamicBody>) {
     playerAnim.play(-1, 8); // walk-left animation
 });
 ```
@@ -218,3 +231,15 @@ if you want a simple sprite, you can use animation too . just don't play it .
 
 [:octicons-arrow-left-24: Previous chapter](../sound/sound.md){ .md-button }
 [Next chapter :octicons-arrow-right-24:](physic.md){ .md-button .md-button--primary }
+
+---
+
+## Sensors, contacts and shapes
+
+Call `isSolid(false)` whenever you want a body to stop blocking and start *noticing*: it turns into a sensor, everything goes through
+it, and `onContactStart`, `onContact` and `onContactEnd` still fire. Perfect for coins, traps and doors. `onContact` fires on every
+frame two bodies keep touching.
+
+A word about shapes: Box2D can't go beyond 8 vertices for a polygon. A shape with more points (an ellipse, a big custom `Shape<N>`)
+collides as its closest 8 sided outline, with the same width and height, while it's still drawn with all its points. A real circle
+stays a perfect circle.

@@ -23,6 +23,7 @@ std::ostream& operator<<(std::ostream&, const Grid2d&) noexcept;
 std::ostream& operator<<(std::ostream&, const Dim2d&)  noexcept;
 std::ostream& operator<<(std::ostream&, const Color&)  noexcept;
 std::ostream& operator<<(std::ostream&, const Area&)   noexcept;
+std::ostream& operator<<(std::ostream&, const HSL&)    noexcept;
 ```
 
 ```cpp

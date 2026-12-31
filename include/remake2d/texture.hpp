@@ -44,7 +44,7 @@ public:
 
 protected:
     virtual void _computeUVs(void)                           const noexcept = 0;
-    virtual SDL_Texture* _ownerTexture(SDL_Renderer*)        const noexcept = 0;
+    virtual SDL_Texture* _ownerTexture(u32, SDL_Renderer*)   const noexcept = 0;
     virtual void _calculateVertices(const Tracker<Window>&)  const noexcept = 0;
 
 public:
@@ -106,10 +106,10 @@ protected:
     Dim2d                                           m_real_size{0};
     Surface                                         m_surface;
     mutable std::vector<Vec2d>                      m_uvs;
-    mutable std::map<SDL_Renderer*, TextureData>    m_textures;
+    mutable std::map<u32, TextureData>              m_textures;
 
 protected:
-    Texture(const S& shape) : m_shape(shape) {}
+    Texture(const S& bounds) : m_shape(bounds) {}
 
 public:
     Texture(ssv, const S&);
@@ -118,12 +118,13 @@ public:
 
 public:
     Texture(Texture&&)               = default;
-    Texture& operator=(Texture&&)    = default;
+    Texture& operator=(Texture&&)    noexcept;
 
 protected:
     void _copy(const Texture<S>&)                          noexcept;
+    void _releaseTextures(void)                            noexcept;
     void _computeUVs(void)                           const noexcept override;
-    SDL_Texture* _ownerTexture(SDL_Renderer*)        const noexcept override;
+    SDL_Texture* _ownerTexture(u32, SDL_Renderer*)   const noexcept override;
     void _calculateVertices(const Tracker<Window>&)  const noexcept override;
 
 public:
@@ -161,6 +162,10 @@ class Sprite : public Image<Rectangle> {
 
 public:
     Sprite(ssv, const Rectangle&);
+    Sprite(const Sprite&)              = default;
+    Sprite(Sprite&&)                   = default;
+    Sprite& operator=(const Sprite&)   = default;
+    Sprite& operator=(Sprite&&)        = default;
 
 public:
     ~Sprite (void) override = default;
@@ -262,7 +267,7 @@ private:
 class Animation : public Sprite {
 
 private:
-    i8        m_current_clip{0};
+    i16       m_current_clip{0};
     i8        m_loops_remaining{0};
     u8        m_spacing{0};
     u8        m_total_clips{0};
@@ -309,6 +314,7 @@ class AnimationManager : public Updatable {
 
 private:
     std::vector<Tracker<Animation>> m_animations;
+    std::vector<Tracker<Animation>> m_updating;
 
 private:
     AnimationManager(void)                               = default;

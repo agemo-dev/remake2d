@@ -15,6 +15,7 @@ Random& Random::getInstance(void) noexcept {
 }
 
 u32 Random::seed(void) noexcept {
+    _ensureSeeded();
     return m_seed;
 }
 
@@ -25,28 +26,30 @@ void Random::seed(u32 s) noexcept {
 }
 
 u32 Random::randSeed(void) noexcept {
-    u32 seed = 0;
+    u32 value = 0;
 
     u32 epoch = static_cast<u32>(
 		std::chrono::steady_clock::now().time_since_epoch().count()
 	);
     std::random_device rd;
-    seed ^= u32(rd()) ^ epoch;
+    value ^= u32(rd()) ^ epoch;
 
-    return seed;
+    return value;
 }
 
 void Random::rollSeed(void) noexcept {
-    m_gen.seed(randSeed());
+    m_seed = randSeed();
+    m_gen.seed(m_seed);
 }
 
 std::vector<u8> Random::dice(u8 n, u8 faces) noexcept {
+    if (!faces) return {};
     _ensureSeeded();
     std::uniform_int_distribution<i32> dist(1, faces);
     std::vector<u8> rolls;
     rolls.reserve(n);
     for (i32 i = 0; i < n; ++i) {
-        rolls.push_back(dist(m_gen));
+        rolls.push_back((u8)dist(m_gen));
     }
     return rolls;
 }
@@ -122,7 +125,7 @@ std::string Random::choice(sav<ssv> choices) noexcept {
     std::vector<std::string> vec(choices.begin(), choices.end());
     if(vec.empty()) return nil;
 
-    std::uniform_int_distribution<u32> dist(0, vec.empty() ? 0 : vec.size() - 1);
+    std::uniform_int_distribution<u32> dist(0, (u32)vec.size() - 1);
     return vec[dist(m_gen)];
 }
 

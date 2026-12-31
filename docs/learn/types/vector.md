@@ -149,7 +149,7 @@ int main(void) {
     rmk::Dim2d dim2 = dim + vec;   // Dim2d ( 300, 500 )
 
     rmk::Vec2d vec3 = vec - vec2;  // Vec2d ( -200, -300 )
-    rmk::Vec2d vec4 = vec2 / 2;    // Vec2d ( -150, -250 )
+    rmk::Vec2d vec4 = vec2 / 2;    // Vec2d ( 150, 250 )
 
 }
 ```
@@ -165,8 +165,9 @@ User class can also inherit from this base expected to have **only two public me
 
 ```cpp
 class My2DType : public rmk::Unit2d<My2DType> {
+public:
     int first, second;
-}
+};
 ```
 
 ---

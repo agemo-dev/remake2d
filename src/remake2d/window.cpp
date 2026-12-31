@@ -24,9 +24,9 @@ Camera& Window::Viewport::camera(void) noexcept {
     return m_camera;
 }
 
-void Window::Viewport::area(const Area& area) noexcept {
-    m_zone = area;
-    m_camera.resize(area.size());
+void Window::Viewport::area(const Area& zone) noexcept {
+    m_zone = zone;
+    m_camera.resize(zone.size());
 }
 
 Area Window::Viewport::area(void) const noexcept {
@@ -37,16 +37,8 @@ const Camera& Window::Viewport::camera(void) const noexcept {
     return m_camera;
 }
 
-void Window::Viewport::clear(Color color) noexcept {
-    Window* win = m_window.locate();
-    if (!win) return;
-
-    Area a = m_zone;
-    std::stack<Area> stack;
-    Window::_applyViewport(win->m_renderer, stack, &a);
-    SDL_SetRenderDrawColor(win->m_renderer, color.r, color.g, color.b, color.a);
-    SDL_RenderClear(win->m_renderer);
-    Window::_restoreViewport(win->m_renderer, stack);
+void Window::Viewport::clear(Color tint) noexcept {
+    if (m_window.locate()) m_clear_color = tint;
 }
 
 void Window::Viewport::draw(const Printable& obj) noexcept {
@@ -62,6 +54,7 @@ void Window::Viewport::fill(const Printable& obj) noexcept {
     if (!win) return;
     Window::_testLayer(obj.layer(), m_used_layers, m_active_layers);
     xwindow._setLastDrawnWindow(win);
+    Window::_bindFillCache(obj, win->m_window_id);
     Window::_pushFill(obj._fill_(), obj.layer(), m_camera, m_zone.size(), m_fill_layers);
 }
 
@@ -69,6 +62,17 @@ void Window::Viewport::_present(SDL_Renderer* renderer) noexcept {
     Area a = m_zone;
     std::stack<Area> stack;
     Window::_applyViewport(renderer, stack, &a);
+
+    if (m_clear_color) {
+        SDL_BlendMode blend = SDL_BLENDMODE_BLEND;
+        SDL_GetRenderDrawBlendMode(renderer, &blend);
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+        SDL_SetRenderDrawColor(renderer, m_clear_color->r, m_clear_color->g, m_clear_color->b, m_clear_color->a);
+        const SDL_Rect zone{ 0, 0, (int)m_zone.w, (int)m_zone.h };
+        SDL_RenderFillRect(renderer, &zone);
+        SDL_SetRenderDrawBlendMode(renderer, blend);
+        m_clear_color.reset();
+    }
 
     for (auto layer : m_active_layers) Window::_flushLayer(renderer, layer, m_draw_layers, m_fill_layers, m_merge_buffer);
 
@@ -79,20 +83,20 @@ void Window::Viewport::_present(SDL_Renderer* renderer) noexcept {
 }
 
 Window::Window(void) : Window("RE:MAKE 2D") {}
-Window::Window(ssv name, Vec2d pos, Dim2d size)
-    : m_size(size), m_title(name), m_camera((Vec2d)(size / 2), size) {
+Window::Window(ssv label, Vec2d position, Dim2d dim)
+    : m_size(dim), m_title(label), m_camera((Vec2d)(dim / 2), dim) {
     int x, y;
 
     rmk::system._init();
     xwindow._init();
 
-    switch((i32)pos.x) {
-        case -1: pos = { SDL_WINDOWPOS_CENTERED  }; break;
-        case -2: pos = { SDL_WINDOWPOS_UNDEFINED }; break;
+    switch((i32)position.x) {
+        case -1: position = { (f32)SDL_WINDOWPOS_CENTERED  }; break;
+        case -2: position = { (f32)SDL_WINDOWPOS_UNDEFINED }; break;
         default: break;
     }
 
-    m_window = SDL_CreateWindow(name.string().c_str(), pos.x, pos.y, size.w, size.h, SDL_WINDOW_SHOWN);
+    m_window = SDL_CreateWindow(label.string().c_str(), (int)position.x, (int)position.y, (int)dim.w, (int)dim.h, SDL_WINDOW_SHOWN);
     rmk_dynamicAssertIf(!m_window, rmk::WindowError, (std::string(error::window::window_no_create) + " : " + SDL_GetError()));
 
     m_renderer = SDL_CreateRenderer(m_window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC | SDL_RENDERER_TARGETTEXTURE);
@@ -119,6 +123,8 @@ Window::Window(Window&& other) noexcept
     , m_center(other.m_center)
     , m_title(std::move(other.m_title))
     , m_camera(std::move(other.m_camera))
+    , m_used_layers(other.m_used_layers)
+    , m_active_layers(std::move(other.m_active_layers))
     , m_draw_layers(std::move(other.m_draw_layers))
     , m_fill_layers(std::move(other.m_fill_layers))
     , m_merge_buffer(std::move(other.m_merge_buffer))
@@ -148,6 +154,8 @@ Window& Window::operator=(Window&& other) noexcept {
         m_center            = other.m_center;
         m_title             = std::move(other.m_title);
         m_camera            = std::move(other.m_camera);
+        m_used_layers       = other.m_used_layers;
+        m_active_layers     = std::move(other.m_active_layers);
         m_draw_layers       = std::move(other.m_draw_layers);
         m_fill_layers       = std::move(other.m_fill_layers);
         m_merge_buffer      = std::move(other.m_merge_buffer);
@@ -183,29 +191,29 @@ Area Window::area(void) const noexcept {
     return Area(Vec2d(0), m_size);
 }
 
-void Window::move(Vec2d pos) noexcept {
-    m_pos = pos;
+void Window::move(Vec2d position) noexcept {
+    m_pos = position;
     _newCenter();
-    SDL_SetWindowPosition(m_window, (u32)pos.x, (u32)pos.y);
+    SDL_SetWindowPosition(m_window, (int)position.x, (int)position.y);
 }
 
-void Window::resize(Dim2d size) noexcept {
-    m_size = size;
-    m_camera.resize(size);
+void Window::resize(Dim2d dim) noexcept {
+    m_size = dim;
+    m_camera.resize(dim);
     _newCenter();
-    SDL_SetWindowSize(m_window, (u32)size.w, (u32)size.h);
+    SDL_SetWindowSize(m_window, (int)dim.w, (int)dim.h);
 }
 
-void Window::minSize(Dim2d size) noexcept {
-    SDL_SetWindowMinimumSize(m_window, (u32)size.w, (u32)size.h);
+void Window::minSize(Dim2d dim) noexcept {
+    SDL_SetWindowMinimumSize(m_window, (int)dim.w, (int)dim.h);
 }
 
-void Window::maxSize(Dim2d size) noexcept {
-    SDL_SetWindowMaximumSize(m_window, (u32)size.w, (u32)size.h);
+void Window::maxSize(Dim2d dim) noexcept {
+    SDL_SetWindowMaximumSize(m_window, (int)dim.w, (int)dim.h);
 }
 
-void Window::rename(ssv title) noexcept {
-    m_title = title;
+void Window::rename(ssv label) noexcept {
+    m_title = label;
     SDL_SetWindowTitle(m_window, m_title.c_str());
 }
 
@@ -282,6 +290,7 @@ void Window::draw(const Printable& obj) noexcept {
 void Window::fill(const Printable& obj) noexcept {
     _testLayer(obj.layer(), m_used_layers, m_active_layers);
     xwindow._setLastDrawnWindow(this);
+    _bindFillCache(obj, m_window_id);
     _pushFill(obj._fill_(), obj.layer(), m_camera, m_size, m_fill_layers);
 }
 
@@ -290,7 +299,13 @@ bool Window::_isUI(i16 layer) noexcept {
 }
 
 usize Window::_normalise(i16 layer) noexcept {
-    return layer - (i16)layer::min;
+    return (usize)(layer - (i16)layer::min);
+}
+
+void Window::_bindFillCache(const Printable& obj, u32 windowID) noexcept {
+    if (obj._fill_window_ == windowID) return;
+    obj._fill_window_ = windowID;
+    obj.is_fill_dirty = true;
 }
 
 void Window::_testLayer(i16 layer, UsedLayers& used, ActiveLayers& active) {
@@ -313,9 +328,9 @@ void Window::_pushDraw(const std::vector<DrawPack>& pack, i16 layer, const Camer
     f32 minx = 0, miny = 0, maxx = 0, maxy = 0;
     bool first = true;
 
-    auto flushSegment = [&](const Color& color) {
+    auto flushSegment = [&](const Color& tint) {
         if (!segment.points.empty() && !(maxx < 0 || maxy < 0 || minx > bounds.w || miny > bounds.h)) {
-            segment.color = color;
+            segment.color = tint;
             dst.push_back(segment);
             dst.back().points.push_back(contour::breaker());
         }
@@ -484,8 +499,8 @@ bool Window::focused(void) const noexcept {
 }
 
 void Window::close(void) noexcept {
-    if(m_window)   SDL_DestroyWindow(m_window);
     if(m_renderer) SDL_DestroyRenderer(m_renderer);
+    if(m_window)   SDL_DestroyWindow(m_window);
     m_window   = nullptr;
     m_renderer = nullptr;
     m_is_open  = false;
@@ -539,8 +554,8 @@ void Window::_restoreViewport(SDL_Renderer* renderer, std::stack<Area>& stack) n
     }
 }
 
-void Window::clear(Color color) noexcept {
-    SDL_SetRenderDrawColor(m_renderer, color.r, color.g, color.b, color.a);
+void Window::clear(Color tint) noexcept {
+    SDL_SetRenderDrawColor(m_renderer, tint.r, tint.g, tint.b, tint.a);
     SDL_RenderClear(m_renderer);
 }
 

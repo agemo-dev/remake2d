@@ -5,11 +5,8 @@ namespace rmk {
 
 template<typename... Args>
 void _EngineSignal<Args...>::_evaluate(Args... args) {
-    {
-        std::lock_guard lock(this->m_pending_mtx);
-        this->m_pending_args = std::make_tuple(args...);
-    }
-    this->m_needs_emit.store(true);
+    if (!this->m_active.load()) return;
+    this->_push(std::make_tuple(args...));
 }
 
 template<typename... Args>
@@ -38,6 +35,16 @@ void _EventSignal<Args...>::_setScancode(std::initializer_list<i32> list) noexce
 }
 
 template<typename... Args>
+void _EventSignal<Args...>::_setKeycode(i32 key) noexcept {
+    m_keycode = key;
+}
+
+template<typename... Args>
+void _EventSignal<Args...>::_coalesce(void) noexcept {
+    this->m_keep_latest = true;
+}
+
+template<typename... Args>
 void _EventSignal<Args...>::_setButton(i32 b) noexcept {
     m_button = b;
 }
@@ -47,6 +54,8 @@ bool _EventSignal<Args...>::active(void) const noexcept {
     if (!m_scancodes.empty()) {
         for (auto& sc : m_scancodes) if (sdl.keyPressed(sc)) return true;
     }
+
+    if (m_keycode != 0 && sdl.keyPressed(sdl.scancodeFromKey(m_keycode))) return true;
 
     if (m_button != -1) {
         for (int i = 0; i < sdl.numJoysticks(); i++) {

@@ -22,12 +22,12 @@ The `Setup` sub-class, accessible via `system.setup`, allows configuring how **R
 
 ```cpp
 struct Setup {
-    void allocateChannels(u16);                  // set number of audio channels
-    bool backend(ssv);              // set render backend
-    bool audioMode(ssv);            // set audio resampling mode
-    bool scalingMode(ssv);          // set render scaling quality
-    bool audioCategory(ssv);        // set audio category
-    bool mouseRelativeMode(ssv);    // set mouse relative mode
+    void allocateChannels(u16);       // set number of audio channels
+    bool backend(ssv);                // set render backend
+    bool audioMode(ssv);              // set audio resampling mode
+    bool scalingMode(ssv);            // set render scaling quality
+    bool audioCategory(ssv);          // set audio category
+    bool mouseRelativeMode(ssv);      // set mouse relative mode
     bool mobileOrientation(sav<ssv>); // set allowed orientations
 };
 ```
@@ -235,3 +235,4 @@ Calling `init` is mandatory before using any module of **RE:MAKE 2D**. It become
 ---
 
 [:octicons-arrow-left-24: Previous chapter](croutine.md){ .md-button }
+[Next chapter :octicons-arrow-right-24:](../addon/introduction.md){ .md-button .md-button--primary }

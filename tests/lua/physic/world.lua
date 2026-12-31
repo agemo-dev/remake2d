@@ -34,7 +34,7 @@ rmk.loop:execute(win, function()
 end)
 
 print([[
-COMMANDES:
+COMMANDS:
     - key 'UP'    : jump up
     - key 'DOWN'  : jump down
     - key 'LEFT'  : push left
