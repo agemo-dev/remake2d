@@ -1,11 +1,12 @@
+local delay  = 5.0
 local chrono = rmk.Chronometer()
 
-print("elapsed must be ~5s")
+print("elapsed must be ~", delay, "s")
 
 chrono:start()
 
-rmk.time.delay(5)
+rmk.time.delay(delay)
 
 chrono:stop()
 
-print("elapsed : ", chrono:elapsedTime(), "seconds")
+print("elapsed : ", chrono:elapsedTime(), "s")

@@ -151,9 +151,12 @@ void SolStateConfig::initLuaSingleton(sol::table& rmk) noexcept {
         ut["ramMB"]        = &System::Info::ramMB;
         ut["displayCount"] = &System::Info::displayCount;
         ut["channelCount"] = &System::Info::channelCount;
-        ut["screenSize"]   = &System::Info::screenSize;
         ut["currentDay"]   = &System::Info::currentDay;
         ut["currentTime"]  = &System::Info::currentTime;
+        ut["screenSize"]   = sol::overload(
+            [](System::Info& self)       { return self.screenSize();  },
+            [](System::Info& self, u8 s) { return self.screenSize(s); }
+        );
     });
 
     script._registerEngineType<System::Toggle>("System::Toggle", [](SolState::Type& ut) {

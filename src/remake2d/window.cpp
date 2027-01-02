@@ -87,7 +87,6 @@ Window::Window(ssv label, Vec2d position, Dim2d dim)
     : m_size(dim), m_title(label), m_camera((Vec2d)(dim / 2), dim) {
     int x, y;
 
-    rmk::system._init();
     xwindow._init();
 
     switch((i32)position.x) {
@@ -135,7 +134,6 @@ Window::Window(Window&& other) noexcept
     other.m_is_open  = false;
     other.m_window_id = 0;
 
-    rmk::system._init();
     relocate();
 }
 
@@ -509,7 +507,6 @@ void Window::close(void) noexcept {
 
 Window::~Window(void) {
     close();
-    rmk::system._quit();
 }
 
 void Window::connectViewport(Viewport& v) noexcept {

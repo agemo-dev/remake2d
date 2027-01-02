@@ -201,7 +201,7 @@ protected:
     u64                             m_coro_id{_croutine_id_counter += 1};
 
 public:
-    CroutineImpl(void);
+    CroutineImpl(void) = default;
 
     void stop(void)          noexcept override;
     void wait(void)          noexcept override;
@@ -219,6 +219,7 @@ public:
 protected:
     _CroutineEntry _makeEntry(void) noexcept;
     void           _start(std::shared_ptr<void>, Task&&);
+    void           _close(void) noexcept;
 };
 
 template<typename... Args>
@@ -227,10 +228,8 @@ class Croutine : public CroutineImpl<Croutine<Args...>> {
 
 private:
     using FuncType = std::function<Task(Args...)>;
+    rmk_systemGuard;
     std::shared_ptr<FuncType> m_function;
-
-    static void _construct(void);
-    static void _destruct(void);
 
 public:
     Croutine(void) = default;
@@ -245,6 +244,8 @@ public:
 
     void run(Args...);
     template<typename F> void load(F&&);
+
+    ~Croutine(void) { this->_close(); }
 };
 
 template<>
@@ -253,10 +254,8 @@ class Croutine<> : public CroutineImpl<Croutine<>> {
 
 private:
     using FuncType = std::function<Task(void)>;
+    rmk_systemGuard;
     std::shared_ptr<FuncType> m_function;
-
-    static void _construct(void);
-    static void _destruct(void);
 
 public:
     Croutine(void) = default;
@@ -271,10 +270,12 @@ public:
 
     void run(void);
     template<typename F> void load(F&&);
+
+    ~Croutine(void) { this->_close(); }
 };
 
 // _EngineCroutine is structurally identical to Croutine<>, for the engine's
-// own internal use . The difference is _construct()/_destruct() are no-ops:
+// own internal use . The difference is that it has no rmk_systemGuard:
 // engine-owned coroutines live inside global singletons that are never
 // destroyed before late static destruction, so if they counted toward
 // System's reference count the same way user coroutines do, System::quit() would
@@ -287,9 +288,6 @@ class _EngineCroutine : public CroutineImpl<_EngineCroutine> {
 private:
     using FuncType = std::function<Task(void)>;
     std::shared_ptr<FuncType> m_function;
-
-    static void _construct(void) {}
-    static void _destruct(void)  {}
 
 public:
     _EngineCroutine(void) = default;

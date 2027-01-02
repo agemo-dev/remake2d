@@ -172,7 +172,6 @@ DeltaTime& DeltaTime::getInstance(void) {
 Timer::Timer(void) : Timer(0.0) {}
 
 Timer::Timer(fmax l) : m_limit(l < 0 ? 0 : l) {
-    rmk::system._init();
     timer._registerTimer(this);
 
     bool expected = false;
@@ -193,7 +192,6 @@ Timer::Timer(Timer&& other) noexcept
     , m_pause_time(other.m_pause_time.load(std::memory_order_relaxed))
     , onTimeout(std::move(other.onTimeout))
 {
-    rmk::system._init();
     timer._registerTimer(this);
 }
 
@@ -209,7 +207,6 @@ Timer::Timer(const Timer& other)
     , m_pause_time(other.m_pause_time.load(std::memory_order_relaxed))
     , onTimeout(other.onTimeout)
 {
-    rmk::system._init();
     timer._registerTimer(this);
 }
 
@@ -342,7 +339,6 @@ void Timer::_evaluate(void) noexcept {
 
 Timer::~Timer(void) {
     timer._unregisterTimer(this);
-    rmk::system._quit();
 }
 
 TimerManager::TimerManager(void) {

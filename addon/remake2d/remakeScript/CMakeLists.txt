@@ -122,6 +122,7 @@ target_include_directories(
 target_compile_definitions(
     remakeScript
     PUBLIC
+        SOL_PRINT_ERRORS=0 # disable sol2's own error printing
         REMAKE2D_ADDON_SCRIPT
     PRIVATE
         SDL_MAIN_HANDLED

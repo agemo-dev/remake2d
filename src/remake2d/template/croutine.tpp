@@ -4,11 +4,6 @@
 namespace rmk {
 
 template<typename Derived>
-CroutineImpl<Derived>::CroutineImpl(void) {
-    Derived::_construct();
-}
-
-template<typename Derived>
 void CroutineImpl<Derived>::resume(void) noexcept {
     if (!m_state || m_state->stopped.load() || !m_state->advance(_croutine_step::idle, _croutine_step::queued)) return;
 
@@ -58,6 +53,11 @@ auto CroutineImpl<Derived>::operator co_await(void) noexcept {
 
 template<typename Derived>
 CroutineImpl<Derived>::~CroutineImpl(void) {
+    _close();
+}
+
+template<typename Derived>
+void CroutineImpl<Derived>::_close(void) noexcept {
     if (m_state) {
         stop();
         if (self() != this) {
@@ -65,7 +65,6 @@ CroutineImpl<Derived>::~CroutineImpl(void) {
             m_state->release();
         }
     }
-    Derived::_destruct();
 }
 
 template<typename Derived>
@@ -90,12 +89,6 @@ void CroutineImpl<Derived>::_start(std::shared_ptr<void> closure, Task&& task) {
 
 
 template<typename... Args>
-void Croutine<Args...>::_construct(void) { rmk::system._init(); }
-
-template<typename... Args>
-void Croutine<Args...>::_destruct(void) { rmk::system._quit(); }
-
-template<typename... Args>
 template<typename F>
 void Croutine<Args...>::load(F&& newFunc) {
     this->m_function = std::make_shared<FuncType>(std::forward<F>(newFunc));
@@ -109,9 +102,6 @@ void Croutine<Args...>::run(Args... args) {
     this->_start(m_function, (*m_function)(std::forward<Args>(args)...));
 }
 
-
-inline void Croutine<>::_construct(void) { rmk::system._init(); }
-inline void Croutine<>::_destruct(void)  { rmk::system._quit(); }
 
 template<typename F>
 void Croutine<>::load(F&& newFunc) {

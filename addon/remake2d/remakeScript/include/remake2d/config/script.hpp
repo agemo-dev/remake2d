@@ -1,8 +1,6 @@
 #ifndef REMAKE2D_CONFIG_SCRIPT_
 #define REMAKE2D_CONFIG_SCRIPT_
 
-// #define SOL_DEFAULT_AUTOMAGICAL_USERTYPES 0
-
 #include <remake2d/sol2/sol.hpp>
 #include <remake2d/config/export.hpp>
 

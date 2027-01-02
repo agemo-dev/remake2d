@@ -7,7 +7,6 @@
 #include <SDL2/SDL.h>
 
 namespace rmk {
-
 EventManager::EventManager(void) {
 
     m_event = std::make_unique<SDL_Event>();
@@ -55,6 +54,46 @@ EventManager::EventManager(void) {
     onPress8._setKeycode(SDLK_8);
     onPress9._setKeycode(SDLK_9);
 
+    onPressSpace._setKeycode(SDLK_SPACE);
+    onPressEnter._setKeycode(SDLK_RETURN);
+    onPressEscape._setKeycode(SDLK_ESCAPE);
+    onPressBackspace._setKeycode(SDLK_BACKSPACE);
+    onPressTab._setKeycode(SDLK_TAB);
+    onPressCapsLock._setKeycode(SDLK_CAPSLOCK);
+    onPressDelete._setKeycode(SDLK_DELETE);
+    onPressInsert._setKeycode(SDLK_INSERT);
+    onPressHome._setKeycode(SDLK_HOME);
+    onPressEnd._setKeycode(SDLK_END);
+    onPressPageUp._setKeycode(SDLK_PAGEUP);
+    onPressPageDown._setKeycode(SDLK_PAGEDOWN);
+    onPressLeft._setKeycode(SDLK_LEFT);
+    onPressRight._setKeycode(SDLK_RIGHT);
+    onPressUp._setKeycode(SDLK_UP);
+    onPressDown._setKeycode(SDLK_DOWN);
+
+    onPressLShift._setKeycode(SDLK_LSHIFT);
+    onPressRShift._setKeycode(SDLK_RSHIFT);
+    onPressShift._setKeycode({ SDLK_LSHIFT, SDLK_RSHIFT });
+    onPressLCtrl._setKeycode(SDLK_LCTRL);
+    onPressRCtrl._setKeycode(SDLK_RCTRL);
+    onPressCtrl._setKeycode({ SDLK_LCTRL, SDLK_RCTRL });
+    onPressLAlt._setKeycode(SDLK_LALT);
+    onPressRAlt._setKeycode(SDLK_RALT);
+    onPressAlt._setKeycode({ SDLK_LALT, SDLK_RALT });
+
+    onPressF1._setKeycode(SDLK_F1);
+    onPressF2._setKeycode(SDLK_F2);
+    onPressF3._setKeycode(SDLK_F3);
+    onPressF4._setKeycode(SDLK_F4);
+    onPressF5._setKeycode(SDLK_F5);
+    onPressF6._setKeycode(SDLK_F6);
+    onPressF7._setKeycode(SDLK_F7);
+    onPressF8._setKeycode(SDLK_F8);
+    onPressF9._setKeycode(SDLK_F9);
+    onPressF10._setKeycode(SDLK_F10);
+    onPressF11._setKeycode(SDLK_F11);
+    onPressF12._setKeycode(SDLK_F12);
+
     onPressScanA._setScancode(SDL_SCANCODE_A);
     onPressScanB._setScancode(SDL_SCANCODE_B);
     onPressScanC._setScancode(SDL_SCANCODE_C);
@@ -82,7 +121,6 @@ EventManager::EventManager(void) {
     onPressScanY._setScancode(SDL_SCANCODE_Y);
     onPressScanZ._setScancode(SDL_SCANCODE_Z);
 
-
     onPressScan0._setScancode(SDL_SCANCODE_0);
     onPressScan1._setScancode(SDL_SCANCODE_1);
     onPressScan2._setScancode(SDL_SCANCODE_2);
@@ -94,48 +132,6 @@ EventManager::EventManager(void) {
     onPressScan8._setScancode(SDL_SCANCODE_8);
     onPressScan9._setScancode(SDL_SCANCODE_9);
 
-
-    onPressSpace._setScancode(SDL_SCANCODE_SPACE);
-    onPressEnter._setScancode(SDL_SCANCODE_RETURN);
-    onPressEscape._setScancode(SDL_SCANCODE_ESCAPE);
-    onPressBackspace._setScancode(SDL_SCANCODE_BACKSPACE);
-    onPressTab._setScancode(SDL_SCANCODE_TAB);
-    onPressCapsLock._setScancode(SDL_SCANCODE_CAPSLOCK);
-    onPressDelete._setScancode(SDL_SCANCODE_DELETE);
-    onPressInsert._setScancode(SDL_SCANCODE_INSERT);
-    onPressHome._setScancode(SDL_SCANCODE_HOME);
-    onPressEnd._setScancode(SDL_SCANCODE_END);
-    onPressPageUp._setScancode(SDL_SCANCODE_PAGEUP);
-    onPressPageDown._setScancode(SDL_SCANCODE_PAGEDOWN);
-    onPressLeft._setScancode(SDL_SCANCODE_LEFT);
-    onPressRight._setScancode(SDL_SCANCODE_RIGHT);
-    onPressUp._setScancode(SDL_SCANCODE_UP);
-    onPressDown._setScancode(SDL_SCANCODE_DOWN);
-    onPressLShift._setScancode(SDL_SCANCODE_LSHIFT);
-    onPressRShift._setScancode(SDL_SCANCODE_RSHIFT);
-    onPressShift._setScancode({ SDL_SCANCODE_LSHIFT, SDL_SCANCODE_RSHIFT });
-    onPressLCtrl._setScancode(SDL_SCANCODE_LCTRL);
-    onPressRCtrl._setScancode(SDL_SCANCODE_RCTRL);
-    onPressCtrl._setScancode({ SDL_SCANCODE_LCTRL, SDL_SCANCODE_RCTRL });
-    onPressLAlt._setScancode(SDL_SCANCODE_LALT);
-    onPressRAlt._setScancode(SDL_SCANCODE_RALT);
-    onPressAlt._setScancode({ SDL_SCANCODE_LALT, SDL_SCANCODE_RALT });
-
-
-    onPressF1._setScancode(SDL_SCANCODE_F1);
-    onPressF2._setScancode(SDL_SCANCODE_F2);
-    onPressF3._setScancode(SDL_SCANCODE_F3);
-    onPressF4._setScancode(SDL_SCANCODE_F4);
-    onPressF5._setScancode(SDL_SCANCODE_F5);
-    onPressF6._setScancode(SDL_SCANCODE_F6);
-    onPressF7._setScancode(SDL_SCANCODE_F7);
-    onPressF8._setScancode(SDL_SCANCODE_F8);
-    onPressF9._setScancode(SDL_SCANCODE_F9);
-    onPressF10._setScancode(SDL_SCANCODE_F10);
-    onPressF11._setScancode(SDL_SCANCODE_F11);
-    onPressF12._setScancode(SDL_SCANCODE_F12);
-
-
     onPressScanSpace._setScancode(SDL_SCANCODE_SPACE);
     onPressScanEnter._setScancode(SDL_SCANCODE_RETURN);
     onPressScanEscape._setScancode(SDL_SCANCODE_ESCAPE);
@@ -143,7 +139,6 @@ EventManager::EventManager(void) {
     onPressScanRight._setScancode(SDL_SCANCODE_RIGHT);
     onPressScanUp._setScancode(SDL_SCANCODE_UP);
     onPressScanDown._setScancode(SDL_SCANCODE_DOWN);
-
 
     onPressACtrl._setButton(SDL_CONTROLLER_BUTTON_A);
     onPressBCtrl._setButton(SDL_CONTROLLER_BUTTON_B);

@@ -2,6 +2,8 @@
 
 This folder contains scripts that exercise the engine through its Lua binding, mainly to check its visual behavior.
 
+---
+
 ## Usage
 
 The simplest way to run them is through the *RE:MAKE-CLI* add-on:
@@ -13,6 +15,8 @@ rmk tests/lua/shape
 # Or by setting a prefix first
 rmk --prefix=<root>
 ```
+
+---
 
 ## About these tests
 

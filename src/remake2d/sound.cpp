@@ -21,9 +21,9 @@ i8 Sound::playFor(void) const noexcept {
 
 Music::Music(ssv path, u8 vol) {
     std::string temp(path);
-    m_music.data = Mix_LoadMUS(temp.c_str());
+    m_music.reset(Mix_LoadMUS(temp.c_str()));
 
-    if(!m_music.data) rmk_dynamicAssert(rmk::SoundError, (std::string(error::sound::sound_no_load) + " : " + Mix_GetError()));
+    if(!m_music) rmk_dynamicAssert(rmk::SoundError, (std::string(error::sound::sound_no_load) + " : " + Mix_GetError()));
     m_is_playing = false;
     volume(vol);
 }
@@ -42,7 +42,7 @@ void Music::play(i8 loop) {
 
     m_loops_remaining = loop < 0 ? (i8)-1 : loop;
     m_manual_loop = loop != 0 && onRepeat.count() > 0;
-    Mix_PlayMusic(m_music.data, m_manual_loop ? 1 : (loop < 0 ? -1 : (int)loop + 1));
+    Mix_PlayMusic(m_music.get(), m_manual_loop ? 1 : (loop < 0 ? -1 : (int)loop + 1));
     Mix_VolumeMusic(m_volume);
     m_is_playing = true;
 }
@@ -74,9 +74,9 @@ SFX::SFX(ssv path, u8 vol) {
     m_is_playing = false;
     std::string temp(path);
     config::sound::initQueue();
-    m_sfx.data = Mix_LoadWAV(temp.c_str());
+    m_sfx.reset(Mix_LoadWAV(temp.c_str()));
 
-    if(!m_sfx.data) rmk_dynamicAssert(rmk::SoundError, (std::string(error::sound::sound_no_load) + " : " + Mix_GetError()));
+    if(!m_sfx) rmk_dynamicAssert(rmk::SoundError, (std::string(error::sound::sound_no_load) + " : " + Mix_GetError()));
     volume(vol);
 }
 
@@ -117,7 +117,7 @@ void SFX::play(i8 loop) {
     m_finished[m_channel].store(false, std::memory_order_relaxed);
 
     Mix_Volume((int)m_channel, m_volume);
-    Mix_PlayChannel((int)m_channel, m_sfx.data, manual ? 0 : (loop < 0 ? -1 : (int)loop));
+    Mix_PlayChannel((int)m_channel, m_sfx.get(), manual ? 0 : (loop < 0 ? -1 : (int)loop));
     m_is_playing = true;
 }
 

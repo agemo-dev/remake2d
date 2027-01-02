@@ -26,17 +26,26 @@ _EngineSignal<Args...>::~_EngineSignal(void) {
 
 template<typename... Args>
 void _EventSignal<Args...>::_setScancode(i32 sc) noexcept {
-    m_scancodes.push(sc);
+    m_codes.push(sc);
+    m_type  = esignal::codetype::scan;
 }
 
 template<typename... Args>
 void _EventSignal<Args...>::_setScancode(std::initializer_list<i32> list) noexcept {
-    for (auto sc : list) m_scancodes.push(sc);
+    for (auto sc : list) m_codes.push(sc);
+    m_type  = esignal::codetype::scan;
+}
+
+template<typename... Args>
+void _EventSignal<Args...>::_setKeycode(std::initializer_list<i32> list) noexcept {
+    for (auto kc : list) m_codes.push(kc);
+    m_type  = esignal::codetype::key;
 }
 
 template<typename... Args>
 void _EventSignal<Args...>::_setKeycode(i32 key) noexcept {
-    m_keycode = key;
+    m_codes.push(key);
+    m_type  = esignal::codetype::key;
 }
 
 template<typename... Args>
@@ -46,27 +55,42 @@ void _EventSignal<Args...>::_coalesce(void) noexcept {
 
 template<typename... Args>
 void _EventSignal<Args...>::_setButton(i32 b) noexcept {
-    m_button = b;
+    m_codes.push(b);
+    m_type  = esignal::codetype::button;
 }
 
 template<typename... Args>
 bool _EventSignal<Args...>::active(void) const noexcept {
-    if (!m_scancodes.empty()) {
-        for (auto& sc : m_scancodes) if (sdl.keyPressed(sc)) return true;
-    }
 
-    if (m_keycode != 0 && sdl.keyPressed(sdl.scancodeFromKey(m_keycode))) return true;
+    switch (m_type) {
 
-    if (m_button != -1) {
-        for (int i = 0; i < sdl.numJoysticks(); i++) {
+    case esignal::codetype::key:
+        for (i32 key : m_codes) if (sdl.keyPressed(sdl.scancodeFromKey(key))) return true;
+        break;
+
+    case esignal::codetype::scan:
+        for (i32 scan : m_codes) if (sdl.keyPressed(scan)) return true;
+        break;
+
+    case esignal::codetype::button:
+        for (i32 i = 0; i < sdl.numJoysticks(); i++) {
             i32 id = sdl.joystickInstanceId(i);
-            SDL_GameController* ctrl = _getOpenController(id);
-            if (ctrl && sdl.controllerButtonPressed(ctrl, m_button))
-                return true;
+            SDL_GameController * ctrl = _getOpenController(id);
+            for (i32 button : m_codes) {
+                if (ctrl && sdl.controllerButtonPressed(ctrl, button)) {
+                    return true;
+                }
+            }
         }
+        break;
+
+    default:
+        return false;
+        break;
     }
 
     return false;
+
 }
 
 } // namespace rmk

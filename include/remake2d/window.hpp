@@ -108,6 +108,7 @@ public:
     };
 
 private:
+    rmk_systemGuard;
     u32                              m_window_id{0};
     SDL_Window*                      m_window{nullptr};
     SDL_Renderer*                    m_renderer{nullptr};

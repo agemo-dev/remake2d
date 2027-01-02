@@ -210,7 +210,10 @@ void parseArg (std::string_view arg) {
 
     rmk_dynamicAssertIf(found == nil, BadArgumentError, std::format("{} '{}'", error::no_reference_found, arg));
 
-    rmk::Script code(found);
+    const std::filesystem::path script = std::filesystem::absolute(found);
+    std::filesystem::current_path(script.parent_path());
+
+    rmk::Script code(script.string());
     code.update();
 }
 

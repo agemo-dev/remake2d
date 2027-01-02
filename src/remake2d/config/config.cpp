@@ -28,7 +28,7 @@ void _pollSound(void) noexcept {
         if (mus && mus->m_is_playing) {
             if (mus->m_manual_loop && mus->m_loops_remaining != 0) {
                 if (mus->m_loops_remaining > 0) mus->m_loops_remaining--;
-                Mix_PlayMusic(mus->m_music.data, 1);
+                Mix_PlayMusic(mus->m_music.get(), 1);
                 mus->onRepeat.emit();
             } else {
                 mus->m_is_playing      = false;
@@ -53,7 +53,7 @@ void _pollSound(void) noexcept {
         if (rmk::SFX::m_channel_manual[i] && rmk::SFX::m_channel_loops[i] != 0) {
             if (rmk::SFX::m_channel_loops[i] > 0) rmk::SFX::m_channel_loops[i]--;
             sfx->m_loops_remaining = rmk::SFX::m_channel_loops[i];
-            Mix_PlayChannel((int)i, sfx->m_sfx.data, 0);
+            Mix_PlayChannel((int)i, sfx->m_sfx.get(), 0);
             sfx->onRepeat.emit();
         } else {
             rmk::SFX::_release(i);

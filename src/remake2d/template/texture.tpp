@@ -9,16 +9,16 @@ namespace rmk {
 
 template<IsShape S>
 Texture<S>::Texture(ssv path, const S& bounds) : m_shape(bounds) {
-    m_surface.data  = sdl.load(path);
+    m_surface.reset(sdl.load(path));
 
-    if (!m_surface.data) rmk_dynamicAssert(rmk::TextureError, (std::string(error::texture::surface_no_load) + " : " + sdl.getImageError()));
+    if (!m_surface) rmk_dynamicAssert(rmk::TextureError, (std::string(error::texture::surface_no_load) + " : " + sdl.getImageError()));
 
     m_shape.m_is_changed = true;
-    m_real_size = { (f32)sdl.surfaceWidth(m_surface.data), (f32)sdl.surfaceHeight(m_surface.data) };
+    m_real_size = { (f32)sdl.surfaceWidth(m_surface.get()), (f32)sdl.surfaceHeight(m_surface.get()) };
 
     for(auto& win : xwindow.m_windows) {
         TextureData td;
-        td.texture = sdl.createTextureFromSurface(win->m_renderer, m_surface.data);
+        td.texture = sdl.createTextureFromSurface(win->m_renderer, m_surface.get());
         if (!td.texture) rmk_dynamicAssert(rmk::TextureError, (std::string(error::texture::texture_no_load) + " : " + sdl.getError()));
         m_textures[win->ID()] = td;
     }
@@ -252,7 +252,7 @@ SDL_Texture* Texture<S>::_ownerTexture(u32 windowID, SDL_Renderer* renderer) con
     if (it != m_textures.end()) return it->second.texture;
 
     TextureData td;
-    td.texture = sdl.createTextureFromSurface(renderer, m_surface.data);
+    td.texture = sdl.createTextureFromSurface(renderer, m_surface.get());
     if (!td.texture) {
         rmk_dynamicAssert(rmk::TextureError, (std::string(error::texture::texture_no_load) + " : " + sdl.getError()));
     }

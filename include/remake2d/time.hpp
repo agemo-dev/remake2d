@@ -3,6 +3,7 @@
 
 #include <mutex>
 #include <remake2d/signal.hpp>
+#include <remake2d/system.hpp>
 #include <remake2d/tracker.hpp>
 #include <remake2d/numeric.hpp>
 #include <remake2d/config/forward.hpp>
@@ -141,6 +142,7 @@ inline DeltaTime& delta = DeltaTime::getInstance();
 class Timer : public Trackable {
 
 private:
+    rmk_systemGuard;
     std::atomic<fmax>  m_limit{0.0}; // on seconds
     std::atomic<bool>  m_active{false};
     std::atomic<bool>  m_repeat{false};

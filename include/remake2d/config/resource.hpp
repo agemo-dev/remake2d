@@ -1,6 +1,8 @@
 #ifndef REMAKE2D_RESSOURCE_
 #define REMAKE2D_RESSOURCE_
 
+#include <memory>
+
 #include <remake2d/system.hpp>
 #include <remake2d/config/sdl.hpp>
 #include <remake2d/config/forward.hpp>
@@ -12,25 +14,19 @@ inline void _resourceFreeChunk(Mix_Chunk* c)      { sdl.freeChunk(c);   }
 inline void _resourceFreeMusic(Mix_Music* m)      { sdl.freeMusic(m);   }
 
 template<typename T, void(*F)(T*)> struct Resource {
-public:
-    T* data{nullptr};
-
 private:
-    u32* m_refcount{nullptr};
+    rmk_systemGuard;
+    std::shared_ptr<T> m_data;
 
 public:
     Resource(T*);
-    Resource(void);
-    Resource(const Resource&);
-    Resource(Resource&&) noexcept;
+    Resource(void) = default;
 
-    Resource& operator=(const Resource&);
-    Resource& operator=(Resource&&) noexcept;
+    T*   get(void) const noexcept        { return m_data.get(); }
+    T*   operator->(void) const noexcept { return m_data.get(); }
+    explicit operator bool(void) const noexcept { return m_data != nullptr; }
 
-    ~Resource(void);
-
-private:
-    void release(void);
+    void reset(T* = nullptr);
 };
 
 using Surface = Resource<SDL_Surface, _resourceFreeSurface>;

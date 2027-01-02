@@ -121,39 +121,39 @@ std::string Text::text(void) const noexcept {
 
 void Text::write(ssv str) {
     std::string txt(str);
-    if (txt == m_current_text && m_surface.data) return;
+    if (txt == m_current_text && m_surface) return;
 
     m_current_text = std::move(txt);
     const std::string shown = m_current_text.empty() ? std::string(" ") : m_current_text;
 
     m_surface = Surface(sdl.renderUTF8BlendedWrapped(m_font, shown, color::white, (u32)m_max_length));
-    if (!m_surface.data) {
+    if (!m_surface) {
         rmk_dynamicAssert(rmk::TextureError, (std::string(error::texture::texture_no_load) + " : " + sdl.getFontError()));
     }
 
-    m_real_size = { (f32)m_surface.data->w, (f32)m_surface.data->h };
+    m_real_size = { (f32)m_surface->w, (f32)m_surface->h };
 
     auto [ x , y ] = m_anchor_pos;
 
     switch (m_anchor_x) {
-        case anchor::x::left:   x += (f32)m_surface.data->w / 2.0f; break;
+        case anchor::x::left:   x += (f32)m_surface->w / 2.0f; break;
         case anchor::x::center: break;
-        case anchor::x::right:  x -= (f32)m_surface.data->w / 2.0f; break;
+        case anchor::x::right:  x -= (f32)m_surface->w / 2.0f; break;
     }
 
     switch (m_anchor_y) {
-        case anchor::y::top:    y += (f32)m_surface.data->h / 2.0f; break;
+        case anchor::y::top:    y += (f32)m_surface->h / 2.0f; break;
         case anchor::y::middle: break;
-        case anchor::y::bottom: y -= (f32)m_surface.data->h / 2.0f; break;
+        case anchor::y::bottom: y -= (f32)m_surface->h / 2.0f; break;
     }
 
     m_shape.move({x, y});
-    m_shape.resize({(f32)m_surface.data->w, (f32)m_surface.data->h});
+    m_shape.resize({(f32)m_surface->w, (f32)m_surface->h});
 
     _releaseTextures();
 
     for (auto& win : xwindow.m_windows) {
-        SDL_Texture* tex = sdl.createTextureFromSurface(win->m_renderer, m_surface.data);
+        SDL_Texture* tex = sdl.createTextureFromSurface(win->m_renderer, m_surface.get());
         if (tex) {
             TextureData td;
             td.texture = tex;

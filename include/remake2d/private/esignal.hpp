@@ -38,13 +38,22 @@ private:
     template<typename...> friend class Croutine;
 };
 
+namespace esignal {
+
+enum class codetype : u8 {
+    key,
+    scan,
+    button
+};
+
+} // namespace esignal
+
 template<typename... Args>
 class _EventSignal : public _EngineSignal<Args...> {
 
 private:
-    IVector<i32, 2> m_scancodes;
-    i32             m_button{-1};
-    i32             m_keycode{0};
+    IVector<i32, 2>    m_codes{};
+    esignal::codetype  m_type{esignal::codetype::key};
 
 private:
     _EventSignal(void) = default;
@@ -55,11 +64,12 @@ public:
     bool active(void) const noexcept;
 
 private:
-    void _setButton(i32)   noexcept;
-    void _setScancode(i32) noexcept;
-    void _setScancode(std::initializer_list<i32>) noexcept;
-    void _setKeycode(i32)  noexcept;
     void _coalesce(void)   noexcept;
+    void _setButton(i32)   noexcept;
+    void _setKeycode(i32)  noexcept;
+    void _setScancode(i32) noexcept;
+    void _setKeycode(std::initializer_list<i32>)  noexcept;
+    void _setScancode(std::initializer_list<i32>) noexcept;
 
     friend class EventManager;
     friend class SignalManager;

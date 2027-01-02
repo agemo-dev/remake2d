@@ -16,6 +16,12 @@
 #include <stdlib.h>
 #include <algorithm>
 
+#ifdef _MSC_VER
+#define rmk_systemGuard [[msvc::no_unique_address]] rmk::SystemGuard m_system_guard
+#else
+#define rmk_systemGuard [[no_unique_address]] rmk::SystemGuard m_system_guard
+#endif
+
 namespace rmk {
 
 class Date;
@@ -121,11 +127,8 @@ public:
     friend struct Setup;
     friend struct Toggle;
     friend struct Info;
-    friend class Window;
     friend class SFX;
-    friend class Timer;
-	template<typename... Args> friend class Croutine;
-	template<typename T, void(*F)(T*)> friend struct Resource;
+    friend class SystemGuard;
 };
 
 namespace orientation {
@@ -177,6 +180,16 @@ enum class channel : u16 {
 };
 
 inline System &system = System::getInstance();
+
+class SystemGuard {
+public:
+    SystemGuard(void)                                   { system._init(); }
+    SystemGuard(const SystemGuard&)                     { system._init(); }
+    SystemGuard(SystemGuard&&) noexcept                 { system._init(); }
+    SystemGuard& operator=(const SystemGuard&) noexcept = default;
+    SystemGuard& operator=(SystemGuard&&) noexcept      = default;
+    ~SystemGuard(void)                                  { system._quit(); }
+};
 
 } // namespace rmk
 
