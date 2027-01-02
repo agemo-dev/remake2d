@@ -44,6 +44,8 @@ void SolStateConfig::initLuaAsset(void) noexcept {
         ut["pause"]     = &Animation::pause;
         ut["resume"]    = &Animation::resume;
         ut["stop"]      = &Animation::stop;
+        ut["paused"]    = &Animation::paused;
+        ut["isPlaying"] = &Animation::isPlaying;
     }, type::base<Sprite, TextureBase, Printable, Trackable>,
         "onFinish" , &Animation::onFinish,
         "onRepeat" , &Animation::onRepeat

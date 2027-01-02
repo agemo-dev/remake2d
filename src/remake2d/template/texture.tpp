@@ -97,10 +97,9 @@ Dim2d Texture<S>::realSize(void) const noexcept {
 
 template<IsShape S>
 void Texture<S>::clip(const Area& zone) noexcept {
-    m_clip_pos  = zone.pos();
-    m_clip_size = zone.size();
+    m_clip  = zone;
 
-    if (m_clip_size > 0) {
+    if (m_clip.size() != nil) {
         m_srcrect  = zone;
         m_use_clip = true;
     } else {
@@ -122,9 +121,8 @@ bool Texture<S>::clipped(void) const noexcept {
 
 template<IsShape S>
 void Texture<S>::unclip(void) noexcept {
-    m_clip_pos  = {0};
-    m_clip_size = {0};
-    m_use_clip  = false;
+    m_clip     = nil;
+    m_use_clip = false;
 
     _dirty(true);
 }
@@ -139,8 +137,7 @@ void Texture<S>::_copy(const Texture<S>& other) noexcept {
     if (this == &other) return;
     this->m_surface    = other.m_surface;
     this->m_shape      = other.m_shape;
-    this->m_clip_pos   = other.m_clip_pos;
-    this->m_clip_size  = other.m_clip_size;
+    this->m_clip       = other.m_clip;
     this->m_real_size  = other.m_real_size;
     this->m_use_clip   = other.m_use_clip;
     this->m_srcrect    = other.m_srcrect;
@@ -173,8 +170,7 @@ Texture<S>& Texture<S>::operator=(Texture<S>&& other) noexcept {
         TextureBase::operator=(std::move(other));
         m_shape     = std::move(other.m_shape);
         m_srcrect   = other.m_srcrect;
-        m_clip_pos  = other.m_clip_pos;
-        m_clip_size = other.m_clip_size;
+        m_clip      = other.m_clip;
         m_real_size = other.m_real_size;
         m_surface   = std::move(other.m_surface);
         m_uvs       = std::move(other.m_uvs);
@@ -197,8 +193,8 @@ void Texture<S>::_calculateVertices(const Tracker<Window>& win) const noexcept {
     auto [ uRange , vRange ] = m_real_size;
 
     if (m_use_clip) {
-        uMin   = m_clip_pos.x;   vMin   = m_clip_pos.y;
-        uRange = m_clip_size.w;  vRange = m_clip_size.h;
+        uMin   = m_clip.x;   vMin   = m_clip.y;
+        uRange = m_clip.w;   vRange = m_clip.h;
     }
 
     if (_fill_cache_.empty()) _fill_cache_.emplace_back();

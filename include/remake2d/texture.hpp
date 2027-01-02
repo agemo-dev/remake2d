@@ -101,8 +101,7 @@ protected:
 protected:
     S                                               m_shape;
     Area                                            m_srcrect{0,0,0,0};
-    Vec2d                                           m_clip_pos{0};
-    Dim2d                                           m_clip_size{0};
+    Area                                            m_clip{0,0,0,0};
     Dim2d                                           m_real_size{0};
     Surface                                         m_surface;
     mutable std::vector<Vec2d>                      m_uvs;
@@ -191,14 +190,15 @@ private:
 public:
     void load(ssv, ssv, u8);
 
+private:
+    void _release(void);
+
 public:
     static FontManager& getInstance(void);
 
-public:
-    ~FontManager(void);
-
 private:
     friend class Text;
+    friend class System;
 };
 
 inline FontManager& font = FontManager::getInstance();
@@ -276,7 +276,6 @@ private:
     fmax      m_timer{0.0};
     fmax      m_clip_duration{0.0};
     Vec2d     m_start_pos{0};
-    Dim2d     m_clip_size{0};
 
 public:
     Signal<> onFinish;
@@ -296,10 +295,15 @@ private:
     void _animationCopy(const Animation&) noexcept;
 
 public:
+    using Sprite::clip;
+    void clip(const Area&)        noexcept override;
     void play(i8 = 0, u8 = 12)    noexcept;
     void pause(void)              noexcept;
     void resume(void)             noexcept;
     void stop(void)               noexcept;
+
+    bool paused(void)    noexcept;
+    bool isPlaying(void) noexcept;
 
 public:
     ~Animation(void) override;

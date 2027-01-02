@@ -17,9 +17,9 @@
 #include <algorithm>
 
 #ifdef _MSC_VER
-#define rmk_systemGuard [[msvc::no_unique_address]] rmk::SystemGuard m_system_guard
+    #define rmk_systemGuard [[msvc::no_unique_address]] rmk::SystemGuard m_system_guard
 #else
-#define rmk_systemGuard [[no_unique_address]] rmk::SystemGuard m_system_guard
+    #define rmk_systemGuard [[no_unique_address]] rmk::SystemGuard m_system_guard
 #endif
 
 namespace rmk {

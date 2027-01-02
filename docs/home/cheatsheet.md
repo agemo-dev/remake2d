@@ -579,9 +579,12 @@ Animation(ssv path, const Rectangle& shape,
           Vec2d start_pos = {0,0}, u8 spacing = 0); // create sprite sheet animation
 
 void play(i8 loop = 0, u8 fps = 12); // start animation (0=once, -1=infinite, n=n times)
-void pause(void) noexcept;           // pause animation
+void pause(void)  noexcept;          // pause animation
 void resume(void) noexcept;          // resume animation
-void stop(void) noexcept;            // stop and reset to first frame
+void stop(void)   noexcept;          // stop and reset to first frame
+
+bool paused(void) noexcept;          // check if animation is paused
+bool isPlaying(void) noexcept;       // check if animation is playing
 
 Signal<> onRepeat; // emit when animation remaining
 Signal<> onFinish; // emit when animation ended (in last remaining)

@@ -1,5 +1,6 @@
 #include <remake2d/system.hpp>
 #include <remake2d/utility.hpp>
+#include <remake2d/texture.hpp>
 #include <remake2d/error.hpp>
 #include <remake2d/sound.hpp>
 #include <remake2d/event.hpp>
@@ -213,6 +214,8 @@ Date System::Info::currentDay(void) {
 }
 
 System &System::getInstance(void) noexcept {
+    (void) FontManager::getInstance();
+    (void) EventManager::getInstance();
     static System sys;
     return sys;
 }
@@ -259,12 +262,15 @@ void System::quit(void) {
     std::lock_guard<std::mutex> lock(m_mutex);
     if (!m_is_init.load(std::memory_order_relaxed) || m_instance) return;
 
+    font._release();
     event._closeControllers();
+
     Mix_CloseAudio();
     IMG_Quit();
     TTF_Quit();
     Mix_Quit();
     SDL_Quit();
+
     m_is_init.store(false, std::memory_order_relaxed);
 }
 

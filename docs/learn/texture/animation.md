@@ -15,10 +15,13 @@ frames of a sprite sheet, clipping the underlying texture to the current frame o
 ## Methods
 
 ```cpp
-void play(i8 loop = 0, u8 fps = 12); // start the animation
-void pause(void)  noexcept;          // pause on the current frame
-void resume(void) noexcept;          // resume after pause
-void stop(void)   noexcept;          // stop and reset to the first frame
+void play(i8 loop = 0, u8 fps = 12); // start animation (0=once, -1=infinite, n=n times)
+void pause(void)  noexcept;          // pause animation
+void resume(void) noexcept;          // resume animation
+void stop(void)   noexcept;          // stop and reset to first frame
+
+bool paused(void) noexcept;          // check if animation is paused
+bool isPlaying(void) noexcept;       // check if animation is Playing
 
 Signal<> onRepeat; // emit when animation remaining
 Signal<> onFinish; // emit when animation ended (in last remaining)
@@ -32,9 +35,9 @@ Signal<> onFinish; // emit when animation ended (in last remaining)
 
 ```cpp
 Animation(
-        ssv path,    const Rectangle& shape,
-        u8 total_clips,           Dim2d clip_size,
-        Vec2d start_pos = {0, 0}, u8 spacing = 0
+        ssv path,           const Rectangle& shape,
+        u8 total_clips,     Dim2d clip_size,
+        Vec2d start_pos = 0, u8 spacing = 0
 );
 ```
 

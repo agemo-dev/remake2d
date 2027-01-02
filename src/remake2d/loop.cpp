@@ -18,7 +18,7 @@ void MainRenderLoop::update(void) noexcept {
     auto cond = m_condition;
     auto exec = m_execute;
 
-	if(!cond || !exec) return;
+    if(!cond || !exec) return;
 
     while (cond() && !m_must_interrupt) {
         for (auto& update : m_updatables) if (update) update->update();
@@ -27,6 +27,7 @@ void MainRenderLoop::update(void) noexcept {
         for (auto& win : xwindow.m_windows) win->present();
     }
 
+    event.onQuit.emit();
     m_is_running = false;
 }
 

@@ -27,8 +27,8 @@ void SolStateConfig::initLuaEntity(void) noexcept {
         ut["linkAnimation"]    = &PhysicBody::linkAnimation;
         ut["focusAnimation"]   = &PhysicBody::focusAnimation;
         ut["animation"]        = sol::overload(
-            [](PhysicBody& self)        { return self.animation();  },
-            [](PhysicBody& self, ssv t) { return self.animation(t); }
+            [](PhysicBody& self)        -> Animation& { return self.animation();  },
+            [](PhysicBody& self, ssv t) -> Animation& { return self.animation(t); }
         );
     }, type::base<Trackable, Printable, Followable>,
         "onContact"       , &PhysicBody::onContact,

@@ -95,10 +95,8 @@ FontManager& FontManager::getInstance(void) {
     return instance;
 }
 
-FontManager::~FontManager(void) {
-    for (auto& pair : m_fonts) {
-        sdl.closeFont(pair.second.font);
-    }
+void FontManager::_release(void) {
+    for (auto& pair : m_fonts) sdl.closeFont(pair.second.font);
     m_fonts.clear();
 }
 
@@ -240,16 +238,16 @@ Animation& Animation::operator=(const Animation& other) {
 }
 
 void Animation::_animationCopy(const Animation& other) noexcept {
-    m_spacing             = other.m_spacing;
-    m_total_clips         = other.m_total_clips;
-    m_clip_size         = other.m_clip_size;
-    m_start_pos         = other.m_start_pos;
-    m_current_clip         = other.m_current_clip;
-    m_loops_remaining    = other.m_loops_remaining;
-    m_is_playing         = other.m_is_playing;
-    m_is_paused         = other.m_is_paused;
-    m_timer             = other.m_timer;
-    m_clip_duration     = other.m_clip_duration;
+    m_spacing          = other.m_spacing;
+    m_total_clips      = other.m_total_clips;
+    m_clip             = other.m_clip;
+    m_start_pos        = other.m_start_pos;
+    m_current_clip     = other.m_current_clip;
+    m_loops_remaining  = other.m_loops_remaining;
+    m_is_playing       = other.m_is_playing;
+    m_is_paused        = other.m_is_paused;
+    m_timer            = other.m_timer;
+    m_clip_duration    = other.m_clip_duration;
 
     if (m_is_playing) animation._registerAnimation(this);
     else              animation._unregisterAnimation(this);
@@ -257,21 +255,26 @@ void Animation::_animationCopy(const Animation& other) noexcept {
 
 Animation::Animation(ssv path, const Rectangle& bounds, u8 total_clips, Dim2d clip_size, Vec2d start_pos, u8 spacing)
     : Sprite(path, bounds) {
-    this->m_clip_size = clip_size;
-    this->m_start_pos = start_pos;
+    this->m_start_pos   = start_pos;
+    Sprite::clip({ start_pos, clip_size });
     this->m_total_clips = total_clips;
-    this->m_spacing = spacing;
+    this->m_spacing     = spacing;
+}
+
+void Animation::clip(const Area& zone) noexcept {
+    m_start_pos = zone.pos();
+    Sprite::clip(zone);
 }
 
 // if remaining == -2, infinite loop
 void Animation::play(i8 loop, u8 fps) noexcept {
     m_timer            = 0.0;
-    m_is_playing        = true;
-    m_is_paused         = false;
-    m_clip_duration     = fps ? 1.0 / fps : std::numeric_limits<fmax>::infinity();
-    m_loops_remaining   = (loop < 0) ? -2 : loop;
-    m_current_clip      = 0;
-    clip({m_start_pos, m_clip_size});
+    m_is_playing       = true;
+    m_is_paused        = false;
+    m_clip_duration    = fps ? 1.0 / fps : std::numeric_limits<fmax>::infinity();
+    m_loops_remaining  = (loop < 0) ? -2 : loop;
+    m_current_clip     = 0;
+    Sprite::clip({ m_start_pos, m_clip.size() });
     animation._registerAnimation(this);
 }
 
@@ -299,18 +302,32 @@ void Animation::_advance(void) {
         m_current_clip = next;
     }
 
-    f32 x = m_start_pos.x + (f32)m_current_clip * (m_clip_size.w + (f32)m_spacing);
-    clip({{x, m_start_pos.y}, m_clip_size});
+    f32 x = m_start_pos.x + (f32)m_current_clip * (m_clip.w + (f32)m_spacing);
+    Sprite::clip({ { x, m_start_pos.y }, m_clip.size() });
 
     if (repeated) onRepeat.emit();
 }
 
 void Animation::pause(void) noexcept {
-    m_is_paused = true;
+    if (m_is_playing) {
+        m_is_paused  = true;
+        m_is_playing = false;
+    }
 }
 
 void Animation::resume(void) noexcept {
-    m_is_paused = false;
+    if (m_is_paused) {
+        m_is_paused  = false;
+        m_is_playing = true;
+    }
+}
+
+bool Animation::paused(void) noexcept {
+    return m_is_paused;
+}
+
+bool Animation::isPlaying(void) noexcept {
+    return m_is_playing;
 }
 
 void Animation::stop(void) noexcept {
@@ -318,7 +335,7 @@ void Animation::stop(void) noexcept {
     m_is_paused    = false;
     m_current_clip = 0;
     m_timer        = 0.0;
-    clip({m_start_pos, m_clip_size});
+    Sprite::clip({ m_start_pos, m_clip.size() });
     animation._unregisterAnimation(this);
 }
 
